@@ -2355,13 +2355,13 @@
 
 .als-stage {
   position: relative;
-  min-height: 520px;
-  background: #07122c;
+  min-height: 540px;
+  background: #08142e;
   overflow: hidden;
 }
 
 .als-shell--light .als-stage {
-  background: #f2f6fd;
+  background: #f5f8ff;
 }
 
 .als-canvas {
@@ -2369,20 +2369,6 @@
   width: 100%;
   height: 100%;
   cursor: pointer;
-}
-
-.als-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 0.5px, transparent 0.5px);
-  background-size: 3px 3px;
-}
-
-.als-shell--light .als-grain {
-  opacity: 0.04;
-  background-image: radial-gradient(rgba(11, 27, 65, 0.6) 0.5px, transparent 0.5px);
 }
 
 .als-stage-chrome {

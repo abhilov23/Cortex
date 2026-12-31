@@ -104,18 +104,20 @@ const LAYERS: StackEntry[] = [
 const LAYER_DISPLAY_ORDER = [4, 3, 2, 1, 0] as const;
 
 const INTERVAL_MS = 4600;
-const PLATE_W = 236;
-const PLATE_D = 198;
-const PLATE_TH = 12;
-const PLATE_CHAMFER = 15;
+const PLATE_SIZE = 224;
+const PLATE_HW = PLATE_SIZE / 2;
+const PLATE_HD = PLATE_SIZE / 2;
+const PLATE_TH = 15;
+const PLATE_CHAMFER = 22;
+
 const CAM = {
-  baseRot: -0.66,
-  baseTilt: 0.56,
-  swayAmp: 0.045,
-  swaySpeed: 0.42,
-  parallaxRot: 0.14,
-  parallaxTilt: 0.08,
-  fov: 1080,
+  baseRot: -Math.PI / 4, // Exact symmetric -45° isometric diamond
+  baseTilt: 0.44, // ~25° elevation: thick legible faces & clean vertical separation
+  swayAmp: 0.032,
+  swaySpeed: 0.38,
+  parallaxRot: 0.11,
+  parallaxTilt: 0.06,
+  fov: 1250,
 };
 
 interface Pt2 {
@@ -132,15 +134,14 @@ interface Pt3 {
 interface PortSpec {
   x: number;
   y: number;
-  phase: number;
 }
 
+// 4 symmetric corner vias (never overlaps center artwork)
 const PORTS: PortSpec[] = [
-  { x: -0.58, y: -0.44, phase: 0.0 },
-  { x: 0.56, y: -0.42, phase: 0.27 },
-  { x: 0.6, y: 0.46, phase: 0.52 },
-  { x: -0.54, y: 0.48, phase: 0.78 },
-  { x: 0.0, y: 0.0, phase: 0.4 },
+  { x: -0.7, y: -0.7 },
+  { x: 0.7, y: -0.7 },
+  { x: 0.7, y: 0.7 },
+  { x: -0.7, y: 0.7 },
 ];
 
 interface Packet {
@@ -154,15 +155,15 @@ interface Packet {
 
 function createInitialPackets(): Packet[] {
   const packets: Packet[] = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 12; i++) {
     const up = i % 3 !== 0;
     const base = i % (LAYERS.length - 1);
     packets.push({
       from: up ? base : base + 1,
       to: up ? base + 1 : base,
       portIdx: i % PORTS.length,
-      t: (i * 0.23) % 1,
-      speed: 0.22 + (i % 5) * 0.045,
+      t: (i * 0.27) % 1,
+      speed: 0.24 + (i % 4) * 0.045,
       hue: i % 4 === 0 ? "pin" : "accent",
     });
   }
@@ -171,121 +172,171 @@ function createInitialPackets(): Packet[] {
 
 interface ThemePalette {
   stageBg: string;
+  stageBgEdge: string;
   glow: string;
-  gridLine: string;
-  gridDot: string;
-  plateTopIdle: string;
-  plateTopActive: string;
-  plateTopHover: string;
-  plateStrokeIdle: string;
-  plateStrokeActive: string;
+  glowActive: string;
+  gridRgb: string;
+  gridDotRgb: string;
+  topIdleA: string;
+  topIdleB: string;
+  topHoverA: string;
+  topHoverB: string;
+  topActiveA: string;
+  topActiveB: string;
+  innerFrameIdle: string;
+  innerFrameActive: string;
+  rimIdle: string;
+  rimSpecular: string;
+  rimActive: string;
   sideLeftIdle: string;
+  sideFrontIdle: string;
   sideRightIdle: string;
   sideLeftActive: string;
+  sideFrontActive: string;
   sideRightActive: string;
-  sideStroke: string;
-  patternLine: string;
-  patternFill: string;
-  patternActive: string;
+  sideEdgeLine: string;
+  patternStrokeIdle: string;
+  patternStrokeActive: string;
+  patternFillIdle: string;
+  patternFillActive: string;
   railIdle: string;
   railActive: string;
-  portIdle: string;
-  portActive: string;
+  portRingIdle: string;
+  portRingActive: string;
+  portCoreIdle: string;
+  portCoreActive: string;
   packetAccent: string;
   packetPin: string;
-  shadow: string;
+  shadowColor: string;
+  leaderIdle: string;
+  leaderActive: string;
   labelIdle: string;
-  labelActive: string;
   badgeBg: string;
   badgeBorder: string;
   badgeText: string;
   accent: string;
   pin: string;
+  emblemCore: string;
+  emblemBg: string;
 }
 
 const STAGE_THEMES: Record<StageTheme, ThemePalette> = {
   dark: {
-    stageBg: "#07122c",
-    glow: "rgba(5, 98, 239, 0.34)",
-    gridLine: "rgba(111, 168, 255, 0.14)",
-    gridDot: "rgba(111, 168, 255, 0.3)",
-    plateTopIdle: "rgba(16, 38, 88, 0.88)",
-    plateTopHover: "rgba(24, 54, 118, 0.94)",
-    plateTopActive: "rgba(18, 62, 164, 0.96)",
-    plateStrokeIdle: "rgba(148, 184, 236, 0.34)",
-    plateStrokeActive: "#8ab8ff",
-    sideLeftIdle: "rgba(10, 24, 58, 0.94)",
-    sideRightIdle: "rgba(6, 15, 38, 0.96)",
-    sideLeftActive: "rgba(5, 98, 239, 0.86)",
-    sideRightActive: "rgba(4, 62, 166, 0.94)",
-    sideStroke: "rgba(148, 184, 236, 0.24)",
-    patternLine: "rgba(148, 184, 236, 0.28)",
-    patternFill: "rgba(111, 168, 255, 0.14)",
-    patternActive: "rgba(226, 238, 255, 0.82)",
-    railIdle: "rgba(111, 168, 255, 0.14)",
-    railActive: "rgba(138, 184, 255, 0.45)",
-    portIdle: "rgba(148, 184, 236, 0.42)",
-    portActive: "#fbc499",
-    packetAccent: "#6fa8ff",
+    stageBg: "#08142e",
+    stageBgEdge: "#040a19",
+    glow: "rgba(37, 117, 252, 0.24)",
+    glowActive: "rgba(56, 139, 255, 0.36)",
+    gridRgb: "111, 168, 255",
+    gridDotRgb: "138, 184, 255",
+    topIdleA: "rgba(19, 44, 98, 0.86)",
+    topIdleB: "rgba(11, 27, 65, 0.9)",
+    topHoverA: "rgba(28, 64, 138, 0.92)",
+    topHoverB: "rgba(15, 38, 88, 0.95)",
+    topActiveA: "rgba(29, 98, 240, 0.97)",
+    topActiveB: "rgba(12, 54, 148, 0.97)",
+    innerFrameIdle: "rgba(148, 184, 236, 0.16)",
+    innerFrameActive: "rgba(226, 238, 255, 0.34)",
+    rimIdle: "rgba(138, 184, 255, 0.36)",
+    rimSpecular: "rgba(226, 238, 255, 0.72)",
+    rimActive: "#b8d6ff",
+    sideLeftIdle: "#112858",
+    sideFrontIdle: "#0a1a3d",
+    sideRightIdle: "#07122b",
+    sideLeftActive: "#1f70f2",
+    sideFrontActive: "#0f4ec2",
+    sideRightActive: "#093691",
+    sideEdgeLine: "rgba(148, 184, 236, 0.24)",
+    patternStrokeIdle: "rgba(148, 184, 236, 0.34)",
+    patternStrokeActive: "rgba(241, 247, 255, 0.88)",
+    patternFillIdle: "rgba(111, 168, 255, 0.14)",
+    patternFillActive: "rgba(241, 247, 255, 0.26)",
+    railIdle: "rgba(111, 168, 255, 0.2)",
+    railActive: "rgba(148, 200, 255, 0.65)",
+    portRingIdle: "rgba(148, 184, 236, 0.52)",
+    portRingActive: "#fbc499",
+    portCoreIdle: "rgba(111, 168, 255, 0.7)",
+    portCoreActive: "#fff3e6",
+    packetAccent: "#7ab5ff",
     packetPin: "#fbc499",
-    shadow: "rgba(2, 6, 18, 0.56)",
-    labelIdle: "rgba(193, 208, 229, 0.62)",
-    labelActive: "#f1f7ff",
-    badgeBg: "rgba(7, 18, 46, 0.86)",
-    badgeBorder: "rgba(111, 168, 255, 0.42)",
+    shadowColor: "rgba(2, 6, 18, 0.22)",
+    leaderIdle: "rgba(148, 184, 236, 0.28)",
+    leaderActive: "#8ab8ff",
+    labelIdle: "rgba(193, 208, 229, 0.64)",
+    badgeBg: "rgba(7, 18, 46, 0.92)",
+    badgeBorder: "rgba(138, 184, 255, 0.6)",
     badgeText: "#fbc499",
     accent: "#6fa8ff",
     pin: "#fbc499",
+    emblemCore: "#ffffff",
+    emblemBg: "rgba(5, 24, 72, 0.58)",
   },
   light: {
-    stageBg: "#f2f6fd",
-    glow: "rgba(5, 98, 239, 0.16)",
-    gridLine: "rgba(5, 98, 239, 0.11)",
-    gridDot: "rgba(5, 98, 239, 0.28)",
-    plateTopIdle: "rgba(255, 255, 255, 0.92)",
-    plateTopHover: "rgba(234, 242, 255, 0.96)",
-    plateTopActive: "rgba(5, 98, 239, 0.94)",
-    plateStrokeIdle: "rgba(15, 34, 78, 0.2)",
-    plateStrokeActive: "#033f9e",
-    sideLeftIdle: "rgba(213, 226, 246, 0.96)",
-    sideRightIdle: "rgba(182, 202, 234, 0.96)",
-    sideLeftActive: "rgba(4, 78, 194, 0.94)",
-    sideRightActive: "rgba(3, 55, 140, 0.96)",
-    sideStroke: "rgba(15, 34, 78, 0.14)",
-    patternLine: "rgba(15, 34, 78, 0.18)",
-    patternFill: "rgba(5, 98, 239, 0.11)",
-    patternActive: "rgba(255, 255, 255, 0.88)",
-    railIdle: "rgba(5, 98, 239, 0.16)",
-    railActive: "rgba(5, 98, 239, 0.5)",
-    portIdle: "rgba(15, 34, 78, 0.28)",
-    portActive: "#f59e0b",
+    stageBg: "#f5f8ff",
+    stageBgEdge: "#e6eefb",
+    glow: "rgba(5, 98, 239, 0.14)",
+    glowActive: "rgba(5, 98, 239, 0.22)",
+    gridRgb: "5, 98, 239",
+    gridDotRgb: "5, 98, 239",
+    topIdleA: "rgba(255, 255, 255, 0.96)",
+    topIdleB: "rgba(235, 242, 252, 0.96)",
+    topHoverA: "rgba(234, 242, 255, 0.98)",
+    topHoverB: "rgba(216, 230, 253, 0.98)",
+    topActiveA: "rgba(29, 108, 245, 0.98)",
+    topActiveB: "rgba(5, 76, 198, 0.98)",
+    innerFrameIdle: "rgba(15, 34, 78, 0.1)",
+    innerFrameActive: "rgba(255, 255, 255, 0.35)",
+    rimIdle: "rgba(15, 34, 78, 0.22)",
+    rimSpecular: "rgba(255, 255, 255, 0.95)",
+    rimActive: "#b8d6ff",
+    sideLeftIdle: "#d7e4f8",
+    sideFrontIdle: "#b9cde9",
+    sideRightIdle: "#9fb8de",
+    sideLeftActive: "#1a68e8",
+    sideFrontActive: "#044ec2",
+    sideRightActive: "#033b96",
+    sideEdgeLine: "rgba(15, 34, 78, 0.14)",
+    patternStrokeIdle: "rgba(15, 34, 78, 0.24)",
+    patternStrokeActive: "rgba(255, 255, 255, 0.9)",
+    patternFillIdle: "rgba(5, 98, 239, 0.1)",
+    patternFillActive: "rgba(255, 255, 255, 0.26)",
+    railIdle: "rgba(5, 98, 239, 0.2)",
+    railActive: "rgba(5, 98, 239, 0.62)",
+    portRingIdle: "rgba(15, 34, 78, 0.32)",
+    portRingActive: "#fbbf24",
+    portCoreIdle: "rgba(5, 98, 239, 0.55)",
+    portCoreActive: "#ffffff",
     packetAccent: "#0562ef",
     packetPin: "#ea580c",
-    shadow: "rgba(11, 27, 65, 0.16)",
+    shadowColor: "rgba(11, 27, 65, 0.08)",
+    leaderIdle: "rgba(15, 34, 78, 0.22)",
+    leaderActive: "#0562ef",
     labelIdle: "rgba(15, 34, 78, 0.58)",
-    labelActive: "#0552c7",
-    badgeBg: "rgba(255, 255, 255, 0.94)",
-    badgeBorder: "rgba(5, 98, 239, 0.35)",
+    badgeBg: "#ffffff",
+    badgeBorder: "rgba(5, 98, 239, 0.45)",
     badgeText: "#0552c7",
     accent: "#0562ef",
-    pin: "#f59e0b",
+    pin: "#d97706",
+    emblemCore: "#ffffff",
+    emblemBg: "rgba(3, 52, 134, 0.45)",
   },
 };
 
+// Strictly CCW polygon in XY plane (+x right, +y front/toward camera)
 function makePlatePolygon(hw: number, hd: number, c: number): Array<{ x: number; y: number }> {
   return [
-    { x: -hw + c, y: hd },
-    { x: hw - c, y: hd },
-    { x: hw, y: hd - c },
-    { x: hw, y: -hd + c },
-    { x: hw - c, y: -hd },
-    { x: -hw + c, y: -hd },
-    { x: -hw, y: -hd + c },
-    { x: -hw, y: hd - c },
+    { x: -hw + c, y: hd }, // front-left
+    { x: hw - c, y: hd }, // front-right
+    { x: hw, y: hd - c }, // right-front
+    { x: hw, y: -hd + c }, // right-back
+    { x: hw - c, y: -hd }, // back-right
+    { x: -hw + c, y: -hd }, // back-left
+    { x: -hw, y: -hd + c }, // left-back
+    { x: -hw, y: hd - c }, // left-front
   ];
 }
 
-const PLATE_POLY = makePlatePolygon(PLATE_W / 2, PLATE_D / 2, PLATE_CHAMFER);
+const PLATE_POLY = makePlatePolygon(PLATE_HW, PLATE_HD, PLATE_CHAMFER);
+const INNER_POLY = makePlatePolygon(PLATE_HW - 11, PLATE_HD - 11, PLATE_CHAMFER - 5);
 
 function pointInPolygon(px: number, py: number, poly: Pt2[]): boolean {
   let inside = false;
@@ -331,11 +382,11 @@ function computeTargetZs(activeIdx: number | null): number[] {
   const gaps: number[] = [];
   for (let i = 0; i < LAYERS.length - 1; i++) {
     if (activeIdx === null) {
-      gaps.push(44);
+      gaps.push(52);
     } else if (i === activeIdx || i + 1 === activeIdx) {
-      gaps.push(64);
+      gaps.push(78);
     } else {
-      gaps.push(34);
+      gaps.push(42);
     }
   }
   const zs: number[] = [0];
@@ -369,12 +420,11 @@ export function AgentLayerStack() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
 
-  // Live refs read inside the requestAnimationFrame loop without re-subscribing
   const activeRef = useRef<number | null>(null);
   const hoveredRef = useRef<number | null>(null);
   const themeRef = useRef<StageTheme>("dark");
   const reducedRef = useRef(false);
-  const pointerRef = useRef({ nx: 0, ny: 0, px: -999, py: -999 });
+  const pointerRef = useRef({ nx: 0, ny: 0 });
   const camRef = useRef({ rot: CAM.baseRot, tilt: CAM.baseTilt });
   const hitPolysRef = useRef<Array<{ idx: number; poly: Pt2[] }>>([]);
   const packetsRef = useRef<Packet[]>(createInitialPackets());
@@ -411,7 +461,6 @@ export function AgentLayerStack() {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Auto-advancing tour with progress bar
   useEffect(() => {
     if (paused || pinned || hoveredIdx !== null || reducedMotion) {
       return;
@@ -478,7 +527,6 @@ export function AgentLayerStack() {
     [selectedIdx, selectLayer, resumeIntro, togglePlay],
   );
 
-  // Main high-DPI HTML5 canvas renderer
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
@@ -493,7 +541,7 @@ export function AgentLayerStack() {
     const resize = () => {
       const rect = stage.getBoundingClientRect();
       width = Math.max(280, Math.round(rect.width));
-      height = Math.max(320, Math.round(rect.height));
+      height = Math.max(340, Math.round(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -509,200 +557,198 @@ export function AgentLayerStack() {
       focus: number,
       elapsed: number,
     ) => {
-      const activeAlpha = 0.25 + focus * 0.75;
-      const strokeColor = focus > 0.45 ? palette.patternActive : palette.patternLine;
+      const strokeCol = focus > 0.35 ? palette.patternStrokeActive : palette.patternStrokeIdle;
+      const fillCol = focus > 0.35 ? palette.patternFillActive : palette.patternFillIdle;
+      const emph = 0.48 + focus * 0.52;
 
       ctx.save();
       if (pattern === "cells") {
-        const cols = 6;
+        const cols = 4;
         const rows = 4;
-        const cw = (PLATE_W - 62) / cols;
-        const cd = (PLATE_D - 54) / rows;
-        const x0 = -(PLATE_W - 62) / 2;
-        const y0 = -(PLATE_D - 54) / 2;
+        const span = 128;
+        const cell = span / cols;
+        const x0 = -span / 2;
+        const y0 = -span / 2;
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const x = x0 + c * cw + 3;
-            const y = y0 + r * cd + 3;
-            const w = cw - 6;
-            const d = cd - 6;
-            const quad = [
+            const x = x0 + c * cell + 4;
+            const y = y0 + r * cell + 4;
+            const sz = cell - 8;
+            drawPolygonPath(ctx, [
               project({ x, y, z }),
-              project({ x: x + w, y, z }),
-              project({ x: x + w, y: y + d, z }),
-              project({ x, y: y + d, z }),
-            ];
-            drawPolygonPath(ctx, quad);
-            const lit = (r * 7 + c * 3) % 5 === 0 || (r === 1 && c === 2);
-            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1 + r * 1.1 + c * 0.7);
-            if (lit) {
-              ctx.fillStyle = focus > 0.35 ? palette.patternActive : palette.accent;
-              ctx.globalAlpha = (0.18 + 0.28 * pulse) * activeAlpha + 0.14;
-              ctx.fill();
-            } else {
-              ctx.fillStyle = palette.patternFill;
-              ctx.globalAlpha = 0.75;
-              ctx.fill();
-            }
-            ctx.globalAlpha = 0.75;
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = 0.9;
+              project({ x: x + sz, y, z }),
+              project({ x: x + sz, y: y + sz, z }),
+              project({ x, y: y + sz, z }),
+            ]);
+            const lit = (r * 3 + c) % 4 === 0 || (r === 1 && c === 2);
+            const pulse = reducedRef.current
+              ? 0.5
+              : 0.5 + 0.5 * Math.sin(elapsed * 2 + r * 0.9 + c * 0.7);
+            ctx.fillStyle = lit
+              ? focus > 0.4
+                ? palette.pin
+                : palette.accent
+              : fillCol;
+            ctx.globalAlpha = lit ? (0.32 + 0.35 * pulse) * emph : 0.7 * emph;
+            ctx.fill();
+            ctx.strokeStyle = strokeCol;
+            ctx.globalAlpha = 0.75 * emph;
+            ctx.lineWidth = 1;
             ctx.stroke();
           }
         }
       } else if (pattern === "ledger") {
-        const rows = 5;
-        for (let r = 0; r < rows; r++) {
-          const y = -62 + r * 31;
-          const pA = project({ x: -86, y, z });
-          const pB = project({ x: 86, y, z });
+        for (let r = 0; r < 4; r++) {
+          const y = -48 + r * 32;
+          const a = project({ x: -66, y, z });
+          const b = project({ x: 66, y, z });
           ctx.beginPath();
-          ctx.moveTo(pA.x, pA.y);
-          ctx.lineTo(pB.x, pB.y);
-          ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = r === 2 ? 1.5 : 1;
-          ctx.globalAlpha = r === 2 ? 0.9 : 0.55;
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = strokeCol;
+          ctx.globalAlpha = (r === 1 ? 0.92 : 0.58) * emph;
+          ctx.lineWidth = r === 1 ? 1.5 : 1;
           ctx.stroke();
 
-          const stops = r === 2 ? [-66, -20, 26, 62] : [-58 + (r % 2) * 18, 8, 52];
+          const stops = r === 1 ? [-48, -14, 24, 52] : [-42 + (r % 2) * 14, 8, 44];
           for (let s = 0; s < stops.length; s++) {
             const np = project({ x: stops[s]!, y, z });
-            const isConflict = r === 2 && s === 2;
+            const isConflict = r === 1 && s === 2;
             ctx.save();
             ctx.translate(np.x, np.y);
             ctx.rotate(Math.PI / 4);
             ctx.fillStyle = isConflict
               ? palette.pin
               : s === stops.length - 1
-                ? palette.accent
-                : strokeColor;
-            ctx.globalAlpha = isConflict ? 0.95 : 0.7;
-            const sz = isConflict ? 5.2 : 3.6;
+                ? strokeCol
+                : palette.accent;
+            ctx.globalAlpha = isConflict ? 0.98 * emph : 0.85 * emph;
+            const sz = isConflict ? 6.5 : 4.2;
             ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
             ctx.restore();
           }
         }
+        // Dashed conflict link bracket between row 1 & row 2
+        const c1 = project({ x: 24, y: -16, z });
+        const c2 = project({ x: 8, y: 16, z });
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = palette.pin;
+        ctx.globalAlpha = 0.82 * emph;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(c1.x, c1.y);
+        ctx.lineTo(c2.x, c2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
       } else if (pattern === "bars") {
-        const barVals = [0.84, 0.62, 0.76, 0.9, 0.48, 0.68, 0.34];
-        const bx0 = -84;
-        const step = 28;
-        for (let i = 0; i < barVals.length; i++) {
-          const wave = reducedRef.current ? 0 : Math.sin(elapsed * 2.2 + i * 0.85) * 0.06;
-          const h = Math.max(0.18, Math.min(1, barVals[i]! + wave)) * 116;
-          const x = bx0 + i * step;
-          const yBot = 58;
+        const vals = [0.84, 0.58, 0.72, 0.94, 0.46, 0.3];
+        const x0 = -58;
+        const step = 23;
+        // Baseline ruler
+        const bl0 = project({ x: -70, y: 52, z });
+        const bl1 = project({ x: 70, y: 52, z });
+        ctx.strokeStyle = strokeCol;
+        ctx.globalAlpha = 0.55 * emph;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bl0.x, bl0.y);
+        ctx.lineTo(bl1.x, bl1.y);
+        ctx.stroke();
+
+        for (let i = 0; i < vals.length; i++) {
+          const wave = reducedRef.current ? 0 : Math.sin(elapsed * 2.1 + i * 0.9) * 0.05;
+          const h = Math.max(0.18, Math.min(0.98, vals[i]! + wave)) * 102;
+          const x = x0 + i * step;
+          const yBot = 50;
           const yTop = yBot - h;
-          const quad = [
-            project({ x: x - 7, y: yBot, z }),
-            project({ x: x + 7, y: yBot, z }),
-            project({ x: x + 7, y: yTop, z }),
-            project({ x: x - 7, y: yTop, z }),
-          ];
-          drawPolygonPath(ctx, quad);
-          const isPenalty = i === barVals.length - 1;
+          drawPolygonPath(ctx, [
+            project({ x: x - 6.5, y: yBot, z }),
+            project({ x: x + 6.5, y: yBot, z }),
+            project({ x: x + 6.5, y: yTop, z }),
+            project({ x: x - 6.5, y: yTop, z }),
+          ]);
+          const isPenalty = i === vals.length - 1;
           ctx.fillStyle = isPenalty
             ? palette.pin
             : focus > 0.35
-              ? palette.patternActive
+              ? palette.patternStrokeActive
               : palette.accent;
-          ctx.globalAlpha = isPenalty ? 0.78 : 0.25 + (i % 2 === 0 ? 0.35 : 0.2) * activeAlpha + 0.12;
+          ctx.globalAlpha = isPenalty ? 0.85 * emph : (0.34 + (i % 2 === 0 ? 0.28 : 0.14)) * emph;
           ctx.fill();
-          ctx.strokeStyle = strokeColor;
-          ctx.globalAlpha = 0.8;
-          ctx.lineWidth = 0.9;
+          ctx.strokeStyle = strokeCol;
+          ctx.globalAlpha = 0.85 * emph;
+          ctx.lineWidth = 0.95;
           ctx.stroke();
         }
       } else if (pattern === "funnel") {
-        const lanes = [
-          { y0: -68, y1: -48, hw: 88, fill: false },
-          { y0: -38, y1: -18, hw: 70, fill: true },
-          { y0: -8, y1: 12, hw: 54, fill: true },
-          { y0: 22, y1: 42, hw: 40, fill: true },
-          { y0: 52, y1: 68, hw: 88, fill: false },
+        // Concentric narrowing token budget lanes
+        const bands = [
+          { hw: 70, y0: -56, y1: -36, active: false },
+          { hw: 56, y0: -26, y1: -6, active: true },
+          { hw: 44, y0: 4, y1: 24, active: true },
+          { hw: 32, y0: 34, y1: 52, active: true },
         ];
-        for (let i = 0; i < lanes.length; i++) {
-          const lane = lanes[i]!;
-          const quad = [
-            project({ x: -lane.hw, y: lane.y0, z }),
-            project({ x: lane.hw, y: lane.y0, z }),
-            project({ x: lane.hw, y: lane.y1, z }),
-            project({ x: -lane.hw, y: lane.y1, z }),
-          ];
-          drawPolygonPath(ctx, quad);
-          ctx.fillStyle = lane.fill
-            ? focus > 0.35
-              ? palette.patternActive
-              : palette.accent
-            : palette.patternFill;
-          ctx.globalAlpha = lane.fill ? 0.3 + 0.35 * activeAlpha : 0.55;
-          ctx.fill();
-          ctx.strokeStyle = lane.fill ? strokeColor : palette.patternLine;
-          ctx.lineWidth = 0.95;
-          ctx.globalAlpha = lane.fill ? 0.9 : 0.45;
+        for (const band of bands) {
+          drawPolygonPath(ctx, [
+            project({ x: -band.hw, y: band.y0, z }),
+            project({ x: band.hw, y: band.y0, z }),
+            project({ x: band.hw, y: band.y1, z }),
+            project({ x: -band.hw, y: band.y1, z }),
+          ]);
+          ctx.fillStyle = band.active ? fillCol : "transparent";
+          ctx.globalAlpha = band.active ? 0.95 * emph : 0.55 * emph;
+          if (band.active) ctx.fill();
+          if (!band.active) ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = band.active ? strokeCol : palette.patternStrokeIdle;
+          ctx.lineWidth = band.active ? 1.25 : 1;
           ctx.stroke();
+          ctx.setLineDash([]);
         }
       } else {
-        // Hub: chamfered Cortex emblem in center + 4 orthogonal traces to edge ports
-        const traces = [
-          [
-            { x: -26, y: 0 },
-            { x: -64, y: 0 },
-            { x: -64, y: -42 },
-          ],
-          [
-            { x: 26, y: 0 },
-            { x: 66, y: 0 },
-            { x: 66, y: -40 },
-          ],
-          [
-            { x: 0, y: 26 },
-            { x: 0, y: 52 },
-            { x: -60, y: 52 },
-          ],
-          [
-            { x: 0, y: -26 },
-            { x: 0, y: -50 },
-            { x: 62, y: -50 },
-          ],
-        ];
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 1.25;
-        ctx.globalAlpha = 0.72;
-        for (const trace of traces) {
+        // Hub: 4 clean radial diagonal bus lines straight from central Cortex mark corners to the 4 corner vias
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.78 * emph;
+        for (const port of PORTS) {
+          const sx = Math.sign(port.x) * 28;
+          const sy = Math.sign(port.y) * 28;
+          const ex = port.x * PLATE_HW;
+          const ey = port.y * PLATE_HD;
+          const p0 = project({ x: sx, y: sy, z });
+          const p1 = project({ x: ex, y: ey, z });
           ctx.beginPath();
-          const start = project({ x: trace[0]!.x, y: trace[0]!.y, z });
-          ctx.moveTo(start.x, start.y);
-          for (let k = 1; k < trace.length; k++) {
-            const p = project({ x: trace[k]!.x, y: trace[k]!.y, z });
-            ctx.lineTo(p.x, p.y);
-          }
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
         }
 
-        const emblem = makePlatePolygon(28, 28, 8).map((pt) =>
+        // Chamfered Cortex mark right at center (with clean upright "+" projected in plate plane!)
+        const emblemOuter = makePlatePolygon(32, 32, 10).map((pt) =>
           project({ x: pt.x, y: pt.y, z }),
         );
-        drawPolygonPath(ctx, emblem);
-        ctx.fillStyle = focus > 0.35 ? palette.patternActive : palette.accent;
-        ctx.globalAlpha = 0.28 + 0.35 * activeAlpha;
+        drawPolygonPath(ctx, emblemOuter);
+        ctx.fillStyle = palette.emblemBg;
+        ctx.globalAlpha = 0.92 * emph;
         ctx.fill();
-        ctx.strokeStyle = focus > 0.35 ? palette.patternActive : palette.accent;
-        ctx.lineWidth = 1.5;
-        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = focus > 0.35 ? palette.emblemCore : palette.accent;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.98 * emph;
         ctx.stroke();
 
-        // Crosshair "+" matching Cortex mark
-        const pH1 = project({ x: -12, y: 0, z });
-        const pH2 = project({ x: 12, y: 0, z });
-        const pV1 = project({ x: 0, y: -12, z });
-        const pV2 = project({ x: 0, y: 12, z });
-        ctx.strokeStyle = focus > 0.35 ? palette.stageBg : palette.patternActive;
-        ctx.lineWidth = 2.6;
+        // Pure crisp "+" aligned with plate X/Y axes (no dot covering it!)
+        ctx.strokeStyle = palette.emblemCore;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "square";
+        ctx.globalAlpha = 0.96 * emph;
+        const h1 = project({ x: -13, y: 0, z });
+        const h2 = project({ x: 13, y: 0, z });
+        const v1 = project({ x: 0, y: -13, z });
+        const v2 = project({ x: 0, y: 13, z });
         ctx.beginPath();
-        ctx.moveTo(pH1.x, pH1.y);
-        ctx.lineTo(pH2.x, pH2.y);
-        ctx.moveTo(pV1.x, pV1.y);
-        ctx.lineTo(pV2.x, pV2.y);
+        ctx.moveTo(h1.x, h1.y);
+        ctx.lineTo(h2.x, h2.y);
+        ctx.moveTo(v1.x, v1.y);
+        ctx.lineTo(v2.x, v2.y);
         ctx.stroke();
       }
       ctx.restore();
@@ -717,28 +763,40 @@ export function AgentLayerStack() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Background fill + subtle ambient glow
-      ctx.fillStyle = palette.stageBg;
+      // Subtle atmospheric backdrop gradient
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.45,
+        height * 0.48,
+        Math.min(width, height) * 0.08,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.72,
+      );
+      bgGrad.addColorStop(0, palette.stageBg);
+      bgGrad.addColorStop(1, palette.stageBgEdge);
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      const cx = width * 0.5;
-      const cy = height * 0.51;
-      const scale = Math.min(width / 470, height / 420);
+      // Shift stack slightly left & up so floor grid + right label column breathe effortlessly
+      const scale = Math.min(width / 525, height / 480);
+      const cx = width * 0.46;
+      const cy = height * 0.48;
 
-      const grad = ctx.createRadialGradient(
+      // Ambient radial glow under stack
+      const glowGrad = ctx.createRadialGradient(
         cx,
-        cy - 18 * scale,
-        12 * scale,
+        cy - 10 * scale,
+        18 * scale,
         cx,
         cy,
-        Math.max(width, height) * 0.58,
+        240 * scale,
       );
-      grad.addColorStop(0, palette.glow);
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = grad;
+      glowGrad.addColorStop(0, activeIdx !== null ? palette.glowActive : palette.glow);
+      glowGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Smooth camera sway + mouse parallax
+      // Smooth camera sway + pointer parallax
       const sway = isReduced ? 0 : Math.sin(elapsed * CAM.swaySpeed) * CAM.swayAmp;
       const targetRot = CAM.baseRot + sway + pointerRef.current.nx * CAM.parallaxRot;
       const targetTilt = CAM.baseTilt + pointerRef.current.ny * CAM.parallaxTilt;
@@ -757,7 +815,7 @@ export function AgentLayerStack() {
         const rx = pt.x * cosR - pt.y * sinR;
         const ry = pt.x * sinR + pt.y * cosR;
         const camZ = ry * cosT + pt.z * sinT;
-        const p = CAM.fov / Math.max(420, CAM.fov - camZ);
+        const p = CAM.fov / Math.max(520, CAM.fov - camZ);
         const syRaw = ry * sinT - pt.z * cosT;
         return {
           x: cx + rx * p * scale,
@@ -765,15 +823,13 @@ export function AgentLayerStack() {
         };
       };
 
-      // Update damped spring physics for each plate
+      // Update damped spring physics per plate
       const targetZs = computeTargetZs(activeIdx);
-      const stiffness = 170;
-      const damping = 18;
       const plates = platesRef.current;
 
       for (let i = 0; i < plates.length; i++) {
         const pl = plates[i]!;
-        const tz = targetZs[i]! + (activeIdx === i ? 4 : 0);
+        const tz = targetZs[i]! + (activeIdx === i ? 5 : 0);
         const tf = activeIdx === i ? 1 : 0;
         const th = hovered === i ? 1 : 0;
 
@@ -785,73 +841,91 @@ export function AgentLayerStack() {
           pl.hover = th;
           pl.vh = 0;
         } else {
-          const az = (tz - pl.z) * stiffness - pl.vz * damping;
-          pl.vz += az * dt;
+          pl.vz += ((tz - pl.z) * 165 - pl.vz * 18) * dt;
           pl.z += pl.vz * dt;
-
-          const af = (tf - pl.focus) * 190 - pl.vf * 20;
-          pl.vf += af * dt;
+          pl.vf += ((tf - pl.focus) * 185 - pl.vf * 20) * dt;
           pl.focus += pl.vf * dt;
-
-          const ah = (th - pl.hover) * 200 - pl.vh * 21;
-          pl.vh += ah * dt;
+          pl.vh += ((th - pl.hover) * 195 - pl.vh * 21) * dt;
           pl.hover += pl.vh * dt;
         }
       }
 
-      // 1. Floor perspective grid
-      const floorZ = plates[0]!.z - 48;
-      const gridHalf = 220;
-      const cellStep = 44;
-      ctx.save();
-      ctx.strokeStyle = palette.gridLine;
-      ctx.lineWidth = 1;
-      for (let g = -gridHalf; g <= gridHalf; g += cellStep) {
-        const a = project({ x: g, y: -gridHalf, z: floorZ });
-        const b = project({ x: g, y: gridHalf, z: floorZ });
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
+      // 1. Perspective floor grid with radial fade (never clips abruptly at canvas edge)
+      const floorZ = plates[0]!.z - 46;
+      const gridHalf = 240;
+      const step = 40;
+      const segs = 12;
 
-        const c = project({ x: -gridHalf, y: g, z: floorZ });
-        const d = project({ x: gridHalf, y: g, z: floorZ });
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        ctx.lineTo(d.x, d.y);
-        ctx.stroke();
+      ctx.save();
+      ctx.lineWidth = 1;
+      for (let g = -gridHalf; g <= gridHalf; g += step) {
+        for (let s = 0; s < segs; s++) {
+          const t0 = -gridHalf + (2 * gridHalf * s) / segs;
+          const t1 = -gridHalf + (2 * gridHalf * (s + 1)) / segs;
+          const tm = (t0 + t1) / 2;
+
+          // X-parallel line
+          const dA = Math.hypot(g, tm) / gridHalf;
+          const alphaA = Math.max(0, 1 - dA * dA) * 0.24;
+          if (alphaA > 0.01) {
+            const p0 = project({ x: g, y: t0, z: floorZ });
+            const p1 = project({ x: g, y: t1, z: floorZ });
+            ctx.strokeStyle = `rgba(${palette.gridRgb}, ${alphaA.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+
+          // Y-parallel line
+          const dB = Math.hypot(tm, g) / gridHalf;
+          const alphaB = Math.max(0, 1 - dB * dB) * 0.24;
+          if (alphaB > 0.01) {
+            const p0 = project({ x: t0, y: g, z: floorZ });
+            const p1 = project({ x: t1, y: g, z: floorZ });
+            ctx.strokeStyle = `rgba(${palette.gridRgb}, ${alphaB.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
       }
-      ctx.fillStyle = palette.gridDot;
-      for (let gx = -gridHalf; gx <= gridHalf; gx += cellStep) {
-        for (let gy = -gridHalf; gy <= gridHalf; gy += cellStep) {
+      for (let gx = -gridHalf; gx <= gridHalf; gx += step) {
+        for (let gy = -gridHalf; gy <= gridHalf; gy += step) {
+          const d = Math.hypot(gx, gy) / gridHalf;
+          const alpha = Math.max(0, 1 - d * d) * 0.36;
+          if (alpha <= 0.02) continue;
           const p = project({ x: gx, y: gy, z: floorZ });
+          ctx.fillStyle = `rgba(${palette.gridDotRgb}, ${alpha.toFixed(3)})`;
           ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
         }
       }
 
-      // Ground drop shadow under stack
-      const shadowPoly = PLATE_POLY.map((pt) =>
-        project({ x: pt.x * 1.06, y: pt.y * 1.06, z: floorZ + 0.5 }),
-      );
-      drawPolygonPath(ctx, shadowPoly);
-      ctx.fillStyle = palette.shadow;
-      ctx.fill();
+      // Soft multi-pass floor drop shadow
+      for (const s of [1.14, 1.04, 0.94]) {
+        const sp = PLATE_POLY.map((pt) =>
+          project({ x: pt.x * s, y: pt.y * s, z: floorZ + 0.5 }),
+        );
+        drawPolygonPath(ctx, sp);
+        ctx.fillStyle = palette.shadowColor;
+        ctx.fill();
+      }
       ctx.restore();
 
-      // Update travelling light packets
+      // Advance travelling light packets
       const packets = packetsRef.current;
       if (!isReduced) {
         for (const pkt of packets) {
-          const speedBoost =
+          const boost =
             activeIdx !== null && (pkt.from === activeIdx || pkt.to === activeIdx)
-              ? 1.55
+              ? 1.65
               : 1;
-          pkt.t += pkt.speed * speedBoost * dt;
+          pkt.t += pkt.speed * boost * dt;
           if (pkt.t >= 1) {
             pkt.t -= 1;
             const prevFrom = pkt.from;
             pkt.from = pkt.to;
-            // Bounce toward adjacent plate randomly-deterministically
             if (pkt.from === 0) pkt.to = 1;
             else if (pkt.from === LAYERS.length - 1) pkt.to = LAYERS.length - 2;
             else pkt.to = prevFrom < pkt.from ? pkt.from + 1 : pkt.from - 1;
@@ -859,10 +933,16 @@ export function AgentLayerStack() {
         }
       }
 
-      // Record projected top polygons for pointer hit-testing (top-to-bottom checked later)
-      const hitPolys: Array<{ idx: number; poly: Pt2[] }> = [];
+      // Precompute right corners to place aligned vertical badge column cleanly
+      const plateMeta: Array<{
+        idx: number;
+        topPts: Pt2[];
+        rightPt: Pt2;
+        focus: number;
+      }> = [];
+      let maxRightX = 0;
 
-      // 2. Draw plates bottom-to-top + inter-plate guide rails & light pulses
+      // 2. Render plates bottom-to-top + inter-plate corner rails
       for (let i = 0; i < LAYERS.length; i++) {
         const layer = LAYERS[i]!;
         const pl = plates[i]!;
@@ -871,18 +951,17 @@ export function AgentLayerStack() {
         const zTop = pl.z + PLATE_TH / 2;
         const zBot = pl.z - PLATE_TH / 2;
 
-        // Inter-plate rails & packets going from i-1 up to i
+        // Inter-plate corner vertical rails & glowing light pulses
         if (i > 0) {
           const prevZTop = plates[i - 1]!.z + PLATE_TH / 2;
-          const railActive =
-            activeIdx === i || activeIdx === i - 1;
+          const railActive = activeIdx === i || activeIdx === i - 1;
           ctx.save();
           ctx.strokeStyle = railActive ? palette.railActive : palette.railIdle;
           ctx.lineWidth = railActive ? 1.2 : 0.9;
           ctx.setLineDash([3, 4]);
           for (const port of PORTS) {
-            const px = port.x * (PLATE_W / 2);
-            const py = port.y * (PLATE_D / 2);
+            const px = port.x * PLATE_HW;
+            const py = port.y * PLATE_HD;
             const p0 = project({ x: px, y: py, z: prevZTop });
             const p1 = project({ x: px, y: py, z: zBot });
             ctx.beginPath();
@@ -897,28 +976,32 @@ export function AgentLayerStack() {
             const segHi = Math.max(pkt.from, pkt.to);
             if (segLo !== i - 1 || segHi !== i) continue;
             const port = PORTS[pkt.portIdx]!;
-            const px = port.x * (PLATE_W / 2);
-            const py = port.y * (PLATE_D / 2);
+            const px = port.x * PLATE_HW;
+            const py = port.y * PLATE_HD;
             const goingUp = pkt.to > pkt.from;
             const ratio = goingUp ? pkt.t : 1 - pkt.t;
             const pz = prevZTop + (zBot - prevZTop) * ratio;
-            const pzTail = prevZTop + (zBot - prevZTop) * Math.max(0, Math.min(1, ratio + (goingUp ? -0.22 : 0.22)));
+            const pzTail =
+              prevZTop +
+              (zBot - prevZTop) *
+                Math.max(0, Math.min(1, ratio + (goingUp ? -0.26 : 0.26)));
             const head = project({ x: px, y: py, z: pz });
             const tail = project({ x: px, y: py, z: pzTail });
             const color = pkt.hue === "pin" ? palette.packetPin : palette.packetAccent;
 
             ctx.strokeStyle = color;
-            ctx.lineWidth = railActive ? 2.4 : 1.7;
-            ctx.globalAlpha = railActive ? 0.95 : 0.62;
+            ctx.lineWidth = railActive ? 2.6 : 1.7;
+            ctx.lineCap = "round";
+            ctx.globalAlpha = railActive ? 0.96 : 0.6;
             ctx.beginPath();
             ctx.moveTo(tail.x, tail.y);
             ctx.lineTo(head.x, head.y);
             ctx.stroke();
 
             ctx.fillStyle = color;
-            ctx.globalAlpha = railActive ? 1 : 0.8;
+            ctx.globalAlpha = railActive ? 1 : 0.78;
             ctx.beginPath();
-            ctx.arc(head.x, head.y, railActive ? 2.8 : 2.1, 0, Math.PI * 2);
+            ctx.arc(head.x, head.y, railActive ? 2.6 : 1.9, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
@@ -927,103 +1010,176 @@ export function AgentLayerStack() {
         const topPts = PLATE_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zTop }));
         const botPts = PLATE_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zBot }));
 
-        // Draw camera-facing vertical side quads (bevels & edges)
+        // Bottom cap subtle base outline for ultra-solid slab feel
+        drawPolygonPath(ctx, botPts);
+        ctx.fillStyle = focus > 0.4 ? palette.sideRightActive : palette.sideRightIdle;
+        ctx.fill();
+
+        // Camera-facing vertical side quads — TRUE outward normal for CCW XY polygon is (-dy, +dx)!
         for (let e = 0; e < PLATE_POLY.length; e++) {
           const eNext = (e + 1) % PLATE_POLY.length;
           const a = PLATE_POLY[e]!;
           const b = PLATE_POLY[eNext]!;
-          // Outward normal for CCW polygon in XY: (dy, -dx)
           const dx = b.x - a.x;
           const dy = b.y - a.y;
-          const nx = dy;
-          const ny = -dx;
+          const nx = -dy;
+          const ny = dx;
           const rny = nx * sinR + ny * cosR;
           if (rny <= 0.001) continue;
           const rnx = nx * cosR - ny * sinR;
-          const isLeft = rnx < 0;
 
           drawPolygonPath(ctx, [topPts[e]!, topPts[eNext]!, botPts[eNext]!, botPts[e]!]);
-          ctx.fillStyle =
-            focus > 0.45
-              ? isLeft
+          let sideFill: string;
+          if (focus > 0.4) {
+            sideFill =
+              rnx < -0.25
                 ? palette.sideLeftActive
-                : palette.sideRightActive
-              : isLeft
+                : rnx > 0.25
+                  ? palette.sideRightActive
+                  : palette.sideFrontActive;
+          } else {
+            sideFill =
+              rnx < -0.25
                 ? palette.sideLeftIdle
-                : palette.sideRightIdle;
+                : rnx > 0.25
+                  ? palette.sideRightIdle
+                  : palette.sideFrontIdle;
+          }
+          ctx.fillStyle = sideFill;
           ctx.fill();
-          ctx.strokeStyle = palette.sideStroke;
-          ctx.lineWidth = 0.7;
+          ctx.strokeStyle = palette.sideEdgeLine;
+          ctx.lineWidth = 0.75;
           ctx.stroke();
         }
 
-        // Top face
+        // Top face with directional sheen gradient
+        const backCorner = project({ x: -PLATE_HW, y: -PLATE_HD, z: zTop });
+        const frontCorner = project({ x: PLATE_HW, y: PLATE_HD, z: zTop });
+        const topGrad = ctx.createLinearGradient(
+          backCorner.x,
+          backCorner.y,
+          frontCorner.x,
+          frontCorner.y,
+        );
+        if (focus > 0.4) {
+          topGrad.addColorStop(0, palette.topActiveA);
+          topGrad.addColorStop(1, palette.topActiveB);
+        } else if (hover > 0.35) {
+          topGrad.addColorStop(0, palette.topHoverA);
+          topGrad.addColorStop(1, palette.topHoverB);
+        } else {
+          topGrad.addColorStop(0, palette.topIdleA);
+          topGrad.addColorStop(1, palette.topIdleB);
+        }
+
         drawPolygonPath(ctx, topPts);
-        ctx.fillStyle =
-          focus > 0.45
-            ? palette.plateTopActive
-            : hover > 0.35
-              ? palette.plateTopHover
-              : palette.plateTopIdle;
+        ctx.fillStyle = topGrad;
         ctx.fill();
-        ctx.strokeStyle =
-          focus > 0.35 || hover > 0.35 ? palette.plateStrokeActive : palette.plateStrokeIdle;
+        ctx.strokeStyle = focus > 0.35 ? palette.rimActive : palette.rimIdle;
         ctx.lineWidth = focus > 0.35 ? 1.8 : 1.1;
         ctx.stroke();
 
-        // Top surface procedural pattern
-        drawPattern(layer.pattern, zTop + 0.3, project, palette, focus, elapsed);
+        // Crisp front chamfer specular highlight along the lower leading rim
+        for (let e = 0; e < PLATE_POLY.length; e++) {
+          const eNext = (e + 1) % PLATE_POLY.length;
+          const a = PLATE_POLY[e]!;
+          const b = PLATE_POLY[eNext]!;
+          const nx = -(b.y - a.y);
+          const ny = b.x - a.x;
+          const rny = nx * sinR + ny * cosR;
+          if (rny > 0.45) {
+            ctx.beginPath();
+            ctx.moveTo(topPts[e]!.x, topPts[e]!.y);
+            ctx.lineTo(topPts[eNext]!.x, topPts[eNext]!.y);
+            ctx.strokeStyle = focus > 0.35 ? palette.rimSpecular : palette.rimIdle;
+            ctx.lineWidth = focus > 0.35 ? 2 : 1.25;
+            ctx.stroke();
+          }
+        }
 
-        // Glowing surface ports
+        // Inner machined wafer frame
+        const innerPts = INNER_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zTop + 0.15 }));
+        drawPolygonPath(ctx, innerPts);
+        ctx.strokeStyle = focus > 0.35 ? palette.innerFrameActive : palette.innerFrameIdle;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Top procedural pattern
+        drawPattern(layer.pattern, zTop + 0.35, project, palette, focus, elapsed);
+
+        // Ringed corner port pads
         for (const port of PORTS) {
           const pp = project({
-            x: port.x * (PLATE_W / 2),
-            y: port.y * (PLATE_D / 2),
-            z: zTop + 0.4,
+            x: port.x * PLATE_HW,
+            y: port.y * PLATE_HD,
+            z: zTop + 0.45,
           });
-          ctx.fillStyle = focus > 0.35 ? palette.portActive : palette.portIdle;
-          const r = focus > 0.35 ? 2.5 : 1.7;
           ctx.beginPath();
-          ctx.arc(pp.x, pp.y, r, 0, Math.PI * 2);
+          ctx.arc(pp.x, pp.y, focus > 0.35 ? 4.4 : 3.2, 0, Math.PI * 2);
+          ctx.strokeStyle = focus > 0.35 ? palette.portRingActive : palette.portRingIdle;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pp.x, pp.y, focus > 0.35 ? 1.8 : 1.3, 0, Math.PI * 2);
+          ctx.fillStyle = focus > 0.35 ? palette.portCoreActive : palette.portCoreIdle;
           ctx.fill();
         }
 
-        // Plate number badge projecting slightly off the front-right edge
-        const anchor = project({ x: PLATE_W / 2 + 12, y: 0, z: pl.z });
-        const tickStart = project({ x: PLATE_W / 2 + 2, y: 0, z: pl.z });
-        ctx.save();
-        ctx.strokeStyle = focus > 0.35 ? palette.plateStrokeActive : palette.gridDot;
-        ctx.lineWidth = 1;
+        // Track rightmost projected rim vertex for non-overlapping label column
+        let rightPt = topPts[0]!;
+        for (let k = 1; k < topPts.length; k++) {
+          if (topPts[k]!.x > rightPt.x) rightPt = topPts[k]!;
+        }
+        if (rightPt.x > maxRightX) maxRightX = rightPt.x;
+        plateMeta.push({ idx: i, topPts, rightPt, focus });
+      }
+
+      // 3. Draw aligned vertical label column strictly to the right of every plate (zero overlap!)
+      const colX = Math.min(width - 42, maxRightX + 26 * scale);
+      ctx.save();
+      ctx.font = `600 ${Math.max(10, Math.round(11 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textBaseline = "middle";
+      for (const meta of plateMeta) {
+        const layer = LAYERS[meta.idx]!;
+        const isAct = meta.focus > 0.35;
+        const ly = meta.rightPt.y;
+
+        ctx.strokeStyle = isAct ? palette.leaderActive : palette.leaderIdle;
+        ctx.lineWidth = isAct ? 1.35 : 0.9;
         ctx.beginPath();
-        ctx.moveTo(tickStart.x, tickStart.y);
-        ctx.lineTo(anchor.x + 8, anchor.y);
+        ctx.moveTo(meta.rightPt.x + 3, ly);
+        ctx.lineTo(colX - 6, ly);
         ctx.stroke();
 
-        ctx.font = `600 ${Math.max(10, Math.round(11 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
-        ctx.textBaseline = "middle";
-        const bx = anchor.x + 12;
-        const by = anchor.y;
-        const labelText = `${layer.num}`;
-        if (focus > 0.35) {
-          const bw = 28 * scale;
-          const bh = 18 * scale;
+        // Small anchor diamond at the plate edge
+        ctx.save();
+        ctx.translate(meta.rightPt.x + 2, ly);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = isAct ? palette.pin : palette.leaderIdle;
+        ctx.fillRect(-2, -2, 4, 4);
+        ctx.restore();
+
+        if (isAct) {
+          const bw = 30 * scale;
+          const bh = 20 * scale;
           ctx.fillStyle = palette.badgeBg;
           ctx.strokeStyle = palette.badgeBorder;
-          ctx.lineWidth = 1;
-          ctx.fillRect(bx - 3, by - bh / 2, bw, bh);
-          ctx.strokeRect(bx - 3, by - bh / 2, bw, bh);
+          ctx.lineWidth = 1.1;
+          ctx.fillRect(colX - 3, ly - bh / 2, bw, bh);
+          ctx.strokeRect(colX - 3, ly - bh / 2, bw, bh);
           ctx.fillStyle = palette.badgeText;
         } else {
           ctx.fillStyle = palette.labelIdle;
         }
-        ctx.fillText(labelText, bx + 3, by + 0.5);
-        ctx.restore();
-
-        hitPolys.push({ idx: i, poly: topPts });
+        ctx.fillText(layer.num, colX + 3, ly + 0.5);
       }
+      ctx.restore();
 
       // Store reversed so top plates win pointer hit tests
-      hitPolysRef.current = hitPolys.reverse();
+      hitPolysRef.current = plateMeta
+        .map((m) => ({ idx: m.idx, poly: m.topPts }))
+        .reverse();
     };
 
     drawFrameRef.current = drawFrame;
@@ -1068,7 +1224,6 @@ export function AgentLayerStack() {
     };
   }, []);
 
-  // Trigger an instant redraw when state flips under reduced motion
   useEffect(() => {
     if (reducedMotion && drawFrameRef.current) {
       drawFrameRef.current(0.016, 0);
@@ -1079,8 +1234,6 @@ export function AgentLayerStack() {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    pointerRef.current.px = px;
-    pointerRef.current.py = py;
     pointerRef.current.nx = (px / rect.width - 0.5) * 2;
     pointerRef.current.ny = (py / rect.height - 0.5) * 2;
 
@@ -1177,7 +1330,8 @@ export function AgentLayerStack() {
           {LAYER_DISPLAY_ORDER.map((idx) => {
             const layer = LAYERS[idx]!;
             const isActive = visualActiveIdx === idx;
-            const showProgress = !paused && !pinned && hoveredIdx === null && selectedIdx === idx;
+            const showProgress =
+              !paused && !pinned && hoveredIdx === null && selectedIdx === idx;
             return (
               <button
                 key={layer.id}
@@ -1204,7 +1358,6 @@ export function AgentLayerStack() {
           })}
         </div>
 
-        {/* Compact progress bars under 900px */}
         <div className="als-bars" aria-hidden="true">
           {LAYERS.map((layer, idx) => {
             const isActive = visualActiveIdx === idx;
@@ -1231,7 +1384,6 @@ export function AgentLayerStack() {
           onClick={handleCanvasClick}
           aria-hidden="true"
         />
-        <div className="als-grain" aria-hidden="true" />
         <div className="als-stage-chrome">
           <span className="als-stage-hint">
             {hoveredIdx !== null
