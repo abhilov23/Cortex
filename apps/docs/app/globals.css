@@ -968,19 +968,6 @@
   border-left: var(--rule-hair) solid var(--color-graphite-line);
 }
 
-.trace-row--linked {
-  padding-left: var(--space-sm);
-  border-left: var(--rule-hair) solid transparent;
-  transition: border-color var(--dur-micro) var(--ease-out),
-    background-color var(--dur-micro) var(--ease-out);
-}
-
-.trace-row--hovered {
-  border-left-color: var(--color-accent-2);
-  background: var(--color-graphite-accent-bg);
-  border-radius: 0 var(--radius-cut-sm) var(--radius-cut-sm) 0;
-}
-
 .workbench-label {
   font-family: var(--font-display);
   font-weight: 500;
@@ -1025,6 +1012,20 @@
 .trace-row:last-child {
   border-bottom: none;
   padding-bottom: 0;
+}
+
+.trace-row--linked,
+.trace-row--linked:last-child {
+  padding: var(--space-sm);
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-cut-sm) var(--radius-cut-sm) 0;
+  transition: border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+
+.trace-row--hovered {
+  border-left-color: var(--color-accent-2);
+  background: var(--color-graphite-accent-bg);
 }
 
 .trace-row-top {
