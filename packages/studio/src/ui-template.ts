@@ -706,9 +706,10 @@ export function renderStudioHtml(): string {
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
-          <path d="M8 5v6M5 8h6" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+          <path d="M5 9L9 5H19V15L15 19H5V9Z" />
+          <path d="M9 12H15" />
+          <path d="M12 9V15" />
         </svg>
       </div>
       <span>Cortex Studio</span>

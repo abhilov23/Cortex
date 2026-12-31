@@ -10,15 +10,17 @@ export function SiteFooter() {
             <Link href="/" className="brand-link">
               <span className="brand-mark" aria-hidden="true">
                 <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
+                  strokeLinecap="square"
                 >
-                  <rect x="2.5" y="2.5" width="13" height="13" rx="2" />
-                  <path d="M9 5.5v7M5.5 9h7" />
+                  <path d="M5 9L9 5H19V15L15 19H5V9Z" />
+                  <path d="M9 12H15" />
+                  <path d="M12 9V15" />
                 </svg>
               </span>
               <span>cortex</span>

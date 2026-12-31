@@ -427,18 +427,15 @@ export function DitherWordmark() {
         </linearGradient>
         <mask id="cortex-wordmark-mask">
           <g fill="url(#cortex-dot-mask-fill)">
-            <rect
-              x="54"
-              y="26"
-              width="144"
-              height="144"
-              rx="20"
+            <path
+              d="M54 66L94 26H198V130L158 170H54V66Z"
               fill="none"
               stroke="url(#cortex-dot-mask-fill)"
               strokeWidth="22"
+              strokeLinejoin="miter"
             />
-            <rect x="115" y="52" width="22" height="92" />
-            <rect x="80" y="87" width="92" height="22" />
+            <rect x="115" y="54" width="22" height="88" />
+            <rect x="82" y="87" width="88" height="22" />
             <text
               x="236"
               y="162"
