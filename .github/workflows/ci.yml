@@ -26,6 +26,9 @@ jobs:
       - run: pnpm --filter @cortex/studio test
       - run: pnpm --filter @cortex/adapter-supermemory test
       - run: pnpm --filter @cortex/adapter-mem0 test
+      - run: pnpm --filter @cortex/adapter-providers test
+      - run: pnpm --filter @cortex/adapter-sqlite test
+      - run: pnpm --filter @cortex/adapter-postgres test
       - run: pnpm --filter docs lint
       - run: pnpm --filter docs build
       - run: pnpm --filter web build

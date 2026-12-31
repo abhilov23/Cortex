@@ -15,7 +15,42 @@ Cortex consists of two complementary systems:
 
 > Build agents that remember reliably, understand how their memory behaves, and improve their memory systems with measurable results.
 
-**Project Status:** Early-stage research and development. The architecture, APIs, commands, and integrations described in this document represent the proposed product direction.
+**Project Status:** Working open-source monorepo (runtime, Studio DevTools, MCP server, plugins, adapters, docs, and CI implemented). The long-form specification below documents the full architectural vision.
+
+## Live Monorepo Overview
+
+| Package / App | Purpose |
+|---|---|
+| `packages/core` (`@cortex/core`) | Zero-dep contracts, `Cortex` SDK (`remember`, `recall`, `forget`), conflict detector, resilience helpers, `aggregateTraceStats` |
+| `packages/storage` (`@cortex/storage`) | `InMemoryStore`, `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
+| `packages/memory` (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, `MemoryLifecycle`, `MemoryConsolidator`, `MemoryDecayEngine`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, trace sinks, 14-case evals & A/B experiments |
+| `packages/mcp` (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (7 tools incl. `cortex_get_traces`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
+| `packages/studio` (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) |
+| `packages/adapter-providers` | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
+| `packages/adapter-sqlite` | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
+| `packages/adapter-postgres` | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
+| `packages/adapter-supermemory` | Zero-dep Supermemory v5 REST store, retriever & RAG `ContextSourceAdapter` |
+| `packages/adapter-mem0` | Zero-dep Mem0 REST store & retriever |
+| `plugins/{antigravity,claude,chatgpt}` | Ready-to-use plugin bundles wired to `@cortex/mcp` |
+| `apps/docs` | Documentation site with live browser `TraceWorkbench` & blueprint architecture diagrams |
+| `apps/playground` | 7-view **Cortex Portal** browser debugger |
+
+```bash
+# Install & typecheck
+pnpm install
+pnpm check-types
+
+# Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
+pnpm --filter @cortex/studio studio -- --seed
+
+# Launch shared MCP server (shares .cortex-memory.json & .cortex-traces.json with Studio)
+pnpm --filter @cortex/mcp start:stdio
+pnpm --filter @cortex/mcp start:http
+
+# Launch documentation site (http://localhost:3001) & Portal
+pnpm --filter docs dev
+pnpm --filter web exec next dev --port 3002
+```
 
 ---
 

@@ -206,16 +206,66 @@ export default function ConceptsPage() {
       </section>
 
       <section className="docs-section" id="tracing">
-        <h2>Observability and TraceStore</h2>
+        <h2>Observability, TraceStore, and sinks</h2>
         <p>
           Every trace is structured JSON-serializable data, never console logs.
-          Pass a <code>TraceStore</code> (such as{" "}
-          <code>InMemoryTraceStore</code>) into <code>Cortex</code>,{" "}
-          <code>MemoryLifecycle</code>, and <code>BasicContextBuilder</code> to
-          capture a unified timeline across <code>formation</code>,{" "}
-          <code>retrieval</code>, <code>context</code>, <code>lifecycle</code>,
-          and <code>storage</code> events.
+          Pass a <code>TraceStore</code> (<code>InMemoryTraceStore</code>,{" "}
+          <code>JsonFileTraceStore</code>, or <code>SqliteTraceStore</code>)
+          into <code>Cortex</code>, <code>MemoryLifecycle</code>,{" "}
+          <code>BasicContextBuilder</code>, <code>ContextEngine</code>, or{" "}
+          <code>createCortexTurnRunner</code> to capture correlated timelines
+          across all 8 trace kinds: <code>formation</code>,{" "}
+          <code>storage</code>, <code>lifecycle</code>,{" "}
+          <code>consolidation</code>, <code>decay</code>,{" "}
+          <code>retrieval</code>, <code>context</code>, and{" "}
+          <code>model_call</code>. Attach <code>createJsonlTraceSink</code> or{" "}
+          <code>createWebhookTraceSink</code> to stream events to stdout or
+          external collectors without coupling core contracts.
         </p>
+      </section>
+
+      <section className="docs-section" id="v3-intelligence">
+        <h2>Hybrid retrieval, consolidation, decay, and diagnosis</h2>
+        <ul>
+          <li>
+            <strong>Hybrid retrieval &amp; reranking:</strong>{" "}
+            <code>HybridRetriever</code> combines embeddings (
+            <code>LocalHashEmbedder</code> / <code>CachedEmbedder</code> or{" "}
+            <code>OpenAICompatibleEmbedder</code>), lexical overlap,
+            importance, recency, confidence, reinforcement, and strength, plus
+            temporal <code>asOf</code> bounds and explainable reranking (with{" "}
+            <code>-0.12</code> penalty on unresolved conflicts).
+          </li>
+          <li>
+            <strong>Consolidation &amp; decay:</strong>{" "}
+            <code>MemoryConsolidator</code> safely merges near-duplicates with
+            dry-run preview (skipping conflicts), and{" "}
+            <code>MemoryDecayEngine</code> evaluates/applies half-life retention
+            policies.
+          </li>
+          <li>
+            <strong>7-stage failure diagnosis:</strong>{" "}
+            <code>diagnosePipelineFailure</code> walks formation, storage/scope,
+            lifecycle, retrieval, ranking, context, and model output to return
+            the exact <code>failedStage</code>, evidence, and suggestions.
+          </li>
+          <li>
+            <strong>Privacy &amp; resilience:</strong> supports{" "}
+            <code>namespace</code> tenant isolation, PII redaction, TTL{" "}
+            <code>expiresAt</code>, <code>idempotencyKey</code>,{" "}
+            <code>MemoryGovernance</code> export/purge,{" "}
+            <code>withTimeout</code>, <code>withRetry</code>, and{" "}
+            <code>safeParseJson</code>.
+          </li>
+          <li>
+            <strong>External &amp; persistent adapters:</strong> plug in{" "}
+            <code>@cortex/adapter-sqlite</code>,{" "}
+            <code>@cortex/adapter-postgres</code> (<code>pgvector</code> HNSW),{" "}
+            <code>@cortex/adapter-providers</code> (OpenAI-compatible /
+            Ollama / Anthropic), <code>@cortex/adapter-supermemory</code>, or{" "}
+            <code>@cortex/adapter-mem0</code> without touching core internals.
+          </li>
+        </ul>
       </section>
     </DocsShell>
   );
