@@ -128,6 +128,14 @@ importers:
         specifier: 17.12.0
         version: 17.12.0
 
+  packages/core: {}
+
+  packages/storage:
+    dependencies:
+      '@cortex/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/typescript-config: {}
 
   packages/ui:

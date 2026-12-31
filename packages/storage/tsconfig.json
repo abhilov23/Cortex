@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": {
+      "@cortex/core/representation": ["../core/representation/index.ts"]
+    },
+    "strict": true
+  },
+  "include": ["src/**/*.ts"]
+}
