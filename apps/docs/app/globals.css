@@ -955,6 +955,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 0;
+  min-height: 620px;
+  align-content: start;
   background-color: var(--color-graphite);
   background-image:
     radial-gradient(var(--color-blueprint-grid) 1px, transparent 1px),
@@ -1072,7 +1074,7 @@
   background: var(--color-graphite-2);
   color: var(--color-graphite-ink);
   font-family: var(--font-outlier);
-  font-size: var(--text-sm);
+  font-size: 0.78rem;
 }
 
 .trace-row {
@@ -2186,6 +2188,7 @@
   .workbench-grid,
   .workbench-grid--connected {
     grid-template-columns: 1fr;
+    min-height: 0;
   }
 
   .workbench-gutter,
