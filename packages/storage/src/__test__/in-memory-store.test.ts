@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryStore } from "../in-memory-store";
-import type { Memory } from "@cortex/core/representation";
+import type { Memory } from "@cortex/core";
 
 describe("InMemoryStore", () => {
   let store: InMemoryStore;

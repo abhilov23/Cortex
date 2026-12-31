@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./representation": "./representation/index.ts"
+    ".": "./src/index.ts",
+    "./representation": "./src/representation/index.ts",
+    "./retrieval": "./src/retrieval/index.ts"
   }
 }

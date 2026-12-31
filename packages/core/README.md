@@ -14,8 +14,18 @@ src/
 └── runtime/
 ```
 
-These directories document planned boundaries; they do not imply that the
-runtime or its APIs have been implemented.
+Representation and retrieval contracts are currently implemented under
+`src/representation` and `src/retrieval`. The other directories document
+planned boundaries and do not imply that those APIs have been implemented.
+
+Import the public API from the package entry point:
+
+```typescript
+import type { Memory, RetrievalQuery } from "@cortex/core";
+```
+
+The narrower `@cortex/core/representation` and `@cortex/core/retrieval`
+subpaths are also exported.
 
 ## Responsibilities
 
