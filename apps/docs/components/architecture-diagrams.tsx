@@ -180,10 +180,10 @@ export function PackageGraphDiagram() {
             <motion.div
               key={layer.tier}
               className="arch-tier-block"
-              initial={{ opacity: 0, y: 12 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: "some" }}
-              transition={{ duration: 0.34, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.28, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="arch-tier-label">
                 <span className="arch-tier-num">{layer.step}</span>

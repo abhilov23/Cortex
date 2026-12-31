@@ -117,9 +117,9 @@ export function HeroCodeCard() {
   return (
     <motion.div
       className="hero-aside blueprint-frame"
-      initial={{ opacity: 0, y: 16 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
     >
       <span className="arch-corner arch-corner--tl" aria-hidden="true" />
       <span className="arch-corner arch-corner--br" aria-hidden="true" />
