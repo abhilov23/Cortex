@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AsciiField } from "../components/ascii-field";
+import { BlueprintReveal } from "../components/blueprint-reveal";
 import { CommandChip } from "../components/command-chip";
 import { HeroCodeCard } from "../components/hero-code-card";
 import { PipelineDiagram } from "../components/pipeline-diagram";
@@ -64,9 +65,12 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">
-              Built to debug every memory failure
-            </h2>
+            <div>
+              <div className="section-kicker">01 · OBSERVABILITY &amp; TOOLING</div>
+              <h2 className="section-title">
+                Built to debug every memory failure
+              </h2>
+            </div>
             <p className="section-desc">
               Every retrieval score, conflict link, token budget drop, and
               diagnosis check is returned as inspectable structured data.
@@ -74,7 +78,7 @@ export default function HomePage() {
           </div>
 
           <div className="bento-grid">
-            <article className="bento-card bento-span-7">
+            <BlueprintReveal className="bento-card bento-span-7" delay={0}>
               <div className="bento-copy">
                 <h3 className="bento-title">Hybrid retrieval with explainable reranking</h3>
                 <p className="bento-text">
@@ -99,17 +103,21 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </article>
+            </BlueprintReveal>
 
-            <article className="bento-card bento-span-5">
+            <BlueprintReveal className="bento-card bento-span-5" delay={0.05}>
               <div className="bento-copy">
-                <h3 className="bento-title">Plugins for every AI host</h3>
+                <h3 className="bento-title">Studio, MCP &amp; host plugins</h3>
                 <p className="bento-text">
-                  One shared MCP stdio and OpenAPI 3.1 server exposing six real
-                  Cortex tools with JSON file persistence.
+                  Run local-first DevTools at <code>127.0.0.1:4400</code> or
+                  connect one shared MCP stdio and OpenAPI 3.1 server.
                 </p>
               </div>
               <div className="plugin-stack">
+                <div className="plugin-row">
+                  <span className="plugin-name">Cortex Studio</span>
+                  <code className="plugin-path">packages/studio</code>
+                </div>
                 <div className="plugin-row">
                   <span className="plugin-name">Antigravity</span>
                   <code className="plugin-path">plugins/antigravity</code>
@@ -123,9 +131,9 @@ export default function HomePage() {
                   <code className="plugin-path">plugins/chatgpt</code>
                 </div>
               </div>
-            </article>
+            </BlueprintReveal>
 
-            <article className="bento-card bento-span-4">
+            <BlueprintReveal className="bento-card bento-span-4" delay={0.08}>
               <div className="bento-copy">
                 <h3 className="bento-title">Conflicts &amp; lifecycle history</h3>
                 <p className="bento-text">
@@ -143,9 +151,9 @@ export default function HomePage() {
                   <span className="mini-tag mini-tag--ok">active</span>
                 </div>
               </div>
-            </article>
+            </BlueprintReveal>
 
-            <article className="bento-card bento-span-4">
+            <BlueprintReveal className="bento-card bento-span-4" delay={0.12}>
               <div className="bento-copy">
                 <h3 className="bento-title">Seven-stage failure diagnosis</h3>
                 <p className="bento-text">
@@ -169,9 +177,9 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </article>
+            </BlueprintReveal>
 
-            <article className="bento-card bento-span-4">
+            <BlueprintReveal className="bento-card bento-span-4" delay={0.16}>
               <div className="bento-copy">
                 <h3 className="bento-title">Context engine funnel</h3>
                 <p className="bento-text">
@@ -193,7 +201,7 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </article>
+            </BlueprintReveal>
           </div>
         </div>
       </section>
@@ -201,9 +209,12 @@ export default function HomePage() {
       <section className="section section--graphite">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title section-title--light">
-              Trace every stage from input to model
-            </h2>
+            <div>
+              <div className="section-kicker section-kicker--light">02 · PIPELINE INSPECTOR</div>
+              <h2 className="section-title section-title--light">
+                Trace every stage from input to model
+              </h2>
+            </div>
             <p className="section-desc section-desc--light">
               Select any stage to inspect its contract, emitted signals, and the
               exact debugging question it answers.
@@ -216,7 +227,10 @@ export default function HomePage() {
       <section className="section section--paper-2">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">Every decision leaves a trace</h2>
+            <div>
+              <div className="section-kicker">03 · LIVE RUNTIME</div>
+              <h2 className="section-title">Every decision leaves a trace</h2>
+            </div>
             <p className="section-desc">
               Edit the message or query below to run the real Cortex runtime in
               your browser with live elbow connectors.
@@ -229,7 +243,10 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">Five packages, one acyclic graph</h2>
+            <div>
+              <div className="section-kicker">04 · MONOREPO</div>
+              <h2 className="section-title">Five packages, one acyclic graph</h2>
+            </div>
             <p className="section-desc">
               Every layer depends strictly downward with zero circular imports.
             </p>
@@ -363,7 +380,7 @@ export default function HomePage() {
               Open quickstart
             </Link>
             <Link href="/docs/playground" className="key">
-              Portal guide
+              Studio &amp; Portal
             </Link>
           </div>
         </div>

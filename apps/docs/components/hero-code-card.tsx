@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { HighlightedCode } from "./highlighted-code";
 
@@ -114,23 +115,38 @@ export function HeroCodeCard() {
   };
 
   return (
-    <div className="hero-aside">
+    <motion.div
+      className="hero-aside blueprint-frame"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <span className="arch-corner arch-corner--tl" aria-hidden="true" />
+      <span className="arch-corner arch-corner--br" aria-hidden="true" />
       <div className="graphite-bar">
         <div className="hero-code-tabs" role="tablist" aria-label="Code preview">
-          {HERO_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={tab.id === active.id}
-              className={`hero-code-tab ${
-                tab.id === active.id ? "hero-code-tab--active" : ""
-              }`}
-              onClick={() => setActiveId(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {HERO_TABS.map((tab) => {
+            const isActive = tab.id === active.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`hero-code-tab ${isActive ? "hero-code-tab--active" : ""}`}
+                onClick={() => setActiveId(tab.id)}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="hero-tab-bg"
+                    className="motion-tab-bg"
+                    transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                  />
+                ) : null}
+                <span className="motion-tab-label">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
         <button
           type="button"
@@ -142,12 +158,25 @@ export function HeroCodeCard() {
         </button>
       </div>
       <div className="hero-code-viewport">
-        <HighlightedCode code={active.code} />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <HighlightedCode code={active.code} />
+          </motion.div>
+        </AnimatePresence>
       </div>
       <div className="hero-code-foot">
-        <span className="graphite-filename">{active.filename}</span>
-        <span>Zero runtime deps in @cortex/core</span>
+        <span className="graphite-filename">
+          <span className="arch-legend-dot" style={{ marginRight: 8 }} aria-hidden="true" />
+          {active.filename}
+        </span>
+        <span className="arch-kicker">ZERO DEPS IN @CORTEX/CORE</span>
       </div>
-    </div>
+    </motion.div>
   );
 }

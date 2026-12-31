@@ -10,102 +10,115 @@
   --container: 1320px; --gutter: 48px; --gap-columns: 20px; --section-gap-s: 88px; --section-gap: 112px; --section-gap-l: 136px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* Dark mode (Supermemory-inspired obsidian & stepped slate) */
-  --color-paper: oklch(13% 0.022 258);
-  --color-paper-2: oklch(16.2% 0.024 258);
-  --color-paper-3: oklch(20% 0.027 258);
-  --color-ink: oklch(96.5% 0.008 250);
-  --color-ink-2: oklch(80% 0.018 254);
-  --color-muted: oklch(63% 0.022 256);
-  --color-rule: oklch(25% 0.028 258);
-  --color-rule-2: oklch(34% 0.036 258);
-  --color-graphite: oklch(10.8% 0.021 260);
-  --color-graphite-2: oklch(14.8% 0.023 260);
-  --color-graphite-ink: oklch(93% 0.012 250);
-  --color-graphite-muted: oklch(63% 0.024 256);
-  --color-accent: oklch(51% 0.20 258);
-  --color-accent-2: oklch(78% 0.12 246);
-  --color-accent-wash: oklch(22% 0.055 258);
-  --color-accent-ink: oklch(98% 0.004 250);
-  --color-focus: oklch(68% 0.18 256);
-  --color-accent-deep: oklch(46% 0.20 258);
-  --color-accent-edge: oklch(39% 0.17 258);
-  --color-accent-text: oklch(78% 0.12 246);
-  --color-glyph-1: oklch(27% 0.04 258);
-  --color-glyph-2: oklch(36% 0.065 258);
-  --color-glyph-3: oklch(50% 0.11 256);
-  --color-glyph-4: oklch(62% 0.14 254);
-  --color-graphite-glyph-1: oklch(24% 0.03 260);
-  --color-graphite-glyph-2: oklch(35% 0.045 258);
-  --color-graphite-glyph-3: oklch(52% 0.095 256);
-  --color-key-face: oklch(19.5% 0.026 258);
-  --color-key-edge: oklch(12% 0.022 258);
+  /* Dark mode — Deep Blueprint Navy (cohesive across hero, diagrams, workbench & code) */
+  --color-paper: #060e20;
+  --color-paper-2: #0a1734;
+  --color-paper-3: #0f214a;
+  --color-ink: #f1f7ff;
+  --color-ink-2: #c9d8ec;
+  --color-muted: #90a6c7;
+  --color-rule: rgba(111, 168, 255, 0.18);
+  --color-rule-2: rgba(111, 168, 255, 0.32);
 
-  --color-skip: oklch(80% 0.14 78);
-  --color-skip-wash: oklch(24% 0.05 72);
-  --color-skip-edge: oklch(40% 0.09 75);
-  --color-selected-ink: oklch(78% 0.13 158);
-  --color-selected-wash: oklch(21% 0.045 158);
-  --color-selected-edge: oklch(36% 0.09 158);
-  --color-graphite-line: oklch(25% 0.028 258);
-  --color-graphite-accent-bg: oklch(22% 0.055 258);
-  --color-code-str: oklch(82% 0.11 172);
-  --color-code-num: oklch(84% 0.12 78);
-  --color-code-type: oklch(91% 0.04 248);
-  --color-surface-shadow: oklch(4% 0.02 260 / 0.55);
-  --color-backdrop: oklch(5% 0.02 260 / 0.68);
+  /* Shared blueprint island tokens (consistent in both dark and light mode) */
+  --color-graphite: #0b1b41;
+  --color-graphite-2: #0f224e;
+  --color-graphite-ink: #f1f7ff;
+  --color-graphite-muted: #c1d0e5;
+  --color-graphite-line: rgba(111, 168, 255, 0.28);
+  --color-graphite-accent-bg: rgba(5, 98, 239, 0.24);
+  --color-blueprint-grid: rgba(111, 168, 255, 0.13);
+  --color-pin: #fbc499;
+  --color-pin-line: rgba(251, 196, 153, 0.55);
+
+  --color-accent: #0562ef;
+  --color-accent-2: #6fa8ff;
+  --color-accent-wash: rgba(5, 98, 239, 0.18);
+  --color-accent-ink: #ffffff;
+  --color-focus: #6fa8ff;
+  --color-accent-deep: #1d6fe8;
+  --color-accent-edge: #0349b8;
+  --color-accent-text: #8ab8ff;
+
+  --color-glyph-1: rgba(111, 168, 255, 0.22);
+  --color-glyph-2: rgba(111, 168, 255, 0.38);
+  --color-glyph-3: rgba(111, 168, 255, 0.56);
+  --color-glyph-4: rgba(138, 184, 255, 0.78);
+  --color-graphite-glyph-1: rgba(148, 184, 236, 0.22);
+  --color-graphite-glyph-2: rgba(148, 184, 236, 0.42);
+  --color-graphite-glyph-3: rgba(111, 168, 255, 0.62);
+
+  --color-key-face: #0f214a;
+  --color-key-edge: #040916;
+  --color-skip: #fbc499;
+  --color-skip-wash: rgba(245, 139, 75, 0.14);
+  --color-skip-edge: rgba(251, 196, 153, 0.45);
+  --color-selected-ink: #72e6b1;
+  --color-selected-wash: rgba(34, 197, 94, 0.14);
+  --color-selected-edge: rgba(114, 230, 177, 0.42);
+  --color-code-str: #7ee7c6;
+  --color-code-num: #fbc499;
+  --color-code-type: #dbeafe;
+  --color-surface-shadow: rgba(2, 6, 18, 0.65);
+  --color-backdrop: rgba(2, 6, 18, 0.72);
 
   --font-display: "Familjen Grotesk", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;
-  --radius-card: 12px; --radius-input: 8px; --radius-pill: 999px;
-  --cell-w: 8px; --cell-h: 16px; --cut: 8px; --cut-l: 14px;
+  --radius-card: 4px; --radius-input: 2px; --radius-pill: 999px;
+  --cell-w: 8px; --cell-h: 16px; --cut: 6px; --cut-l: 10px;
   --rule-hair: 1px;
-  --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.04) inset;
-  --shadow-key: 0 1px 0 oklch(100% 0 0 / 0.07) inset;
-  --shadow-key-accent: 0 1px 0 oklch(100% 0 0 / 0.18) inset;
-  --shadow-key-press: inset 0 2px 4px oklch(5% 0.02 260 / 0.45);
+  --shadow-card: 0 1px 0 rgba(241, 247, 255, 0.04) inset;
+  --shadow-key: 0 1px 0 rgba(241, 247, 255, 0.08) inset;
+  --shadow-key-accent: 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  --shadow-key-press: inset 0 2px 4px rgba(2, 6, 18, 0.5);
   --tracking-display: -0.032em; --display-weight: 600;
 }
 
-/* Light mode (Cobalt technical paper) */
+/* Light mode — Cobalt technical paper framing deep blueprint navy islands */
 [data-theme="light"] {
   color-scheme: light;
-  --color-paper: oklch(98.6% 0.005 250);
-  --color-paper-2: oklch(96.2% 0.008 252);
-  --color-paper-3: oklch(93% 0.011 252);
-  --color-ink: oklch(21% 0.028 262);
-  --color-ink-2: oklch(36% 0.022 260);
-  --color-muted: oklch(49% 0.018 258);
-  --color-rule: oklch(90% 0.009 252);
-  --color-rule-2: oklch(82% 0.013 252);
-  --color-graphite: oklch(18% 0.024 262);
-  --color-graphite-2: oklch(23% 0.026 262);
-  --color-graphite-ink: oklch(93% 0.010 250);
-  --color-graphite-muted: oklch(69% 0.022 256);
-  --color-accent: oklch(49% 0.20 258);
-  --color-accent-2: oklch(78% 0.12 250);
-  --color-accent-wash: oklch(94.5% 0.028 256);
-  --color-accent-ink: oklch(98.6% 0.005 250);
-  --color-focus: oklch(50% 0.20 258);
-  --color-accent-deep: oklch(42% 0.20 260);
-  --color-accent-edge: oklch(37% 0.17 260);
-  --color-accent-text: oklch(42% 0.20 260);
-  --color-glyph-1: oklch(89% 0.025 254);
-  --color-glyph-2: oklch(81% 0.045 255);
-  --color-glyph-3: oklch(70% 0.085 256);
-  --color-glyph-4: oklch(60% 0.13 257);
-  --color-graphite-glyph-1: oklch(32% 0.03 262);
-  --color-graphite-glyph-2: oklch(42% 0.05 260);
-  --color-graphite-glyph-3: oklch(54% 0.1 258);
-  --color-key-face: oklch(99.4% 0.003 250);
-  --color-key-edge: oklch(80% 0.016 254);
-  --color-graphite-line: oklch(31% 0.025 262);
-  --color-graphite-accent-bg: oklch(29% 0.065 258);
-  --color-surface-shadow: oklch(21% 0.028 262 / 0.10);
-  --color-backdrop: oklch(18% 0.025 262 / 0.36);
-  --shadow-card: 0 1px 2px oklch(21% 0.028 262 / 0.06);
-  --shadow-key: 0 2px 0 0 var(--color-key-edge), 0 4px 8px -4px oklch(21% 0.028 262 / 0.18);
-  --shadow-key-accent: 0 2px 0 0 var(--color-accent-edge), 0 4px 8px -4px oklch(30% 0.12 260 / 0.35);
-  --shadow-key-press: inset 0 1px 2px oklch(21% 0.028 262 / 0.14);
+  --color-paper: #f7f9fc;
+  --color-paper-2: #eff3f9;
+  --color-paper-3: #e6ecf5;
+  --color-ink: #091120;
+  --color-ink-2: #2f3b4f;
+  --color-muted: #546277;
+  --color-rule: #d5deec;
+  --color-rule-2: #b5c4db;
+
+  /* Keep blueprint islands crisp deep navy in light mode too */
+  --color-graphite: #0b1b41;
+  --color-graphite-2: #0f224e;
+  --color-graphite-ink: #f1f7ff;
+  --color-graphite-muted: #c1d0e5;
+  --color-graphite-line: rgba(111, 168, 255, 0.28);
+  --color-graphite-accent-bg: rgba(5, 98, 239, 0.24);
+  --color-blueprint-grid: rgba(111, 168, 255, 0.14);
+
+  --color-accent: #0562ef;
+  --color-accent-2: #6fa8ff;
+  --color-accent-wash: #eaf2ff;
+  --color-accent-ink: #ffffff;
+  --color-focus: #0562ef;
+  --color-accent-deep: #044ec2;
+  --color-accent-edge: #033f9e;
+  --color-accent-text: #0552c7;
+
+  --color-glyph-1: rgba(5, 98, 239, 0.12);
+  --color-glyph-2: rgba(5, 98, 239, 0.22);
+  --color-glyph-3: rgba(5, 98, 239, 0.34);
+  --color-glyph-4: rgba(5, 98, 239, 0.48);
+  --color-graphite-glyph-1: rgba(148, 184, 236, 0.22);
+  --color-graphite-glyph-2: rgba(148, 184, 236, 0.42);
+  --color-graphite-glyph-3: rgba(111, 168, 255, 0.62);
+
+  --color-key-face: #ffffff;
+  --color-key-edge: #b8c6db;
+  --color-surface-shadow: rgba(9, 17, 32, 0.12);
+  --color-backdrop: rgba(9, 17, 32, 0.38);
+  --shadow-card: 0 1px 2px rgba(9, 17, 32, 0.05);
+  --shadow-key: 0 1px 0 0 var(--color-key-edge), 0 3px 6px -4px rgba(9, 17, 32, 0.14);
+  --shadow-key-accent: 0 1px 0 0 var(--color-accent-edge), 0 4px 10px -4px rgba(5, 98, 239, 0.36);
+  --shadow-key-press: inset 0 1px 2px rgba(9, 17, 32, 0.14);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 interface ArchNode {
@@ -117,10 +118,10 @@ function TierConnector({ fromCount, toCount }: { fromCount: number; toCount: num
       >
         <path
           d="M100 0V18H500V0"
-          className="arch-line arch-line--dashed"
+          className="arch-line arch-line--dashed arch-flow-pulse"
           vectorEffect="non-scaling-stroke"
         />
-        <path d="M300 0V18" className="arch-line arch-line--dashed" vectorEffect="non-scaling-stroke" />
+        <path d="M300 0V18" className="arch-line arch-line--dashed arch-flow-pulse" vectorEffect="non-scaling-stroke" />
         <path d="M150 18V40" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
         <path d="M450 18V40" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
         <path d="M145 34L150 41L155 34" className="arch-head" vectorEffect="non-scaling-stroke" />
@@ -139,7 +140,7 @@ function TierConnector({ fromCount, toCount }: { fromCount: number; toCount: num
         fill="none"
         aria-hidden="true"
       >
-        <path d="M150 0V18H450V0" className="arch-line arch-line--dashed" vectorEffect="non-scaling-stroke" />
+        <path d="M150 0V18H450V0" className="arch-line arch-line--dashed arch-flow-pulse" vectorEffect="non-scaling-stroke" />
         <path d="M300 18V36" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
         <path d="M295 30L300 37L305 30" className="arch-head" vectorEffect="non-scaling-stroke" />
         <rect x="296.5" y="14.5" width="7" height="7" transform="rotate(45 300 18)" className="arch-pin" />
@@ -176,7 +177,14 @@ export function PackageGraphDiagram() {
           const next = LAYERS[idx + 1];
           const cols = layer.columns ?? 1;
           return (
-            <div key={layer.tier} className="arch-tier-block">
+            <motion.div
+              key={layer.tier}
+              className="arch-tier-block"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.34, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+            >
               <div className="arch-tier-label">
                 <span className="arch-tier-num">{layer.step}</span>
                 <span>{layer.tier}</span>
@@ -191,8 +199,10 @@ export function PackageGraphDiagram() {
                 }`}
               >
                 {layer.nodes.map((node) => (
-                  <div
+                  <motion.div
                     key={node.id}
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.16 }}
                     className={`arch-node ${node.accent ? "arch-node--accent" : ""}`}
                   >
                     <span className="arch-corner arch-corner--tl" aria-hidden="true" />
@@ -213,7 +223,7 @@ export function PackageGraphDiagram() {
                         ))}
                       </div>
                     ) : null}
-                  </div>
+                  </motion.div>
                 ))}
               </div>
               {next ? (
@@ -222,7 +232,7 @@ export function PackageGraphDiagram() {
                   toCount={next.nodes.length}
                 />
               ) : null}
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -294,55 +304,79 @@ export function ExecutionPipelinesDiagram() {
     <div className="arch-card arch-card--flow">
       <div className="flow-tabs" role="tablist" aria-label="Execution pipelines">
         <div className="flow-tab-group">
-          {FLOWS.map((flow) => (
-            <button
-              key={flow.id}
-              type="button"
-              role="tab"
-              aria-selected={flow.id === active.id}
-              className={`flow-tab ${flow.id === active.id ? "flow-tab--active" : ""}`}
-              onClick={() => setActiveId(flow.id)}
-            >
-              {flow.label}
-            </button>
-          ))}
+          {FLOWS.map((flow) => {
+            const isActive = flow.id === active.id;
+            return (
+              <button
+                key={flow.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`flow-tab ${isActive ? "flow-tab--active" : ""}`}
+                onClick={() => setActiveId(flow.id)}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="flow-active-bg"
+                    className="motion-pipeline-bg"
+                    transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                  />
+                ) : null}
+                <span className="motion-tab-label">{flow.label}</span>
+              </button>
+            );
+          })}
         </div>
         <span className="flow-trace-badge">EMITS: {active.traceKind}</span>
       </div>
 
-      <div className="flow-steps-track">
-        {active.steps.map((step, index) => (
-          <div key={step.title} className="flow-step-wrap">
-            <div className="flow-step-card">
-              <div className="flow-step-head">
-                <span className="flow-step-num">0{index + 1}</span>
-                <span className="flow-step-pin" aria-hidden="true" />
-              </div>
-              <strong className="flow-step-title">{step.title}</strong>
-              <span className="flow-step-detail">{step.detail}</span>
-            </div>
-            {index < active.steps.length - 1 ? (
-              <svg
-                className="flow-arrow"
-                viewBox="0 0 28 12"
-                fill="none"
-                aria-hidden="true"
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={active.id}
+          className="flow-steps-track"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {active.steps.map((step, index) => (
+            <div key={step.title} className="flow-step-wrap">
+              <motion.div
+                className="flow-step-card"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: index * 0.03 }}
               >
-                <path
-                  d="M0 6H22"
-                  className="arch-line arch-line--accent"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  d="M18 2L23 6L18 10"
-                  className="arch-head"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            ) : null}
-          </div>
-        ))}
-      </div>
+                <div className="flow-step-head">
+                  <span className="flow-step-num">0{index + 1}</span>
+                  <span className="flow-step-pin" aria-hidden="true" />
+                </div>
+                <strong className="flow-step-title">{step.title}</strong>
+                <span className="flow-step-detail">{step.detail}</span>
+              </motion.div>
+              {index < active.steps.length - 1 ? (
+                <svg
+                  className="flow-arrow"
+                  viewBox="0 0 28 12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M0 6H22"
+                    className="arch-line arch-line--accent"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <path
+                    d="M18 2L23 6L18 10"
+                    className="arch-head"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+              ) : null}
+            </div>
+          ))}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

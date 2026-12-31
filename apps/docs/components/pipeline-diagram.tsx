@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 interface PipelineNode {
@@ -79,7 +80,11 @@ const STAGES: PipelineNode[] = [
 
 export function PipelineDiagram() {
   const [activeId, setActiveId] = useState(STAGES[0]!.id);
-  const active = STAGES.find((stage) => stage.id === activeId) ?? STAGES[0]!;
+  const activeIndex = Math.max(
+    0,
+    STAGES.findIndex((stage) => stage.id === activeId),
+  );
+  const active = STAGES[activeIndex] ?? STAGES[0]!;
 
   return (
     <div className="pipeline-shell">
@@ -95,22 +100,37 @@ export function PipelineDiagram() {
                 className={`pipeline-node ${isActive ? "pipeline-node--active" : ""}`}
                 onClick={() => setActiveId(stage.id)}
               >
-                <span className="pipeline-step">0{index + 1}</span>
-                <span className="pipeline-name">{stage.label}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="pipeline-active-bg"
+                    className="motion-pipeline-bg"
+                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  />
+                ) : null}
+                <span className="motion-tab-label pipeline-node-inner">
+                  <span className="pipeline-step">0{index + 1}</span>
+                  <span className="pipeline-name">{stage.label}</span>
+                </span>
               </button>
               {index < STAGES.length - 1 ? (
                 <svg
                   className="pipeline-connector"
-                  viewBox="0 0 28 12"
+                  viewBox="0 0 24 12"
                   fill="none"
                   aria-hidden="true"
                 >
                   <path
-                    d="M0 6H24M20 2L25 6L20 10"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    d="M0 6H18"
+                    className="arch-line arch-line--dashed"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <rect
+                    x="18.5"
+                    y="3.5"
+                    width="5"
+                    height="5"
+                    transform="rotate(45 21 6)"
+                    className={isActive ? "arch-pin" : "arch-pin arch-pin--muted"}
                   />
                 </svg>
               ) : null}
@@ -119,21 +139,38 @@ export function PipelineDiagram() {
         })}
       </div>
 
-      <div className="pipeline-detail" role="tabpanel">
-        <div className="pipeline-detail-top">
-          <div>
-            <h3 className="pipeline-detail-title">{active.question}</h3>
-            <p className="pipeline-detail-copy">{active.summary}</p>
-          </div>
-          <code className="pipeline-detail-pkg">{active.pkg}</code>
-        </div>
-        <div className="pipeline-signals">
-          {active.signals.map((signal) => (
-            <code key={signal} className="pipeline-signal">
-              {signal}
-            </code>
-          ))}
-        </div>
+      <div className="pipeline-detail blueprint-frame" role="tabpanel">
+        <span className="arch-corner arch-corner--tl" aria-hidden="true" />
+        <span className="arch-corner arch-corner--br" aria-hidden="true" />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="pipeline-detail-inner"
+          >
+            <div className="pipeline-detail-top">
+              <div>
+                <div className="arch-tier-label" style={{ marginBottom: 6 }}>
+                  <span className="arch-tier-num">0{activeIndex + 1}</span>
+                  <span>{active.label}</span>
+                </div>
+                <h3 className="pipeline-detail-title">{active.question}</h3>
+                <p className="pipeline-detail-copy">{active.summary}</p>
+              </div>
+              <span className="arch-node-tag">{active.pkg}</span>
+            </div>
+            <div className="pipeline-signals">
+              {active.signals.map((signal) => (
+                <span key={signal} className="arch-chip">
+                  {signal}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );
