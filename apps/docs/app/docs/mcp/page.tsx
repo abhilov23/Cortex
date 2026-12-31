@@ -51,11 +51,15 @@ const m0Retriever = new Mem0Retriever(m0);`;
 const MIDDLEWARE_USAGE = `import {
   createCortexTurnRunner,
   createJsonlTraceSink,
+  createOtlpTraceSink,
   createWebhookTraceSink,
 } from "@cortex/memory";
 
 traceStore.addSink(createJsonlTraceSink());
 traceStore.addSink(createWebhookTraceSink({ url: "https://collector.example/traces" }));
+traceStore.addSink(
+  createOtlpTraceSink({ endpoint: "http://localhost:4318/v1/traces", serviceName: "cortex-app" }),
+);
 
 const runner = createCortexTurnRunner({ cortex, traceStore });
 const pre = await runner.beforeTurn({
@@ -125,9 +129,10 @@ export default function McpPage() {
           Use <code>createCortexTurnRunner</code> to wrap any Vercel AI SDK,
           LangGraph, OpenAI, or Anthropic loop with correlated retrieval,
           context, formation, storage, and <code>model_call</code> traces, and
-          forward events to JSONL stdout or HTTP collectors with{" "}
-          <code>createJsonlTraceSink</code> /{" "}
-          <code>createWebhookTraceSink</code>.
+          forward events to JSONL stdout, HTTP collectors, or OpenTelemetry
+          OTLP/HTTP backends with <code>createJsonlTraceSink</code>,{" "}
+          <code>createWebhookTraceSink</code>, and{" "}
+          <code>createOtlpTraceSink</code>.
         </p>
         <CodeBlock filename="turn-runner.ts" code={MIDDLEWARE_USAGE} />
       </section>

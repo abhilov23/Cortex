@@ -145,16 +145,23 @@ console.log(ctx.trace.includedCount, ctx.trace.tokensSaved);`;
 
 const DIAGNOSE_AND_SINKS = `import {
   createJsonlTraceSink,
+  createOtlpTraceSink,
   createWebhookTraceSink,
   diagnosePipelineFailure,
   MemoryGovernance,
 } from "@cortex/memory";
 import { aggregateTraceStats } from "@cortex/core";
 
-// Forward traces to stdout JSONL or any collector webhook
+// Forward traces to stdout JSONL, a webhook, or any OTLP/HTTP collector
 traceStore.addSink(createJsonlTraceSink());
 traceStore.addSink(
   createWebhookTraceSink({ url: "https://collector.example/traces" }),
+);
+traceStore.addSink(
+  createOtlpTraceSink({
+    endpoint: "http://localhost:4318/v1/traces",
+    serviceName: "my-agent",
+  }),
 );
 
 // Diagnose which of the 7 stages dropped an expected fact
@@ -273,7 +280,9 @@ export default function ApiReferencePage() {
         <p>
           Use <code>createCortexTurnRunner</code> inside any Next.js route,
           Express handler, LangGraph node, or Vercel AI SDK loop so every turn
-          produces one correlated pipeline in Cortex Studio.
+          produces one correlated pipeline in Cortex Studio. Ready-to-copy
+          starters live in <code>examples/nextjs-route-handler</code> and{" "}
+          <code>examples/vercel-ai-sdk</code>.
         </p>
         <CodeBlock filename="app/api/chat/route.ts" code={AGENT_ROUTE_USAGE} />
       </section>
@@ -297,10 +306,12 @@ export default function ApiReferencePage() {
       </section>
 
       <section className="docs-section" id="diagnosis">
-        <h2>6. Failure diagnosis, sinks, and privacy</h2>
+        <h2>6. Failure diagnosis, OTLP sinks, and privacy</h2>
         <p>
-          Stream traces to JSONL or webhooks, pinpoint the exact failing stage
-          when an answer misses a fact, and export/purge scoped user records.
+          Stream traces to JSONL, webhooks, or zero-dep OpenTelemetry
+          OTLP/HTTP collectors (Jaeger, Grafana Tempo, Honeycomb, Langfuse),
+          pinpoint the exact failing stage when an answer misses a fact, and
+          export/purge scoped user records.
         </p>
         <CodeBlock filename="lib/observability.ts" code={DIAGNOSE_AND_SINKS} />
       </section>

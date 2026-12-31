@@ -10,7 +10,9 @@ export const metadata: Metadata = {
 
 const RUN_ALL = `# Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
 npx cortex studio --seed
-# or directly inside this monorepo:
+# Or with SQLite WAL live SSE persistence (Node >= 22.5):
+npx cortex studio --sqlite ./cortex.db
+# Or directly inside this monorepo:
 pnpm --filter @cortex/studio studio -- --seed
 
 # Start the Cortex Portal (set port 3002 if 3000 is busy)
@@ -19,12 +21,10 @@ pnpm --filter web exec next dev --port 3002
 # Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Run all unit, integration, reliability, diagnostic, studio, and eval tests
-pnpm --filter @cortex/storage test
-pnpm --filter @cortex/memory test
-pnpm --filter @cortex/mcp test
-pnpm --filter @cortex/studio test
-pnpm check-types`;
+# Typecheck, build all 15 workspaces & run all 75 tests
+pnpm check-types
+pnpm build
+pnpm test`;
 
 export default function PlaygroundPage() {
   return (
@@ -67,14 +67,29 @@ export default function PlaygroundPage() {
             plus exact token usage and dropped reasons.
           </li>
           <li>
-            <strong>Request Traces:</strong> click through correlated pipeline
-            stages (<code>Formation &rarr; Storage &rarr; Lifecycle &rarr; Retrieval &amp; Ranking &rarr; Context &rarr; Model</code>)
-            or browse the raw filterable trace log.
+            <strong>Request Traces &amp; Compare Runs:</strong> click through a
+            proportional span waterfall across correlated pipeline stages (
+            <code>Formation &rarr; Storage &rarr; Lifecycle &rarr; Retrieval &amp; Ranking &rarr; Context &rarr; Model</code>
+            ), filter by <code>correlationId</code> or errors, compare any two
+            runs side-by-side with latency deltas, or browse raw logs.
           </li>
           <li>
             <strong>Diagnostics, Evals &amp; Experiments:</strong> diagnose
             which of the 7 stages failed, run 14 regression cases, and compare
-            strategies with MRR regression gates.
+            strategies with MRR regression gates (supports custom JSON{" "}
+            <code>ExperimentSample[]</code> datasets).
+          </li>
+          <li>
+            <strong>Connectors &amp; Import/Export:</strong> check config status
+            and live reachability/latency pings for <code>local</code>,{" "}
+            <code>supermemory</code>, <code>mem0</code>, <code>openai</code>,
+            and <code>anthropic</code> without exposing API keys, plus one-click
+            JSON export and duplicate-safe JSON import.
+          </li>
+          <li>
+            <strong>Live SSE updates:</strong> automatically refreshes views
+            when MCP or your app writes to JSON stores or SQLite{" "}
+            <code>-wal</code> / <code>-shm</code> sidecars.
           </li>
         </ul>
       </section>

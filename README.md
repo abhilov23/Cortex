@@ -21,27 +21,32 @@ Cortex consists of two complementary systems:
 
 | Package / App | Purpose |
 |---|---|
-| `packages/core` (`@cortex/core`) | Zero-dep contracts, `Cortex` SDK (`remember`, `recall`, `forget`), conflict detector, resilience helpers, `aggregateTraceStats` |
-| `packages/storage` (`@cortex/storage`) | `InMemoryStore`, `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
-| `packages/memory` (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, `MemoryLifecycle`, `MemoryConsolidator`, `MemoryDecayEngine`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, trace sinks, 14-case evals & A/B experiments |
-| `packages/mcp` (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (7 tools incl. `cortex_get_traces`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
-| `packages/studio` (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) |
-| `packages/adapter-providers` | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
-| `packages/adapter-sqlite` | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
-| `packages/adapter-postgres` | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
-| `packages/adapter-supermemory` | Zero-dep Supermemory v5 REST store, retriever & RAG `ContextSourceAdapter` |
-| `packages/adapter-mem0` | Zero-dep Mem0 REST store & retriever |
+| [`packages/core`](./packages/core/README.md) (`@cortex/core`) | Zero-dep contracts, `Cortex` SDK (`remember`, `recall`, `forget`), conflict detector, resilience helpers, `aggregateTraceStats` |
+| [`packages/storage`](./packages/storage/README.md) (`@cortex/storage`) | `InMemoryStore`, `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
+| [`packages/memory`](./packages/memory/README.md) (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, `MemoryLifecycle`, `MemoryConsolidator`, `MemoryDecayEngine`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
+| [`packages/mcp`](./packages/mcp/README.md) (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (7 tools incl. `cortex_get_traces`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
+| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with Blueprint Navy UI, span waterfall, SVG rings, Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
+| [`packages/adapter-providers`](./packages/adapter-providers/README.md) | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
+| [`packages/adapter-sqlite`](./packages/adapter-sqlite/README.md) | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
+| [`packages/adapter-postgres`](./packages/adapter-postgres/README.md) | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
+| [`packages/adapter-supermemory`](./packages/adapter-supermemory/README.md) | Zero-dep Supermemory v5 REST store, retriever & RAG `ContextSourceAdapter` |
+| [`packages/adapter-mem0`](./packages/adapter-mem0/README.md) | Zero-dep Mem0 REST store & retriever |
 | `plugins/{antigravity,claude,chatgpt}` | Ready-to-use plugin bundles wired to `@cortex/mcp` |
-| `apps/docs` | Documentation site with live browser `TraceWorkbench` & blueprint architecture diagrams |
+| [`examples/`](./examples/README.md) | Quickstart Node agent, Next.js App Router handler (`createOtlpTraceSink`), and Vercel AI SDK wrapper |
+| `apps/docs` | Documentation site with 3D `<canvas>` Agent Layer Stack, live browser `TraceWorkbench`, interactive score chart & blueprint diagrams |
 | `apps/playground` | 7-view **Cortex Portal** browser debugger |
 
 ```bash
-# Install & typecheck
+# Install, typecheck, build all 15 workspaces & run all 75 tests
 pnpm install
 pnpm check-types
+pnpm build
+pnpm test
 
 # Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
 pnpm --filter @cortex/studio studio -- --seed
+# Or with local SQLite WAL persistence (Node >= 22.5):
+node packages/studio/bin/cortex.mjs studio --sqlite ./cortex.db
 
 # Launch shared MCP server (shares .cortex-memory.json & .cortex-traces.json with Studio)
 pnpm --filter @cortex/mcp start:stdio
