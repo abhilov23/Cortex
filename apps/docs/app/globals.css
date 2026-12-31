@@ -741,14 +741,6 @@
   color: var(--color-pin);
 }
 
-.section-title--light {
-  color: var(--color-graphite-ink);
-}
-
-.section-desc--light {
-  color: var(--color-graphite-muted);
-}
-
 .pipeline-shell {
   display: flex;
   flex-direction: column;
@@ -906,6 +898,16 @@
   color: var(--color-ink-2);
   max-width: 44ch;
   font-size: var(--text-md);
+}
+
+.section--graphite .section-title,
+.section-title--light {
+  color: var(--color-graphite-ink);
+}
+
+.section--graphite .section-desc,
+.section-desc--light {
+  color: var(--color-graphite-muted);
 }
 
 /* ---------- Interactive Trace Workbench ---------- */
