@@ -1,0 +1,12 @@
+{
+  "name": "cortex-memory",
+  "displayName": "Cortex Memory",
+  "description": "Observable AI memory runtime with hybrid retrieval, conflict detection, context budgeting, and 7-stage failure diagnosis over MCP.",
+  "version": "0.1.0",
+  "repository": "https://github.com/abhilov23/Cortex",
+  "suggestedPrompts": [
+    "Remember that I use TypeScript and pnpm for backend monorepos",
+    "Recall what you know about my backend stack and show the retrieval trace",
+    "Diagnose why my expected memory was not retrieved for this query"
+  ]
+}

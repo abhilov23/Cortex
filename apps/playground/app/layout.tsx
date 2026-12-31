@@ -12,9 +12,9 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Cortex Inspector — Memory Runtime Playground",
+  title: "Cortex Portal — Memory Observability, Lifecycle, Context & Evals",
   description:
-    "Inspect memory formation, storage, retrieval, scoring, ranking, and trace decisions in real time.",
+    "Browse memories, inspect lifecycle history and provenance, debug formation/retrieval/context traces, and run memory evals.",
 };
 
 export default function RootLayout({

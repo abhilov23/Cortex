@@ -1,0 +1,204 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cortex Memory API",
+    "version": "0.1.0",
+    "description": "Observable memory and context runtime API for ChatGPT Custom GPT Actions and HTTP agents."
+  },
+  "servers": [
+    {
+      "url": "https://YOUR_CORTEX_HOST.example.com"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Check Cortex server health",
+        "responses": {
+          "200": { "description": "Healthy" }
+        }
+      }
+    },
+    "/tools/cortex_remember": {
+      "post": {
+        "operationId": "cortex_remember",
+        "summary": "Extract, reinforce, detect conflicts, redact PII, and store memories with FormationTrace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["content"],
+                "properties": {
+                  "content": { "type": "string" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" },
+                  "source": { "type": "string" },
+                  "correlationId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Created memories and FormationTrace" }
+        }
+      }
+    },
+    "/tools/cortex_recall": {
+      "post": {
+        "operationId": "cortex_recall",
+        "summary": "Hybrid semantic/lexical recall with reranking, temporal asOf filtering, and RetrievalTrace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" },
+                  "limit": { "type": "number" },
+                  "strategy": {
+                    "type": "string",
+                    "enum": ["hybrid", "semantic", "lexical"]
+                  },
+                  "asOf": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Recalled memories and RetrievalTrace" }
+        }
+      }
+    },
+    "/tools/cortex_forget": {
+      "post": {
+        "operationId": "cortex_forget",
+        "summary": "Delete a memory record by ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["memoryId"],
+                "properties": {
+                  "memoryId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Deletion status" }
+        }
+      }
+    },
+    "/tools/cortex_build_context": {
+      "post": {
+        "operationId": "cortex_build_context",
+        "summary": "Build token-budgeted model context with deduplication, compression, and ContextTrace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query", "tokenBudget"],
+                "properties": {
+                  "query": { "type": "string" },
+                  "tokenBudget": { "type": "number" },
+                  "maxMemories": { "type": "number" },
+                  "minScore": { "type": "number" },
+                  "deduplicate": { "type": "boolean" },
+                  "compress": { "type": "boolean" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Context text and ContextTrace" }
+        }
+      }
+    },
+    "/tools/cortex_list_memories": {
+      "post": {
+        "operationId": "cortex_list_memories",
+        "summary": "List stored memories filtered by scope, type, and lifecycle status.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" },
+                  "type": {
+                    "type": "string",
+                    "enum": ["semantic", "episodic", "procedural", "entity"]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["active", "superseded", "archived", "expired"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Filtered memories" }
+        }
+      }
+    },
+    "/tools/cortex_diagnose": {
+      "post": {
+        "operationId": "cortex_diagnose",
+        "summary": "Diagnose which pipeline stage caused a missing memory or wrong answer.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query", "expectedTerm"],
+                "properties": {
+                  "query": { "type": "string" },
+                  "expectedTerm": { "type": "string" },
+                  "modelOutput": { "type": "string" },
+                  "limit": { "type": "number" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "7-stage DiagnosisReport" }
+        }
+      }
+    }
+  }
+}

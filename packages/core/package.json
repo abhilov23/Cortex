@@ -11,7 +11,10 @@
     "./representation": "./src/representation/index.ts",
     "./formation": "./src/formation/index.ts",
     "./storage": "./src/storage/index.ts",
+    "./providers": "./src/providers/index.ts",
     "./retrieval": "./src/retrieval/index.ts",
+    "./context": "./src/context/index.ts",
+    "./observability": "./src/observability/index.ts",
     "./runtime": "./src/runtime/index.ts"
   }
 }

@@ -3,18 +3,18 @@ import { CodeBlock } from "../../../components/code-block";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
-  title: "Playground & Roadmap — Cortex Documentation",
+  title: "Cortex Portal & Platform — Cortex Documentation",
   description:
-    "Launch the Cortex Inspector playground locally and review what is intentionally deferred to V0.2.",
+    "Launch the Cortex Portal and explore debugging, failure diagnosis, context engine, privacy governance, evals, and experiments.",
 };
 
-const RUN_PLAYGROUND = `# Start the Cortex Inspector playground on http://localhost:3000
-pnpm --filter web dev
+const RUN_ALL = `# Start the Cortex Portal (set port 3002 if 3000 is busy)
+pnpm --filter web exec next dev --port 3002
 
-# Start this documentation site on http://localhost:3001
+# Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Run all tests and typechecks across the workspace
+# Run all unit, integration, reliability, diagnostic, and eval tests
 pnpm --filter @cortex/storage test
 pnpm --filter @cortex/memory test
 pnpm check-types`;
@@ -22,96 +22,118 @@ pnpm check-types`;
 export default function PlaygroundPage() {
   return (
     <DocsShell
-      title="Playground & Roadmap"
-      lead="Use the local Inspector app to watch formation, storage, ranking, and forgetting happen live, and check the explicit V0.1 boundary."
+      title="Cortex Portal & Platform"
+      lead="Debug memory, retrieval, context composition, lifecycle transitions, experiments, and regressions in one unified developer portal."
     >
       <section className="docs-section" id="run">
-        <h2>Running the apps locally</h2>
-        <p>
-          Both web apps run entirely in the browser against{" "}
-          <code>InMemoryStore</code>, <code>BasicMemoryFormer</code>, and{" "}
-          <code>BasicRetriever</code> with zero API keys or external databases
-          required.
-        </p>
-        <CodeBlock filename="terminal" code={RUN_PLAYGROUND} />
+        <h2>Running locally</h2>
+        <CodeBlock filename="terminal" code={RUN_ALL} />
       </section>
 
       <section className="docs-section" id="panels">
-        <h2>Inside the Inspector</h2>
-        <p>
-          The playground in <code>apps/playground</code> exposes three focused
-          panels wired to a single scoped <code>Cortex</code> instance:
-        </p>
+        <h2>Seven views in the Portal</h2>
         <ul>
           <li>
-            <strong>1. Memory Formation:</strong> paste any message (or load 4
-            sample interactions), trigger <code>cortex.remember()</code>, and
-            inspect every candidate&apos;s <code>store</code>/<code>skip</code>{" "}
-            decision, type, importance, confidence, duplicate link, and reason.
+            <strong>Overview:</strong> live trace counts, error count, avg/p95
+            latency, token usage, estimated cost USD, and embedder cache hit
+            rate.
           </li>
           <li>
-            <strong>2. Stored Memories:</strong> view all memories in the active{" "}
-            <code>userId</code> / <code>agentId</code> scope with provenance and
-            a Forget button calling <code>cortex.forget(id)</code>.
+            <strong>Lab &amp; Context:</strong> form memories (with PII
+            redaction and TTL), inspect <code>HybridRetriever</code> pre/post
+            rerank deltas, and assemble multi-source prompts with{" "}
+            <code>ContextEngine</code> (system, agent state, memories, RAG, tool
+            results).
           </li>
           <li>
-            <strong>3. Recall &amp; Trace:</strong> run queries with a
-            configurable <code>limit</code> and inspect each candidate&apos;s{" "}
-            <code>Relevance</code>, <code>Importance</code>,{" "}
-            <code>Recency</code>, <code>Final Score</code>, rank,{" "}
-            <code>SELECTED</code> / <code>REJECTED</code> status, and reason.
+            <strong>Memories:</strong> filter by namespace, user, source, type,
+            status (<code>active</code>, <code>superseded</code>,{" "}
+            <code>archived</code>, <code>expired</code>), and conflicts. View
+            lifecycle timelines, update, archive, supersede, forget, export
+            JSON, and purge scope.
+          </li>
+          <li>
+            <strong>Debugger:</strong> run &ldquo;Why wasn&apos;t it
+            retrieved?&rdquo; failure diagnosis across all 7 stages (formation,
+            storage, lifecycle, retrieval, ranking, context, model), resolve
+            conflicts, preview/apply consolidation, and preview/apply decay.
+          </li>
+          <li>
+            <strong>Traces:</strong> correlated log across all 8 trace kinds
+            including <code>model_call</code>, filterable by{" "}
+            <code>correlationId</code>.
+          </li>
+          <li>
+            <strong>Evals &amp; Experiments:</strong> run 14 regression checks
+            and benchmark Lexical vs Semantic vs Hybrid+Rerank+Compress on
+            Precision@K, Recall@K, MRR, Context Recall, tokens, cost, and
+            regression gates.
+          </li>
+          <li>
+            <strong>Config:</strong> toggle PII redaction, default TTL, scope
+            fields, and inspect/clear the embedding cache.
           </li>
         </ul>
       </section>
 
       <section className="docs-section" id="roadmap">
-        <h2>Intentionally deferred to V0.2</h2>
+        <h2>Production adapters ready to plug in</h2>
         <p>
-          V0.1 stays deliberately small to prove one clean, observable vertical
-          slice. The following capabilities are deferred until real workloads
-          require them:
+          All provider seams are defined in <code>@cortex/core</code> so teams
+          can swap in infrastructure without touching runtime internals:
         </p>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
               <tr>
-                <th>Area</th>
-                <th>Deferred capability</th>
+                <th>Contract</th>
+                <th>Built-in default</th>
+                <th>Plug in later</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Formation</td>
-                <td>LLM-backed and hybrid extractor adapters</td>
-              </tr>
-              <tr>
-                <td>Storage</td>
-                <td>Persistent adapters (SQLite, Postgres, Redis)</td>
-              </tr>
-              <tr>
-                <td>Retrieval</td>
-                <td>Embeddings, vector search, stopword-aware BM25, rerankers</td>
-              </tr>
-              <tr>
-                <td>Lifecycle</td>
                 <td>
-                  Conflict resolution, superseding/versioning, consolidation,
-                  memory decay, and automated forgetting policies
+                  <code>MemoryStore</code>
                 </td>
+                <td>
+                  <code>InMemoryStore</code>
+                </td>
+                <td>Postgres, SQLite, Redis</td>
               </tr>
               <tr>
-                <td>DevTools</td>
                 <td>
-                  Trace event streaming, trace persistence, evaluation suites,
-                  and replay/regression testing
+                  <code>VectorStore</code>
                 </td>
+                <td>
+                  <code>InMemoryVectorStore</code>
+                </td>
+                <td>pgvector, Qdrant, Pinecone</td>
               </tr>
               <tr>
-                <td>Scope</td>
                 <td>
-                  Graph memory, distributed coordination, and multi-agent
-                  orchestration
+                  <code>EmbeddingProvider</code>
                 </td>
+                <td>
+                  <code>LocalHashEmbedder</code> + <code>CachedEmbedder</code>
+                </td>
+                <td>OpenAI, Voyage, local ONNX</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>LLMProvider</code>
+                </td>
+                <td>Contract + resilience helpers</td>
+                <td>Any chat/completion vendor</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>TraceSink</code>
+                </td>
+                <td>
+                  <code>InMemoryTraceStore</code> sinks
+                </td>
+                <td>OpenTelemetry, Langfuse, Datadog</td>
               </tr>
             </tbody>
           </table>

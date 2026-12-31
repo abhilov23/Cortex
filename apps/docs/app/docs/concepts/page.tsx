@@ -4,69 +4,51 @@ import { DocsShell } from "../../../components/docs-shell";
 export const metadata: Metadata = {
   title: "Core Concepts — Cortex Documentation",
   description:
-    "How Cortex represents memories, forms candidates, enforces deduplication, scores retrieval, and emits structured traces.",
+    "How Cortex models memory lifecycle, detects conflicts, reinforces duplicates, builds model context, scores retrieval, and records traces.",
 };
 
 export default function ConceptsPage() {
   return (
     <DocsShell
       title="Core Concepts"
-      lead="Understand the data model, deterministic formation heuristics, deduplication guarantees, scoring math, and trace design behind Cortex V0.1."
+      lead="Understand representation, formation heuristics, lifecycle tracking, context engineering, retrieval scoring, and structured observability."
     >
       <section className="docs-section" id="representation">
-        <h2>Memory representation</h2>
+        <h2>Memory representation and lifecycle state</h2>
         <p>
-          A stored <code>Memory</code> captures content, classification, scope,
-          quality estimates, provenance, optional metadata, and timestamps.
+          Each <code>Memory</code> stores content, type, scope, importance,
+          confidence, provenance, timestamps, and optional lifecycle fields:
         </p>
-        <div className="table-wrap">
-          <table className="api-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>When it applies</th>
-                <th>Example</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>semantic</code>
-                </td>
-                <td>Preferences, facts, tools, and general knowledge</td>
-                <td>&ldquo;I primarily use TypeScript for backend development.&rdquo;</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>episodic</code>
-                </td>
-                <td>Past events, incidents, and time-anchored occurrences</td>
-                <td>&ldquo;Yesterday the staging deploy failed because of a missing env var.&rdquo;</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>procedural</code>
-                </td>
-                <td>Checklists, rules, and repeatable workflows</td>
-                <td>&ldquo;Always run tests before deploying to production.&rdquo;</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>entity</code>
-                </td>
-                <td>Names, roles, affiliations, and object definitions</td>
-                <td>&ldquo;My name is Maya and I work on the Cortex memory runtime.&rdquo;</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          <code>MemoryScope</code> supports optional <code>userId</code>,{" "}
-          <code>agentId</code>, and <code>sessionId</code> keys.{" "}
-          <code>MemoryProvenance</code> always records <code>source</code> and{" "}
-          <code>createdBy</code>, plus optional <code>interactionId</code> and{" "}
-          <code>messageId</code> references back to the originating message.
-        </p>
+        <ul>
+          <li>
+            <code>status</code>: <code>&quot;active&quot;</code>,{" "}
+            <code>&quot;superseded&quot;</code>, or{" "}
+            <code>&quot;archived&quot;</code> (omitted defaults to{" "}
+            <code>&quot;active&quot;</code>).
+          </li>
+          <li>
+            <code>version</code>: integer starting at <code>1</code>,
+            incremented on every update, reinforcement, conflict, archive, or
+            supersede.
+          </li>
+          <li>
+            <code>reinforcementCount</code> and <code>lastReinforcedAt</code>:
+            tracks repeated observations of matching knowledge in the same
+            scope.
+          </li>
+          <li>
+            <code>conflictsWith</code>, <code>supersedes</code>, and{" "}
+            <code>supersededBy</code>: explicit lineage and conflict links.
+          </li>
+          <li>
+            <code>history</code>: ordered list of{" "}
+            <code>MemoryHistoryEntry</code> events (<code>created</code>,{" "}
+            <code>updated</code>, <code>reinforced</code>,{" "}
+            <code>conflicted</code>, <code>superseded</code>,{" "}
+            <code>archived</code>, <code>deleted</code>) preserving reasons and
+            before/after content.
+          </li>
+        </ul>
       </section>
 
       <section className="docs-section" id="formation">
@@ -91,47 +73,113 @@ export default function ConceptsPage() {
             characters or fewer than 3 words.
           </li>
           <li>
-            <strong>Classify memory type:</strong> procedural cues, then
-            episodic cues, then entity cues, defaulting to semantic.
+            <strong>Classify memory type:</strong> procedural, episodic, entity,
+            or semantic.
           </li>
           <li>
             <strong>Score importance and confidence:</strong> clamped to{" "}
-            <code>[0, 1]</code> and compared against configurable{" "}
-            <code>minImportance</code> (default <code>0.4</code>) and{" "}
-            <code>minConfidence</code> (default <code>0.5</code>).
+            <code>[0, 1]</code> and checked against configurable{" "}
+            <code>minImportance</code> (<code>0.4</code>) and{" "}
+            <code>minConfidence</code> (<code>0.5</code>).
           </li>
         </ol>
-        <p>
-          Every candidate — accepted or rejected — produces an entry in{" "}
-          <code>FormationTrace.candidates</code> with its exact reason.
-        </p>
       </section>
 
-      <section className="docs-section" id="deduplication">
-        <h2>Duplicate handling</h2>
+      <section className="docs-section" id="lifecycle">
+        <h2>Reinforcement, conflicts, and superseding</h2>
         <p>
-          Deduplication runs inside <code>Cortex.remember()</code> so every
-          custom <code>MemoryFormer</code> benefits from it automatically.
-          Content is normalized by lowercasing, stripping punctuation,
-          collapsing whitespace, and trimming.
+          During <code>Cortex.remember()</code>, normalized content is compared
+          against active memories in the exact same scope (<code>userId</code>,{" "}
+          <code>agentId</code>, <code>sessionId</code>):
         </p>
+        <ul>
+          <li>
+            <strong>Exact duplicate:</strong> skipped for creation (
+            <code>decision: &quot;skip&quot;</code>,{" "}
+            <code>duplicateOfMemoryId</code>), while incrementing{" "}
+            <code>reinforcementCount</code> and recording a{" "}
+            <code>reinforced</code> history entry and trace.
+          </li>
+          <li>
+            <strong>Conflict detection:</strong> deterministic slot matching (
+            <code>use-for</code>, <code>prefer-for</code>, <code>prefer</code>,{" "}
+            <code>name</code>, <code>work-at</code>, <code>live-in</code>)
+            flags opposing active claims with mutual <code>conflictsWith</code>{" "}
+            links and <code>conflicted</code> history entries.
+          </li>
+          <li>
+            <strong>Explicit lifecycle actions:</strong>{" "}
+            <code>MemoryLifecycle</code> provides <code>update()</code>,{" "}
+            <code>archive()</code>, and <code>supersede(oldId, newId)</code>.
+            Superseding marks the old memory <code>superseded</code>, sets{" "}
+            <code>supersedes</code>/<code>supersededBy</code>, and clears the
+            resolved conflict link.
+          </li>
+        </ul>
+      </section>
+
+      <section className="docs-section" id="context">
+        <h2>Context engineering funnel</h2>
         <p>
-          Two memories are treated as duplicates only when both normalized
-          content <em>and</em> exact scope (<code>userId</code>,{" "}
-          <code>agentId</code>, <code>sessionId</code>) match. Same text stored
-          for <code>user_1</code> and <code>user_2</code> stays completely
-          isolated. Intra-batch duplicates within a single multi-sentence{" "}
-          <code>remember()</code> call are also skipped and linked via{" "}
-          <code>duplicateOfMemoryId</code>.
+          <code>BasicContextBuilder</code> makes the gap between stored memory
+          and prompt injection explicit across four stages:
+        </p>
+        <div className="table-wrap">
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Trace field</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Available</td>
+                <td>
+                  <code>availableCount</code>
+                </td>
+                <td>All memories stored in scope (including archived/superseded).</td>
+              </tr>
+              <tr>
+                <td>Retrieved</td>
+                <td>
+                  <code>retrievedCount</code>
+                </td>
+                <td>Candidates evaluated and scored by the retriever.</td>
+              </tr>
+              <tr>
+                <td>Selected</td>
+                <td>
+                  <code>selectedCount</code>
+                </td>
+                <td>Active candidates chosen within <code>maxMemories</code>.</td>
+              </tr>
+              <tr className="is-highlighted">
+                <td>Injected</td>
+                <td>
+                  <code>injectedCount</code>
+                </td>
+                <td>
+                  Selected memories that pass <code>minScore</code> and fit{" "}
+                  <code>tokenBudget</code> (<code>ceil(chars / 4)</code>).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Every excluded item keeps its exact reason — status exclusion,
+          retrieval limit, below <code>minScore</code>, or insufficient
+          remaining token budget.
         </p>
       </section>
 
       <section className="docs-section" id="scoring">
         <h2>Scoring and ranking</h2>
         <p>
-          <code>BasicRetriever</code> lists scoped memories from the store and
-          scores each candidate across three normalized signals in{" "}
-          <code>[0, 1]</code>:
+          <code>BasicRetriever</code> scores candidates across three normalized
+          signals in <code>[0, 1]</code>:
         </p>
         <div className="formula-box">
           finalScore = (relevance * 0.60) + (importance * 0.25) + (recency * 0.15)
@@ -142,39 +190,31 @@ export default function ConceptsPage() {
             unique normalized query tokens present in the memory content.
           </li>
           <li>
-            <strong>Importance:</strong> the stored memory&apos;s{" "}
-            <code>importance</code> value clamped to <code>[0, 1]</code>.
+            <strong>Importance:</strong> stored <code>importance</code> clamped
+            to <code>[0, 1]</code>.
           </li>
           <li>
-            <strong>Recency (<code>recencyScore</code>):</strong> exponential
-            decay <code>exp(-ageDays / 30)</code> from <code>createdAt</code> to
-            query time.
+            <strong>Recency (<code>recencyScore</code>):</strong>{" "}
+            <code>exp(-ageDays / 30)</code> from <code>createdAt</code>.
           </li>
         </ul>
         <p>
-          Candidates are sorted descending by <code>finalScore</code>. The top{" "}
-          <code>limit</code> (default <code>5</code>, clamped at <code>0</code>)
-          are marked <code>selected: true</code> with reason{" "}
-          <code>&quot;Selected within retrieval limit.&quot;</code>; remaining
-          candidates stay visible in the trace with <code>selected: false</code>{" "}
-          and reason <code>&quot;Excluded by retrieval limit.&quot;</code>.
+          Non-active records (<code>superseded</code>, <code>archived</code>)
+          are never selected, but remain visible in <code>RetrievalTrace</code>{" "}
+          so developers can see why an outdated memory did not surface.
         </p>
       </section>
 
       <section className="docs-section" id="tracing">
-        <h2>Transparency as data</h2>
+        <h2>Observability and TraceStore</h2>
         <p>
-          Cortex treats tracing as part of the return value, not console output.
-          Both <code>FormationTrace</code> and <code>RetrievalTrace</code> are
-          plain JSON-serializable objects designed for assertions in automated
-          tests and rendering in developer tools like the playground.
-        </p>
-        <p>
-          Because <code>RetrievalCandidateTrace</code> includes{" "}
-          <code>content</code>, <code>memoryType</code>, and <code>rank</code>,
-          a trace inspector can display the entire ranking explanation without
-          holding a reference to the store or knowing how the retriever scored
-          items.
+          Every trace is structured JSON-serializable data, never console logs.
+          Pass a <code>TraceStore</code> (such as{" "}
+          <code>InMemoryTraceStore</code>) into <code>Cortex</code>,{" "}
+          <code>MemoryLifecycle</code>, and <code>BasicContextBuilder</code> to
+          capture a unified timeline across <code>formation</code>,{" "}
+          <code>retrieval</code>, <code>context</code>, <code>lifecycle</code>,
+          and <code>storage</code> events.
         </p>
       </section>
     </DocsShell>

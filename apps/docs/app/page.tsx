@@ -1,34 +1,37 @@
 import Link from "next/link";
 import { AsciiField } from "../components/ascii-field";
 import { CommandChip } from "../components/command-chip";
+import { HeroCodeCard } from "../components/hero-code-card";
+import { PipelineDiagram } from "../components/pipeline-diagram";
 import { TraceWorkbench } from "../components/trace-workbench";
 import { DOC_NAV } from "../lib/docs-nav";
-
-const HERO_SNIPPET = `import { Cortex } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
-import { BasicMemoryFormer, BasicRetriever } from "@cortex/memory";
-
-const store = new InMemoryStore();
-const cortex = new Cortex({
-  store,
-  former: new BasicMemoryFormer(),
-  retriever: new BasicRetriever(store),
-});
-
-const saved = await cortex.remember({
-  content: "I primarily use TypeScript for backend development.",
-  scope: { userId: "user_1" },
-});
-
-const found = await cortex.recall({
-  query: "What language does the user use for backend?",
-  scope: { userId: "user_1" },
-  limit: 5,
-});`;
 
 const DOC_CARDS = DOC_NAV.flatMap((group) => group.items).filter(
   (item) => item.href !== "/",
 );
+
+const SIGNAL_BARS = [
+  { label: "Semantic", value: "0.71", pct: 71, accent: true },
+  { label: "Lexical", value: "0.44", pct: 44, accent: false },
+  { label: "Importance", value: "0.90", pct: 90, accent: false },
+  { label: "Recency", value: "0.96", pct: 96, accent: false },
+  { label: "Rerank adj", value: "+0.08", pct: 58, accent: true },
+];
+
+const DIAGNOSIS_STAGES = [
+  { name: "Formation", state: "pass" },
+  { name: "Storage", state: "pass" },
+  { name: "Lifecycle", state: "pass" },
+  { name: "Retrieval", state: "pass" },
+  { name: "Context", state: "fail" },
+];
+
+const FUNNEL_ROWS = [
+  { label: "Available", count: 14, pct: 100 },
+  { label: "Retrieved", count: 9, pct: 64 },
+  { label: "Selected", count: 5, pct: 36 },
+  { label: "Injected", count: 3, pct: 21 },
+];
 
 export default function HomePage() {
   return (
@@ -38,10 +41,10 @@ export default function HomePage() {
         <AsciiField />
         <div className="container hero-inner">
           <div className="hero-copy">
-            <h1 className="hero-title">Memory you can inspect.</h1>
+            <h1 className="hero-title">Observable memory for AI agents.</h1>
             <p className="hero-lead">
-              TypeScript memory runtime returning structured traces for every
-              formation and retrieval decision.
+              Store, retrieve, consolidate, and trace every memory decision in
+              TypeScript.
             </p>
             <div className="hero-actions">
               <Link href="/docs/quickstart" className="key key--primary">
@@ -54,15 +57,159 @@ export default function HomePage() {
             <CommandChip command="pnpm add @cortex/core @cortex/storage @cortex/memory" />
           </div>
 
-          <div className="hero-aside">
-            <div className="graphite-bar">
-              <span className="graphite-filename">runtime.ts</span>
-              <span>TypeScript</span>
-            </div>
-            <pre className="graphite-pre">
-              <code>{HERO_SNIPPET}</code>
-            </pre>
+          <HeroCodeCard />
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">
+              Built to debug every memory failure
+            </h2>
+            <p className="section-desc">
+              Every retrieval score, conflict link, token budget drop, and
+              diagnosis check is returned as inspectable structured data.
+            </p>
           </div>
+
+          <div className="bento-grid">
+            <article className="bento-card bento-span-7">
+              <div className="bento-copy">
+                <h3 className="bento-title">Hybrid retrieval with explainable reranking</h3>
+                <p className="bento-text">
+                  Combines embeddings, lexical overlap, importance, recency,
+                  confidence, reinforcement, and strength with visible pre and
+                  post rerank deltas.
+                </p>
+              </div>
+              <div className="mini-signals">
+                {SIGNAL_BARS.map((bar) => (
+                  <div key={bar.label} className="mini-signal-row">
+                    <span className="mini-signal-label">{bar.label}</span>
+                    <div className="mini-bar-track">
+                      <div
+                        className={`mini-bar-fill ${
+                          bar.accent ? "mini-bar-fill--accent" : ""
+                        }`}
+                        style={{ width: `${bar.pct}%` }}
+                      />
+                    </div>
+                    <code className="mini-signal-val">{bar.value}</code>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <article className="bento-card bento-span-5">
+              <div className="bento-copy">
+                <h3 className="bento-title">Plugins for every AI host</h3>
+                <p className="bento-text">
+                  One shared MCP stdio and OpenAPI 3.1 server exposing six real
+                  Cortex tools with JSON file persistence.
+                </p>
+              </div>
+              <div className="plugin-stack">
+                <div className="plugin-row">
+                  <span className="plugin-name">Antigravity</span>
+                  <code className="plugin-path">plugins/antigravity</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">Claude Code &amp; Desktop</span>
+                  <code className="plugin-path">plugins/claude</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">ChatGPT Actions</span>
+                  <code className="plugin-path">plugins/chatgpt</code>
+                </div>
+              </div>
+            </article>
+
+            <article className="bento-card bento-span-4">
+              <div className="bento-copy">
+                <h3 className="bento-title">Conflicts &amp; lifecycle history</h3>
+                <p className="bento-text">
+                  Reinforces duplicates, links contradictions, and tracks
+                  validFrom to validUntil windows without silent overwrites.
+                </p>
+              </div>
+              <div className="mini-conflict">
+                <div className="mini-conflict-row">
+                  <code>I prefer npm.</code>
+                  <span className="mini-tag mini-tag--warn">superseded</span>
+                </div>
+                <div className="mini-conflict-row">
+                  <code>I prefer pnpm.</code>
+                  <span className="mini-tag mini-tag--ok">active</span>
+                </div>
+              </div>
+            </article>
+
+            <article className="bento-card bento-span-4">
+              <div className="bento-copy">
+                <h3 className="bento-title">Seven-stage failure diagnosis</h3>
+                <p className="bento-text">
+                  Pinpoints whether a missing fact dropped in formation, scope,
+                  lifecycle, ranking, context budget, or model output.
+                </p>
+              </div>
+              <div className="mini-diag">
+                {DIAGNOSIS_STAGES.map((stage) => (
+                  <div key={stage.name} className="mini-diag-row">
+                    <span>{stage.name}</span>
+                    <code
+                      className={
+                        stage.state === "fail"
+                          ? "mini-tag mini-tag--warn"
+                          : "mini-tag mini-tag--ok"
+                      }
+                    >
+                      {stage.state}
+                    </code>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <article className="bento-card bento-span-4">
+              <div className="bento-copy">
+                <h3 className="bento-title">Context engine funnel</h3>
+                <p className="bento-text">
+                  Distinguishes stored knowledge from what actually fit inside
+                  the model prompt after deduplication and compression.
+                </p>
+              </div>
+              <div className="mini-funnel">
+                {FUNNEL_ROWS.map((row) => (
+                  <div key={row.label} className="mini-signal-row">
+                    <span className="mini-signal-label">{row.label}</span>
+                    <div className="mini-bar-track">
+                      <div
+                        className="mini-bar-fill mini-bar-fill--accent"
+                        style={{ width: `${row.pct}%` }}
+                      />
+                    </div>
+                    <code className="mini-signal-val">{row.count}</code>
+                  </div>
+                ))}
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section--graphite">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title section-title--light">
+              Trace every stage from input to model
+            </h2>
+            <p className="section-desc section-desc--light">
+              Select any stage to inspect its contract, emitted signals, and the
+              exact debugging question it answers.
+            </p>
+          </div>
+          <PipelineDiagram />
         </div>
       </section>
 
@@ -72,7 +219,7 @@ export default function HomePage() {
             <h2 className="section-title">Every decision leaves a trace</h2>
             <p className="section-desc">
               Edit the message or query below to run the real Cortex runtime in
-              your browser and inspect both FormationTrace and RetrievalTrace.
+              your browser with live elbow connectors.
             </p>
           </div>
           <TraceWorkbench />
@@ -82,9 +229,9 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">Three packages, one clear boundary</h2>
+            <h2 className="section-title">Four packages, one acyclic graph</h2>
             <p className="section-desc">
-              Dependencies flow strictly downward with zero circular imports.
+              Every layer depends strictly downward with zero circular imports.
             </p>
           </div>
 
@@ -104,12 +251,12 @@ export default function HomePage() {
                     <code>@cortex/core</code>
                   </td>
                   <td>
-                    <code>Cortex</code>, contracts, trace types
+                    <code>Cortex</code>, adapters, trace &amp; resilience types
                   </td>
                   <td>None</td>
                   <td>
-                    Public SDK plus representation, formation, storage, and
-                    retrieval interfaces.
+                    Public SDK plus representation, formation, storage,
+                    retrieval, context, provider, and observability contracts.
                   </td>
                 </tr>
                 <tr>
@@ -117,14 +264,15 @@ export default function HomePage() {
                     <code>@cortex/storage</code>
                   </td>
                   <td>
-                    <code>InMemoryStore</code>, storage types
+                    <code>InMemoryStore</code>, <code>InMemoryTraceStore</code>,{" "}
+                    <code>InMemoryVectorStore</code>
                   </td>
                   <td>
                     <code>@cortex/core</code>
                   </td>
                   <td>
-                    Reference in-memory adapter and re-exported storage
-                    contracts.
+                    CRUD, trace sinks, and vector search adapters with
+                    namespace, source, time, and metadata filtering.
                   </td>
                 </tr>
                 <tr>
@@ -132,25 +280,28 @@ export default function HomePage() {
                     <code>@cortex/memory</code>
                   </td>
                   <td>
-                    <code>BasicMemoryFormer</code>, <code>BasicRetriever</code>
+                    Hybrid retrieval, consolidation, decay,{" "}
+                    <code>ContextEngine</code>, diagnosis, governance, evals
                   </td>
                   <td>
                     <code>@cortex/core</code>, <code>@cortex/storage</code>
                   </td>
                   <td>
-                    Deterministic rule-based formation, lexical and recency
-                    scoring, and ranked retrieval.
+                    Memory and context engines, IR metrics, A/B experiments,
+                    PII/TTL governance, and async queue.
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <code>apps/playground</code>
+                    <code>@cortex/mcp</code>
                   </td>
-                  <td>Inspector web app</td>
+                  <td>
+                    MCP stdio &amp; HTTP/OpenAPI 3.1 server
+                  </td>
                   <td>All three packages</td>
                   <td>
-                    Browser tool to form memories, inspect scope state, and
-                    debug retrieval traces.
+                    Shared persistent tool server backing the Antigravity,
+                    Claude, and ChatGPT plugins.
                   </td>
                 </tr>
               </tbody>
@@ -160,53 +311,6 @@ export default function HomePage() {
       </section>
 
       <section className="section section--paper-2">
-        <div className="container">
-          <div className="section-head">
-            <h2 className="section-title">Public SDK surface</h2>
-            <p className="section-desc">
-              The runtime coordinates injected abstractions without coupling to
-              a database or LLM provider.
-            </p>
-          </div>
-
-          <div className="flow-grid">
-            <div className="flow-item">
-              <h3 className="flow-item-title">Formation &amp; storage</h3>
-              <code className="flow-item-pkg">cortex.remember(input)</code>
-              <p className="flow-item-copy">
-                Extracts candidates, filters duplicates inside the exact scope,
-                persists accepted memories, and returns FormationTrace.
-              </p>
-            </div>
-            <div className="flow-item">
-              <h3 className="flow-item-title">Retrieval &amp; ranking</h3>
-              <code className="flow-item-pkg">cortex.recall(query)</code>
-              <p className="flow-item-copy">
-                Scores scoped candidates on relevance, importance, and recency,
-                applies the limit, and returns RetrievalTrace.
-              </p>
-            </div>
-            <div className="flow-item">
-              <h3 className="flow-item-title">Explicit deletion</h3>
-              <code className="flow-item-pkg">cortex.forget(id)</code>
-              <p className="flow-item-copy">
-                Removes a memory record through the configured MemoryStore
-                contract and reports whether it existed.
-              </p>
-            </div>
-            <div className="flow-item">
-              <h3 className="flow-item-title">Swappable engines</h3>
-              <code className="flow-item-pkg">MemoryFormer</code>
-              <p className="flow-item-copy">
-                Replace BasicMemoryFormer, InMemoryStore, or BasicRetriever with
-                custom or LLM-backed implementations.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
         <div className="container">
           <div className="section-head">
             <h2 className="section-title">Documentation index</h2>
@@ -232,7 +336,7 @@ export default function HomePage() {
             <h2>Start with a working slice</h2>
             <p className="section-desc">
               Run the quickstart in Node or inspect live traces in the local
-              playground.
+              Cortex Portal.
             </p>
           </div>
           <div className="hero-actions">
@@ -240,7 +344,7 @@ export default function HomePage() {
               Open quickstart
             </Link>
             <Link href="/docs/playground" className="key">
-              Playground guide
+              Portal guide
             </Link>
           </div>
         </div>

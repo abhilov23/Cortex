@@ -1,14 +1,35 @@
-import type { MemoryType } from "../representation";
+import type { MemoryStatus, MemoryType } from "../representation";
+import type { RetrievalStrategy } from "./retrieval-query";
+
+export interface RetrievalWeights {
+  semantic: number;
+  lexical: number;
+  importance: number;
+  recency: number;
+  confidence: number;
+  reinforcement: number;
+  strength: number;
+}
 
 export interface RetrievalCandidateTrace {
   memoryId: string;
   content?: string;
   memoryType?: MemoryType;
+  status?: MemoryStatus;
   rank?: number;
+  preRerankRank?: number;
 
   relevanceScore: number;
+  semanticScore?: number;
   importanceScore: number;
   recencyScore: number;
+  confidenceScore?: number;
+  reinforcementScore?: number;
+  strengthScore?: number;
+  preRerankScore?: number;
+  rerankAdjustment?: number;
+  rerankReasons?: string[];
+  temporalValid?: boolean;
 
   finalScore: number;
 
@@ -16,8 +37,20 @@ export interface RetrievalCandidateTrace {
   reason?: string;
 }
 
+export interface RetrievalStageSummary {
+  total: number;
+  temporallyValid: number;
+  active: number;
+  selected: number;
+}
+
 export interface RetrievalTrace {
   query: string;
+  strategy?: RetrievalStrategy;
+  weights?: RetrievalWeights;
+  asOf?: Date;
+  reranked?: boolean;
+  stageSummary?: RetrievalStageSummary;
 
   candidateCount: number;
   selectedCount: number;

@@ -1,4 +1,8 @@
-import type { MemoryMetadata, MemoryType } from "../representation";
+import type {
+  MemoryLifecycleEvent,
+  MemoryMetadata,
+  MemoryType,
+} from "../representation";
 
 export type FormationDecision = "store" | "skip";
 
@@ -11,6 +15,8 @@ export interface FormationCandidateTrace {
   reason: string;
   memoryId?: string;
   duplicateOfMemoryId?: string;
+  conflictWithMemoryIds?: string[];
+  lifecycleEvent?: MemoryLifecycleEvent;
   metadata?: MemoryMetadata;
 }
 

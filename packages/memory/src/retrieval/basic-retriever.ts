@@ -18,6 +18,7 @@ export class BasicRetriever implements Retriever {
     const startedAt = performance.now();
 
     const candidates = await this.store.list({
+      namespace: query.scope.namespace,
       userId: query.scope.userId,
       agentId: query.scope.agentId,
       sessionId: query.scope.sessionId,
@@ -27,22 +28,45 @@ export class BasicRetriever implements Retriever {
       return this.scoreMemory(query.query, memory);
     });
 
-    scored.sort((a, b) => b.trace.finalScore - a.trace.finalScore);
+    scored.sort((a, b) => {
+      const aActive = (a.memory.status ?? "active") === "active";
+      const bActive = (b.memory.status ?? "active") === "active";
+      if (aActive !== bActive) {
+        return aActive ? -1 : 1;
+      }
+      return b.trace.finalScore - a.trace.finalScore;
+    });
 
     const limit = Math.max(0, query.limit ?? 5);
-    const selected = scored.slice(0, limit);
+    const activeScored = scored.filter(
+      ({ memory }) => (memory.status ?? "active") === "active",
+    );
+    const selected = activeScored.slice(0, limit);
 
     const selectedIds = new Set(selected.map(({ memory }) => memory.id));
 
     const traces: RetrievalCandidateTrace[] = scored.map(
-      ({ memory, trace }, index) => ({
-        ...trace,
-        rank: index + 1,
-        selected: selectedIds.has(memory.id),
-        reason: selectedIds.has(memory.id)
-          ? "Selected within retrieval limit."
-          : "Excluded by retrieval limit.",
-      }),
+      ({ memory, trace }, index) => {
+        const status = memory.status ?? "active";
+        const isSelected = selectedIds.has(memory.id);
+
+        let reason: string;
+        if (status !== "active") {
+          reason = `Excluded: memory status is ${status}.`;
+        } else if (isSelected) {
+          reason = "Selected within retrieval limit.";
+        } else {
+          reason = "Excluded by retrieval limit.";
+        }
+
+        return {
+          ...trace,
+          status,
+          rank: index + 1,
+          selected: isSelected,
+          reason,
+        };
+      },
     );
 
     return {
@@ -72,6 +96,7 @@ export class BasicRetriever implements Retriever {
         memoryId: memory.id,
         content: memory.content,
         memoryType: memory.type,
+        status: memory.status ?? "active",
         relevanceScore: relevance,
         importanceScore: importance,
         recencyScore: recency,

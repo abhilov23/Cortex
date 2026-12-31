@@ -7,5 +7,8 @@ export interface MemoryInput {
   createdBy?: string;
   interactionId?: string;
   messageId?: string;
+  correlationId?: string;
+  idempotencyKey?: string;
+  ttlMs?: number;
   metadata?: MemoryMetadata;
 }

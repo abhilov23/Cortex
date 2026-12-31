@@ -11,3 +11,9 @@ export type {
 } from "./memory-provenance";
 
 export type { MemoryMetadata } from "./memory-metadata";
+
+export type {
+  MemoryStatus,
+  MemoryLifecycleEvent,
+  MemoryHistoryEntry,
+} from "./memory-lifecycle";

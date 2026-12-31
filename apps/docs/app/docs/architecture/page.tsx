@@ -1,63 +1,36 @@
 import type { Metadata } from "next";
+import {
+  ExecutionPipelinesDiagram,
+  PackageGraphDiagram,
+} from "../../../components/architecture-diagrams";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
   title: "Architecture — Cortex Documentation",
   description:
-    "Package dependency graph, architectural layers, execution flows, and scope boundaries for Cortex V0.1.",
+    "Package dependency graph, architectural layers, execution flows, and scope boundaries for Cortex.",
 };
-
-const DEPENDENCY_DIAGRAM = `apps/playground (Inspector)    apps/docs (Documentation)
-          \\                          /
-           \\                        /
-            v                      v
-        @cortex/memory (BasicMemoryFormer, BasicRetriever, scorers)
-              |                    \\
-              v                     \\
-        @cortex/storage (InMemoryStore)
-              |                      |
-              v                      v
-        @cortex/core (contracts + Cortex runtime)  [zero runtime deps]`;
-
-const PIPELINE_DIAGRAM = `remember(input)
-  -> former.form(input)
-  -> store.list(input.scope) [exact scope match for deduplication]
-  -> skip duplicates (record duplicateOfMemoryId in FormationTrace)
-  -> create Memory (id, timestamps, provenance, merged metadata)
-  -> store.create(memory)
-  -> return { memories, trace: FormationTrace }
-
-recall(query)
-  -> retriever.retrieve(query)
-  -> store.list(query.scope) [hard scope isolation]
-  -> score (lexical * 0.60 + importance * 0.25 + recency * 0.15)
-  -> sort descending & slice(0, limit)
-  -> return { memories, trace: RetrievalTrace }
-
-forget(memoryId)
-  -> store.delete(memoryId)
-  -> return boolean`;
 
 export default function ArchitecturePage() {
   return (
     <DocsShell
       title="Architecture"
-      lead="Cortex separates its public SDK, core contracts, concrete adapters, and developer tooling so every layer stays replaceable and free of circular dependencies."
+      lead="Cortex separates its minimal public SDK, core contracts, engines, concrete adapters, MCP tool server, and developer Portal so every layer stays replaceable and observable."
     >
       <section className="docs-section" id="packages">
         <h2>Acyclic package graph</h2>
         <p>
           All interfaces live in <code>@cortex/core</code> with zero external or
-          workspace dependencies. Both <code>@cortex/storage</code> and{" "}
-          <code>@cortex/memory</code> depend strictly downward on those
-          contracts.
+          workspace dependencies. Every package above depends strictly downward.
         </p>
-        <pre className="diagram-pre">{DEPENDENCY_DIAGRAM}</pre>
+        <PackageGraphDiagram />
         <p>
-          <code>MemoryStore</code> and <code>MemoryQuery</code> are defined in{" "}
-          <code>@cortex/core/storage</code> and re-exported by{" "}
-          <code>@cortex/storage</code>. This prevents a cycle between the runtime
-          and the storage adapter package while preserving existing import paths.
+          <code>MemoryStore</code>, <code>MemoryQuery</code>,{" "}
+          <code>VectorStore</code>, <code>TraceStore</code>,{" "}
+          <code>LLMProvider</code>, <code>Reranker</code>, and{" "}
+          <code>ContextBuilder</code> live in <code>@cortex/core</code>.
+          Concrete adapters live in <code>@cortex/storage</code>, keeping the
+          dependency graph strictly acyclic.
         </p>
       </section>
 
@@ -79,37 +52,52 @@ export default function ArchitecturePage() {
                   <code>packages/core/src/runtime</code>
                 </td>
                 <td>
-                  <code>Cortex</code> class with <code>remember()</code>,{" "}
-                  <code>recall()</code>, and <code>forget()</code>.
+                  <code>Cortex</code> (<code>remember</code>,{" "}
+                  <code>recall</code>, <code>forget</code>),{" "}
+                  <code>detectConflicts</code>, resilience helpers.
                 </td>
               </tr>
               <tr>
-                <td>Internal engine contracts</td>
+                <td>Core contracts</td>
                 <td>
                   <code>packages/core/src/*</code>
                 </td>
                 <td>
-                  Representation, formation, storage, retrieval, and trace
-                  interfaces.
+                  Representation, lifecycle, formation, storage, providers,
+                  retrieval, context, and observability interfaces.
                 </td>
               </tr>
               <tr>
-                <td>Default engine implementations</td>
+                <td>Engine implementations</td>
                 <td>
                   <code>packages/memory/src</code>
                 </td>
                 <td>
-                  <code>BasicMemoryFormer</code>, <code>BasicRetriever</code>,{" "}
-                  <code>lexicalScore</code>, <code>recencyScore</code>.
+                  Formation, <code>HybridRetriever</code>,{" "}
+                  <code>CachedEmbedder</code>, <code>MemoryLifecycle</code>,{" "}
+                  <code>MemoryConsolidator</code>,{" "}
+                  <code>MemoryDecayEngine</code>, <code>ContextEngine</code>,{" "}
+                  <code>diagnosePipelineFailure</code>, governance, evals.
                 </td>
               </tr>
               <tr>
-                <td>Storage adapters</td>
+                <td>Adapters</td>
                 <td>
                   <code>packages/storage/src</code>
                 </td>
                 <td>
-                  <code>InMemoryStore</code> (and future database stores).
+                  <code>InMemoryStore</code>, <code>InMemoryTraceStore</code>,{" "}
+                  <code>InMemoryVectorStore</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>Tool server &amp; plugins</td>
+                <td>
+                  <code>packages/mcp</code>, <code>plugins/*</code>
+                </td>
+                <td>
+                  Shared MCP stdio and HTTP/OpenAPI 3.1 server plus Antigravity,
+                  Claude, and ChatGPT plugin bundles.
                 </td>
               </tr>
               <tr>
@@ -117,7 +105,7 @@ export default function ArchitecturePage() {
                 <td>
                   <code>apps/playground</code>, <code>apps/docs</code>
                 </td>
-                <td>Interactive inspector UI and documentation website.</td>
+                <td>Cortex Portal and documentation website.</td>
               </tr>
             </tbody>
           </table>
@@ -127,33 +115,35 @@ export default function ArchitecturePage() {
       <section className="docs-section" id="pipelines">
         <h2>Execution pipelines</h2>
         <p>
-          Every public operation maps directly to a deterministic pipeline that
-          returns structured data rather than emitting side-effect logs.
+          Select an operation to trace each step and see which structured events
+          are emitted into <code>traceStore</code>.
         </p>
-        <pre className="diagram-pre">{PIPELINE_DIAGRAM}</pre>
+        <ExecutionPipelinesDiagram />
       </section>
 
       <section className="docs-section" id="design-rules">
-        <h2>Design guardrails for V0.1</h2>
+        <h2>Design guardrails</h2>
         <ul>
           <li>
-            <strong>No provider lock-in:</strong> the runtime imports only
-            interfaces and works without any LLM API key or external database.
+            <strong>Minimal public SDK:</strong> lifecycle management, context
+            building, diagnosis, and evals compose on core contracts instead of
+            bloating <code>Cortex</code> beyond <code>remember</code>,{" "}
+            <code>recall</code>, and <code>forget</code>.
           </li>
           <li>
-            <strong>Scope enforcement before scoring:</strong> authorization and
-            scope filters run during candidate listing, never as optional score
+            <strong>Hard scope isolation:</strong> namespace, user, agent, and
+            session filters run during candidate listing, never as ranking
             weights.
           </li>
           <li>
-            <strong>Browser and Node compatibility:</strong> all three runtime
-            packages avoid Node-only modules, using <code>performance.now()</code>{" "}
-            and <code>crypto.randomUUID()</code> (with a monotonic fallback).
+            <strong>History over silent overwrites:</strong> duplicates
+            reinforce existing records and conflicts link both memories with
+            explicit lineage.
           </li>
           <li>
-            <strong>Small vertical slice:</strong> graph memory, vector stores,
-            consolidation, decay, and multi-agent orchestration are intentionally
-            deferred until real usage demands them.
+            <strong>Browser and Node compatibility:</strong> all core runtime
+            packages avoid Node-only modules so the Portal and docs run live in
+            the browser.
           </li>
         </ul>
       </section>

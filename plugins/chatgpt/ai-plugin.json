@@ -1,0 +1,15 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Cortex Memory",
+  "name_for_model": "cortex_memory",
+  "description_for_human": "Observable, debuggable AI memory runtime with hybrid retrieval, conflicts, and context traces.",
+  "description_for_model": "Use Cortex actions to store user facts/preferences (cortex_remember), retrieve scoped memories with full score traces (cortex_recall), assemble token-budgeted context (cortex_build_context), list or delete memories (cortex_list_memories, cortex_forget), and diagnose missing memories across the pipeline (cortex_diagnose).",
+  "auth": {
+    "type": "user_http",
+    "authorization_type": "bearer"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://YOUR_CORTEX_HOST.example.com/openapi.json"
+  }
+}

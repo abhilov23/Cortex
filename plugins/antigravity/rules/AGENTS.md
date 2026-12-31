@@ -1,0 +1,1 @@
+When `cortex-memory` MCP tools are available, treat returned Cortex traces as the source of truth for what is remembered, reinforced, conflicted, or excluded. Never invent memories that `cortex_recall` did not return, and surface unresolved conflicts clearly before relying on them.

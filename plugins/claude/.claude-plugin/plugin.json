@@ -1,0 +1,10 @@
+{
+  "name": "cortex-memory",
+  "version": "0.1.0",
+  "description": "Observable AI memory runtime with hybrid retrieval, conflict detection, context budgeting, and 7-stage failure diagnosis over MCP.",
+  "author": {
+    "name": "Cortex Contributors"
+  },
+  "repository": "https://github.com/abhilov23/Cortex",
+  "skills": "./skills/"
+}

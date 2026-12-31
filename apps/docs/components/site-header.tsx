@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DOC_NAV, SEARCH_INDEX } from "../lib/docs-nav";
+import { ThemeToggle } from "./theme-toggle";
 
 function BrandMark() {
   return (
@@ -171,6 +172,7 @@ export function SiteHeader() {
           </nav>
 
           <div className="header-actions">
+            <ThemeToggle />
             <Link
               href="/docs/quickstart"
               className="key key--primary key--sm"

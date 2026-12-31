@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cortex-memory": {
+      "command": "npx",
+      "args": ["tsx", "/ABSOLUTE/PATH/TO/Cortex/packages/mcp/src/bin/stdio.ts"],
+      "env": {
+        "CORTEX_DATA_PATH": "/ABSOLUTE/PATH/TO/.cortex-memory.json"
+      }
+    }
+  }
+}

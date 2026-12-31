@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 const CELL_W = 8;
 const CELL_H = 16;
-const RAMPS = [" ", ".", ":", "-", "=", "+", "*", "#", "%"];
+const RAMPS = [" ", ".", ":", "-", "=", "+", "*", "#"];
 
 export function AsciiField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -16,15 +16,20 @@ export function AsciiField() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const rootStyles = getComputedStyle(document.documentElement);
-    const glyphColors = [
-      rootStyles.getPropertyValue("--color-glyph-1").trim() || "#dbe3f0",
-      rootStyles.getPropertyValue("--color-glyph-2").trim() || "#bfd0ea",
-      rootStyles.getPropertyValue("--color-glyph-3").trim() || "#8eb1e6",
-      rootStyles.getPropertyValue("--color-glyph-4").trim() || "#5f8fdb",
-    ];
+    const readPalette = () => {
+      const styles = getComputedStyle(document.documentElement);
+      return [
+        styles.getPropertyValue("--color-glyph-1").trim() || "#dbe3f0",
+        styles.getPropertyValue("--color-glyph-2").trim() || "#c3d2ec",
+        styles.getPropertyValue("--color-glyph-3").trim() || "#97b7e8",
+      ];
+    };
+
+    let glyphColors = readPalette();
     const monoFont =
-      rootStyles.getPropertyValue("--font-outlier").trim() || "monospace";
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--font-outlier")
+        .trim() || "monospace";
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -46,9 +51,9 @@ export function AsciiField() {
     let size = resize();
 
     const drawFrame = (timeMs: number) => {
-      const t = reducedMotion ? 0 : timeMs * 0.00045;
+      const t = reducedMotion ? 0 : timeMs * 0.00038;
       ctx.clearRect(0, 0, size.width, size.height);
-      ctx.font = `11px ${monoFont}`;
+      ctx.font = `10px ${monoFont}`;
       ctx.textBaseline = "top";
 
       const cols = Math.ceil(size.width / CELL_W);
@@ -59,14 +64,18 @@ export function AsciiField() {
         for (let c = 0; c < cols; c += 1) {
           const nx = c / Math.max(1, cols - 1);
 
-          // Flow settles gently from diffuse observations on the edges toward structured lanes on the right
-          const wave =
-            Math.sin(nx * 9 - t * 2.2 + Math.cos(ny * 5 + t)) *
-            Math.cos(ny * 7 - t * 1.1);
-          const ridge = Math.exp(-Math.pow((ny - 0.52) * 3.1, 2));
-          const mask = Math.min(1, Math.max(0, (wave * 0.5 + 0.5) * ridge));
+          // Keep the left headline column crisp and clear; fade glyphs gently toward the right visual
+          const leftFade = Math.max(0, Math.min(1, (nx - 0.34) / 0.36));
+          if (leftFade <= 0.02) continue;
 
-          if (mask < 0.28 || nx < 0.04) continue;
+          const wave =
+            Math.sin(nx * 8.5 - t * 2 + Math.cos(ny * 4.5 + t)) *
+            Math.cos(ny * 6.5 - t);
+          const band = Math.exp(-Math.pow((ny - 0.5) * 2.4, 2));
+          const mask =
+            Math.min(1, Math.max(0, (wave * 0.5 + 0.5) * band)) * leftFade;
+
+          if (mask < 0.24) continue;
 
           const rampIdx = Math.min(
             RAMPS.length - 1,
@@ -79,10 +88,12 @@ export function AsciiField() {
             glyphColors.length - 1,
             Math.floor(mask * glyphColors.length),
           );
+          ctx.globalAlpha = 0.55 * leftFade;
           ctx.fillStyle = glyphColors[colorIdx] ?? glyphColors[0]!;
           ctx.fillText(ch, c * CELL_W, r * CELL_H);
         }
       }
+      ctx.globalAlpha = 1;
     };
 
     drawFrame(0);
@@ -92,14 +103,20 @@ export function AsciiField() {
       drawFrame(performance.now());
     };
 
+    const onThemeChange = () => {
+      glyphColors = readPalette();
+      drawFrame(performance.now());
+    };
+
     const observer = new IntersectionObserver((entries) => {
       isVisible = entries[0]?.isIntersecting ?? true;
     });
     observer.observe(canvas);
     window.addEventListener("resize", onResize);
+    window.addEventListener("cortex-theme-change", onThemeChange);
 
     const loop = (now: number) => {
-      if (!reducedMotion && isVisible && now - lastDraw >= 33) {
+      if (!reducedMotion && isVisible && now - lastDraw >= 40) {
         lastDraw = now;
         drawFrame(now);
       }
@@ -113,6 +130,7 @@ export function AsciiField() {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("cortex-theme-change", onThemeChange);
       observer.disconnect();
     };
   }, []);

@@ -26,10 +26,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cortex Documentation — Observable Memory Runtime for AI Agents",
+  title: "Cortex — Observable Memory & Context Infrastructure for AI Agents",
   description:
-    "Documentation for Cortex, an open-source TypeScript memory runtime where formation, storage, scoring, ranking, and selection decisions are returned as structured traces.",
+    "Open-source TypeScript memory and context runtime with hybrid retrieval, lifecycle tracking, failure diagnosis, evals, and MCP plugins for Antigravity, Claude, and ChatGPT.",
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('cortex-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
 
 export default function RootLayout({
   children,
@@ -39,9 +41,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${familjenGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body suppressHydrationWarning>
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />

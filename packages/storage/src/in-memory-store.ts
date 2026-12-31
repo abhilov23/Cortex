@@ -47,6 +47,13 @@ export class InMemoryStore implements MemoryStore {
     const memories = Array.from(this.memories.values());
 
     return memories.filter((memory) => {
+      if (
+        query.namespace !== undefined &&
+        memory.scope.namespace !== query.namespace
+      ) {
+        return false;
+      }
+
       if (query.userId !== undefined && memory.scope.userId !== query.userId) {
         return false;
       }
@@ -67,6 +74,42 @@ export class InMemoryStore implements MemoryStore {
 
       if (query.type !== undefined && memory.type !== query.type) {
         return false;
+      }
+
+      if (
+        query.status !== undefined &&
+        (memory.status ?? "active") !== query.status
+      ) {
+        return false;
+      }
+
+      if (
+        query.source !== undefined &&
+        memory.provenance.source !== query.source
+      ) {
+        return false;
+      }
+
+      if (
+        query.createdAfter !== undefined &&
+        memory.createdAt.getTime() < query.createdAfter.getTime()
+      ) {
+        return false;
+      }
+
+      if (
+        query.createdBefore !== undefined &&
+        memory.createdAt.getTime() > query.createdBefore.getTime()
+      ) {
+        return false;
+      }
+
+      if (query.metadata !== undefined) {
+        for (const [key, value] of Object.entries(query.metadata)) {
+          if (memory.metadata?.[key] !== value) {
+            return false;
+          }
+        }
       }
 
       return true;
