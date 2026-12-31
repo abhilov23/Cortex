@@ -4,72 +4,86 @@ export function renderStudioHtml(): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 8.5L8.5 4H20V15.5L15.5 20H4V8.5Z' fill='%23ffffff' stroke='%230562ef' stroke-width='2.4'/%3E%3Cpath d='M8.5 12H15.5M12 8.5V15.5' stroke='%230562ef' stroke-width='2.4' stroke-linecap='square'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 8.5L8.5 4H20V15.5L15.5 20H4V8.5Z' fill='%230b1b41' stroke='%230562ef' stroke-width='2.2'/%3E%3Cpath d='M8.5 12H15.5M12 8.5V15.5' stroke='%236fa8ff' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E" />
 <title>Cortex Studio — Local Memory &amp; Context DevTools</title>
 <style>
   :root {
-    --bg: #0c1017;
-    --bg-rail: #10151f;
-    --bg-panel: #131924;
-    --bg-elev: #182030;
-    --bg-code: #0a0e14;
-    --bg-hover: rgba(148, 163, 184, 0.08);
-    --border: #232d3f;
-    --border-strong: #324058;
-    --text: #e6edf7;
-    --text-muted: #93a2b8;
-    --text-dim: #66758d;
-    --accent: #3b82f6;
-    --accent-soft: rgba(59, 130, 246, 0.14);
-    --accent-text: #7fb3ff;
-    --green: #22c55e;
+    --bg: #050b1a;
+    --bg-grid: rgba(111, 168, 255, 0.085);
+    --bg-rail: #081229;
+    --bg-topbar: rgba(8, 18, 41, 0.94);
+    --bg-panel: #0b1938;
+    --bg-panel-deep: #07122a;
+    --bg-elev: #0f224b;
+    --bg-code: #040916;
+    --bg-hover: rgba(111, 168, 255, 0.085);
+    --border: rgba(111, 168, 255, 0.18);
+    --border-strong: rgba(111, 168, 255, 0.34);
+    --text: #f1f7ff;
+    --text-muted: #b8cae4;
+    --text-dim: #7f97ba;
+    --accent: #0562ef;
+    --accent-2: #6fa8ff;
+    --accent-soft: rgba(5, 98, 239, 0.22);
+    --accent-text: #8ab8ff;
+    --pin: #fbc499;
+    --green: #72e6b1;
     --green-soft: rgba(34, 197, 94, 0.14);
-    --amber: #f59e0b;
-    --amber-soft: rgba(245, 158, 11, 0.15);
-    --red: #ef4444;
+    --amber: #fbc499;
+    --amber-soft: rgba(245, 139, 75, 0.15);
+    --red: #ff8b8b;
     --red-soft: rgba(239, 68, 68, 0.15);
-    --cyan: #06b6d4;
+    --cyan: #5eead4;
     --cyan-soft: rgba(6, 182, 212, 0.14);
-    --purple: #a78bfa;
+    --purple: #c4b5fd;
     --purple-soft: rgba(167, 139, 250, 0.14);
+    --shadow-card: 0 1px 0 rgba(241, 247, 255, 0.04) inset, 0 12px 30px -20px rgba(2, 6, 18, 0.85);
     --font-sans: "IBM Plex Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", ui-monospace, Consolas, monospace;
-    --radius: 6px;
-    --radius-sm: 4px;
+    --radius: 4px;
+    --radius-sm: 3px;
   }
 
   [data-theme="light"] {
-    --bg: #f4f6fa;
+    --bg: #f3f7fc;
+    --bg-grid: rgba(5, 98, 239, 0.065);
     --bg-rail: #ffffff;
+    --bg-topbar: rgba(255, 255, 255, 0.94);
     --bg-panel: #ffffff;
-    --bg-elev: #f1f5f9;
-    --bg-code: #0f172a;
-    --bg-hover: rgba(15, 23, 42, 0.045);
-    --border: #dbe2ec;
-    --border-strong: #b8c4d6;
-    --text: #0f172a;
-    --text-muted: #475569;
-    --text-dim: #64748b;
-    --accent: #2563eb;
-    --accent-soft: rgba(37, 99, 235, 0.1);
-    --accent-text: #1d4ed8;
-    --green: #15803d;
-    --green-soft: rgba(21, 128, 61, 0.1);
+    --bg-panel-deep: #f6f9fe;
+    --bg-elev: #ebf1fa;
+    --bg-code: #0b1b41;
+    --bg-hover: rgba(5, 98, 239, 0.055);
+    --border: #d5deec;
+    --border-strong: #b4c4dd;
+    --text: #091120;
+    --text-muted: #2f3b4f;
+    --text-dim: #546277;
+    --accent: #0562ef;
+    --accent-2: #3b82f6;
+    --accent-soft: rgba(5, 98, 239, 0.1);
+    --accent-text: #0552c7;
+    --pin: #d97706;
+    --green: #047857;
+    --green-soft: rgba(4, 120, 87, 0.1);
     --amber: #b45309;
-    --amber-soft: rgba(180, 83, 9, 0.12);
+    --amber-soft: rgba(180, 83, 9, 0.11);
     --red: #b91c1c;
     --red-soft: rgba(185, 28, 28, 0.1);
     --cyan: #0e7490;
     --cyan-soft: rgba(14, 116, 144, 0.1);
     --purple: #6d28d9;
     --purple-soft: rgba(109, 40, 217, 0.1);
+    --shadow-card: 0 1px 2px rgba(9, 17, 32, 0.04), 0 10px 24px -18px rgba(11, 27, 65, 0.18);
   }
 
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
     height: 100%;
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
+    background-size: 20px 20px;
     color: var(--text);
     font-family: var(--font-sans);
     font-size: 13px;
@@ -90,79 +104,134 @@ export function renderStudioHtml(): string {
 
   .app {
     display: grid;
-    grid-template-rows: 48px minmax(0, 1fr);
-    grid-template-columns: 204px minmax(0, 1fr);
+    grid-template-rows: 52px minmax(0, 1fr);
+    grid-template-columns: 218px minmax(0, 1fr);
     height: 100vh;
     overflow: hidden;
   }
 
+  /* ---------- Topbar ---------- */
   .topbar {
     grid-column: 1 / -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 14px;
-    background: var(--bg-rail);
+    padding: 0 16px;
+    background: var(--bg-topbar);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
+    z-index: 20;
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     font-weight: 650;
     font-size: 13.5px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
 
   .brand-mark {
-    width: 22px;
-    height: 22px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent);
+    width: 26px;
+    height: 26px;
     display: grid;
     place-items: center;
-    color: var(--accent-text);
+    color: var(--accent-2);
+  }
+
+  .brand-sub {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-size: 12px;
+    margin-left: -2px;
   }
 
   .pill-local {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 0.04em;
-    padding: 2px 6px;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
     border-radius: var(--radius-sm);
     background: var(--green-soft);
     color: var(--green);
-    border: 1px solid rgba(34, 197, 94, 0.25);
+    border: 1px solid color-mix(in srgb, var(--green) 36%, transparent);
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--green);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent);
+    animation: livePulse 2.4s ease-out infinite;
+  }
+
+  .pill-local.offline {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: color-mix(in srgb, var(--amber) 36%, transparent);
+  }
+  .pill-local.offline .live-dot {
+    background: var(--amber);
+    animation: none;
+  }
+
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); }
+    70% { box-shadow: 0 0 0 6px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot { animation: none; }
   }
 
   .scope-bar {
     display: flex;
     align-items: center;
     gap: 6px;
+    padding: 4px 8px;
+    background: var(--bg-panel-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     flex: 1;
-    max-width: 480px;
+    max-width: 470px;
     margin: 0 8px;
   }
 
   .scope-bar label {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
     color: var(--text-dim);
     text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
 
   .scope-bar input {
-    width: 108px;
-    padding: 4px 7px;
-    background: var(--bg);
-    border: 1px solid var(--border);
+    width: 100%;
+    min-width: 72px;
+    padding: 3px 6px;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
     font-size: 11.5px;
+    outline: none;
+  }
+  .scope-bar input:hover { border-color: var(--border); }
+  .scope-bar input:focus { border-color: var(--accent-2); background: var(--bg-panel); }
+
+  .scope-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex-shrink: 0;
   }
 
   .topbar-actions {
@@ -171,69 +240,113 @@ export function renderStudioHtml(): string {
     gap: 6px;
   }
 
+  /* ---------- Sidebar Rail ---------- */
   .rail {
     background: var(--bg-rail);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    padding: 10px 8px;
+    padding: 12px 10px;
     gap: 2px;
     overflow-y: auto;
   }
 
   .rail-label {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 9.5px;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.09em;
     color: var(--text-dim);
-    padding: 8px 8px 4px;
+    padding: 10px 8px 4px;
   }
 
   .nav-btn {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     width: 100%;
     text-align: left;
-    padding: 7px 9px;
+    padding: 7px 10px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
     font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+
+  .nav-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .nav-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.78;
   }
 
   .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .nav-btn:hover .nav-icon { opacity: 1; }
   .nav-btn.active {
     background: var(--accent-soft);
-    border-color: rgba(59, 130, 246, 0.35);
-    color: var(--accent-text);
+    border-color: color-mix(in srgb, var(--accent-2) 42%, transparent);
+    color: var(--text);
   }
+  .nav-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 6px;
+    bottom: 6px;
+    width: 2.5px;
+    background: var(--accent-2);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-btn.active .nav-icon { color: var(--accent-2); opacity: 1; }
 
   .nav-kbd {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 9.5px;
     color: var(--text-dim);
     border: 1px solid var(--border);
     padding: 0 4px;
-    border-radius: 3px;
+    border-radius: 2px;
+    background: var(--bg-panel-deep);
   }
 
   .rail-foot {
     margin-top: auto;
-    padding: 10px 8px 4px;
+    padding: 12px 9px 4px;
     border-top: 1px solid var(--border);
     font-size: 11px;
     color: var(--text-dim);
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
+  .rail-paths {
+    margin-top: 6px;
+    padding: 6px 7px;
+    background: var(--bg-panel-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: pre-line;
+    word-break: break-all;
+  }
+
+  /* ---------- Main Stage ---------- */
   .main {
     overflow-y: auto;
-    padding: 16px 18px 28px;
+    padding: 18px 22px 32px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -244,30 +357,42 @@ export function renderStudioHtml(): string {
 
   .page-head {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--pin);
+    margin-bottom: 2px;
   }
 
   .page-head h1 {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 650;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   .page-head p {
-    margin: 2px 0 0;
+    margin: 3px 0 0;
     font-size: 12px;
     color: var(--text-muted);
   }
 
+  /* ---------- Buttons & Inputs ---------- */
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 10px;
+    padding: 6px 11px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-strong);
     background: var(--bg-elev);
@@ -275,30 +400,40 @@ export function renderStudioHtml(): string {
     cursor: pointer;
     font-weight: 500;
     white-space: nowrap;
+    transition: border-color 120ms ease, background-color 120ms ease, transform 80ms ease;
   }
-  .btn:hover { background: var(--bg-hover); border-color: var(--text-dim); }
+  .btn:hover { background: var(--bg-hover); border-color: var(--accent-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-2);
+    color: var(--accent-text);
+  }
   .btn.primary {
     background: var(--accent);
-    border-color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent-2) 55%, var(--accent));
     color: #ffffff;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset;
   }
-  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.primary:hover { filter: brightness(1.09); border-color: var(--accent-2); }
   .btn.danger {
     background: var(--red-soft);
-    border-color: rgba(239, 68, 68, 0.4);
+    border-color: color-mix(in srgb, var(--red) 42%, transparent);
     color: var(--red);
   }
-  .btn.sm { padding: 3px 7px; font-size: 11.5px; }
+  .btn.sm { padding: 4px 8px; font-size: 11.5px; }
 
   .input, .select, .textarea {
-    background: var(--bg);
+    background: var(--bg-panel-deep);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 6px 8px;
+    padding: 6px 9px;
     outline: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
-  .input:focus, .select:focus, .textarea:focus, .scope-bar input:focus {
-    border-color: var(--accent);
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 18%, transparent);
   }
   .textarea {
     width: 100%;
@@ -308,65 +443,104 @@ export function renderStudioHtml(): string {
     font-size: 12px;
   }
 
+  /* ---------- Cards & Blueprint Corner Pins ---------- */
   .card {
+    position: relative;
     background: var(--bg-panel);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 12px 14px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-bp::before,
+  .card-bp::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    pointer-events: none;
+  }
+  .card-bp::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid var(--accent-2);
+    border-left: 2px solid var(--accent-2);
+  }
+  .card-bp::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 2px solid var(--accent-2);
+    border-right: 2px solid var(--accent-2);
   }
 
   .card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 10px;
+    margin-bottom: 12px;
   }
 
   .card-title {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--text);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
   }
 
+  .card-dot {
+    width: 6px;
+    height: 6px;
+    transform: rotate(45deg);
+    background: var(--pin);
+    flex-shrink: 0;
+  }
+
+  /* ---------- KPI Tiles ---------- */
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
     gap: 10px;
   }
 
   .kpi {
+    position: relative;
     background: var(--bg-panel);
     border: 1px solid var(--border);
+    border-top: 2px solid var(--kpi-accent, var(--accent-2));
     border-radius: var(--radius);
-    padding: 10px 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-card);
   }
 
   .kpi-label {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--text-dim);
   }
 
   .kpi-value {
-    margin-top: 4px;
+    margin-top: 5px;
     font-family: var(--font-mono);
-    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    font-size: 21px;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   .kpi-sub {
-    margin-top: 2px;
+    margin-top: 3px;
     font-size: 11px;
     color: var(--text-muted);
   }
 
+  /* ---------- Layouts ---------- */
   .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -375,14 +549,14 @@ export function renderStudioHtml(): string {
 
   .split-explorer {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
+    grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.98fr);
     gap: 12px;
     align-items: start;
   }
 
   .split-requests {
     display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
     gap: 12px;
     align-items: start;
   }
@@ -394,11 +568,13 @@ export function renderStudioHtml(): string {
     flex-wrap: wrap;
   }
 
+  /* ---------- Tables ---------- */
   .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--bg-panel);
+    box-shadow: var(--shadow-card);
   }
 
   table {
@@ -410,61 +586,74 @@ export function renderStudioHtml(): string {
   th {
     text-align: left;
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--text-dim);
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-elev);
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg-panel-deep);
     white-space: nowrap;
   }
 
   td {
-    padding: 7px 10px;
+    padding: 8px 11px;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
+    font-variant-numeric: tabular-nums;
   }
 
   tr:last-child td { border-bottom: none; }
-  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable { cursor: pointer; transition: background-color 100ms ease; }
   tbody tr.clickable:hover { background: var(--bg-hover); }
-  tbody tr.selected { background: var(--accent-soft); }
+  tbody tr.selected {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent-2);
+  }
 
-  .mono { font-family: var(--font-mono); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .muted { color: var(--text-muted); }
   .dim { color: var(--text-dim); }
   .small { font-size: 11px; }
 
+  /* ---------- Badges ---------- */
   .badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    padding: 1px 6px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    padding: 2px 6px;
     border-radius: var(--radius-sm);
     border: 1px solid transparent;
     white-space: nowrap;
   }
-  .b-blue { background: var(--accent-soft); color: var(--accent-text); border-color: rgba(59,130,246,0.28); }
-  .b-green { background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,0.28); }
-  .b-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.3); }
-  .b-red { background: var(--red-soft); color: var(--red); border-color: rgba(239,68,68,0.32); }
-  .b-cyan { background: var(--cyan-soft); color: var(--cyan); border-color: rgba(6,182,212,0.28); }
-  .b-purple { background: var(--purple-soft); color: var(--purple); border-color: rgba(167,139,250,0.28); }
+  .b-blue { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent-2) 34%, transparent); }
+  .b-green { background: var(--green-soft); color: var(--green); border-color: color-mix(in srgb, var(--green) 34%, transparent); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 36%, transparent); }
+  .b-red { background: var(--red-soft); color: var(--red); border-color: color-mix(in srgb, var(--red) 38%, transparent); }
+  .b-cyan { background: var(--cyan-soft); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 34%, transparent); }
+  .b-purple { background: var(--purple-soft); color: var(--purple); border-color: color-mix(in srgb, var(--purple) 34%, transparent); }
   .b-gray { background: var(--bg-elev); color: var(--text-muted); border-color: var(--border); }
 
+  .chip-btn {
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .chip-btn:hover { border-color: var(--accent-2); color: var(--text); }
+
+  /* ---------- Tabs ---------- */
   .tabs {
     display: flex;
     gap: 4px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
   .tab {
-    padding: 6px 10px;
+    padding: 7px 12px;
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
@@ -476,30 +665,67 @@ export function renderStudioHtml(): string {
   .tab:hover { color: var(--text); }
   .tab.active {
     color: var(--accent-text);
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--accent-2);
+  }
+
+  /* ---------- Charts & Bars ---------- */
+  .dist-layout {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    display: grid;
+    place-items: center;
+  }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-center {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+  .ring-num {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 650;
+  }
+  .ring-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
   }
 
   .score-row {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr) 44px;
+    grid-template-columns: 104px minmax(0, 1fr) 48px;
     align-items: center;
     gap: 8px;
     font-size: 11.5px;
-    margin: 4px 0;
+    margin: 5px 0;
   }
 
   .bar-track {
     height: 7px;
-    border-radius: 3px;
-    background: var(--bg-elev);
+    border-radius: 2px;
+    background: var(--bg-panel-deep);
     border: 1px solid var(--border);
     overflow: hidden;
   }
 
   .bar-fill {
     height: 100%;
-    border-radius: 2px;
-    background: var(--accent);
+    border-radius: 1px;
+    background: var(--accent-2);
+    transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .bar-fill.green { background: var(--green); }
   .bar-fill.amber { background: var(--amber); }
@@ -507,9 +733,132 @@ export function renderStudioHtml(): string {
   .bar-fill.purple { background: var(--purple); }
   .bar-fill.red { background: var(--red); }
 
+  /* Stacked Signal Mix Bar */
+  .mix-track {
+    height: 10px;
+    border-radius: 2px;
+    background: var(--bg-panel-deep);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    margin: 6px 0 8px;
+  }
+  .mix-seg { height: 100%; display: block; }
+  .mix-sem { background: #3b82f6; }
+  .mix-lex { background: #06b6d4; }
+  .mix-imp { background: #fbc499; }
+  .mix-rec { background: #72e6b1; }
+  .mix-conf { background: #a78bfa; }
+
+  .mix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .mix-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .mix-swatch { width: 7px; height: 7px; border-radius: 1px; display: inline-block; }
+
+  /* ---------- Waterfall Span Timeline ---------- */
+  .waterfall {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--bg-panel-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .wf-header {
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr) 68px;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wf-row {
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr) 68px;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 6px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 100ms ease, border-color 100ms ease;
+  }
+  .wf-row:hover { background: var(--bg-hover); }
+  .wf-row.active {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
+  }
+
+  .wf-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wf-swatch {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+
+  .wf-track {
+    position: relative;
+    height: 16px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--border) 38%, transparent);
+    overflow: hidden;
+  }
+
+  .wf-bar {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    min-width: 6px;
+    border-radius: 2px;
+    transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .wf-ms {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: right;
+    color: var(--text-muted);
+  }
+
+  .st-formation { background: #38bdf8; }
+  .st-storage { background: #3b82f6; }
+  .st-lifecycle { background: #fbc499; }
+  .st-retrieval { background: #6fa8ff; }
+  .st-context { background: #72e6b1; }
+  .st-model { background: #a78bfa; }
+  .st-err { background: #ef4444; }
+
+  /* ---------- Timeline & Funnel ---------- */
   .timeline {
     position: relative;
-    padding-left: 18px;
+    padding-left: 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -525,20 +874,20 @@ export function renderStudioHtml(): string {
   }
   .tl-item {
     position: relative;
-    background: var(--bg);
+    background: var(--bg-panel-deep);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 8px 10px;
+    padding: 9px 11px;
   }
   .tl-dot {
     position: absolute;
-    left: -15.5px;
+    left: -17.5px;
     top: 12px;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    border: 2px solid var(--bg-panel);
+    transform: rotate(45deg);
+    background: var(--accent-2);
+    border: 1.5px solid var(--bg-panel);
   }
   .tl-dot.red { background: var(--red); }
   .tl-dot.amber { background: var(--amber); }
@@ -553,15 +902,17 @@ export function renderStudioHtml(): string {
   .funnel-step {
     flex: 1;
     min-width: 96px;
-    background: var(--bg);
+    background: var(--bg-panel-deep);
     border: 1px solid var(--border);
+    border-top: 2px solid var(--accent-2);
     border-radius: var(--radius-sm);
-    padding: 8px 10px;
+    padding: 9px 11px;
   }
   .funnel-step .num {
     font-family: var(--font-mono);
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 20px;
+    font-weight: 650;
+    margin-top: 2px;
   }
   .funnel-arrow {
     align-self: center;
@@ -576,29 +927,33 @@ export function renderStudioHtml(): string {
     flex-wrap: wrap;
   }
   .stage-node {
-    padding: 8px 11px;
+    padding: 8px 12px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
-    background: var(--bg);
+    background: var(--bg-panel-deep);
     cursor: pointer;
     min-width: 112px;
     text-align: left;
+    transition: border-color 120ms ease, background-color 120ms ease;
   }
-  .stage-node:hover { border-color: var(--border-strong); }
-  .stage-node.active { border-color: var(--accent); background: var(--accent-soft); }
-  .stage-node.dimmed { opacity: 0.48; cursor: default; }
+  .stage-node:hover:not(:disabled) { border-color: var(--accent-2); }
+  .stage-node.active {
+    border-color: var(--accent-2);
+    background: var(--accent-soft);
+  }
+  .stage-node.dimmed { opacity: 0.42; cursor: default; }
   .stage-node.err { border-color: var(--red); background: var(--red-soft); }
 
   .pre-json {
     margin: 6px 0 0;
-    padding: 10px;
+    padding: 11px 12px;
     background: var(--bg-code);
     color: #dbeafe;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
     font-size: 11.5px;
-    line-height: 1.5;
+    line-height: 1.55;
     overflow-x: auto;
     max-height: 360px;
     white-space: pre-wrap;
@@ -608,52 +963,73 @@ export function renderStudioHtml(): string {
   details summary {
     cursor: pointer;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--accent-text);
     user-select: none;
-    margin-top: 6px;
+    margin-top: 7px;
   }
 
   .kv {
     display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 4px 10px;
+    grid-template-columns: 118px minmax(0, 1fr);
+    gap: 6px 10px;
     font-size: 12px;
   }
-  .kv-k { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; }
+  .kv-k {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
 
   .req-item {
-    padding: 8px 10px;
+    padding: 9px 11px;
     border-bottom: 1px solid var(--border);
     cursor: pointer;
+    transition: background-color 100ms ease;
   }
   .req-item:hover { background: var(--bg-hover); }
-  .req-item.active { background: var(--accent-soft); }
+  .req-item.active {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent-2);
+  }
   .req-item:last-child { border-bottom: none; }
 
+  .req-search-box {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-panel-deep);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
   .empty {
-    padding: 20px;
+    padding: 24px 18px;
     text-align: center;
     color: var(--text-muted);
     font-size: 12px;
     border: 1px dashed var(--border-strong);
     border-radius: var(--radius);
+    background: var(--bg-panel-deep);
   }
 
   .field-row {
     display: flex;
-    gap: 8px;
+    gap: 9px;
     flex-wrap: wrap;
     align-items: end;
   }
   .field {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
   }
   .field label {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
     color: var(--text-dim);
     text-transform: uppercase;
   }
@@ -669,15 +1045,15 @@ export function renderStudioHtml(): string {
 
   .toast {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: 18px;
+    bottom: 18px;
     background: var(--bg-panel);
     border: 1px solid var(--border-strong);
     color: var(--text);
-    padding: 8px 12px;
+    padding: 9px 14px;
     border-radius: var(--radius);
     font-size: 12px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    box-shadow: 0 12px 32px rgba(2, 6, 18, 0.55);
     z-index: 90;
     display: none;
   }
@@ -686,18 +1062,20 @@ export function renderStudioHtml(): string {
 
   .diag-step {
     display: grid;
-    grid-template-columns: 90px 72px minmax(0, 1fr);
+    grid-template-columns: 104px 72px minmax(0, 1fr);
     gap: 10px;
-    padding: 8px 10px;
+    padding: 9px 11px;
     border-bottom: 1px solid var(--border);
     align-items: start;
   }
   .diag-step:last-child { border-bottom: none; }
 
   @media (max-width: 980px) {
-    .app { grid-template-columns: 168px minmax(0, 1fr); }
+    .app { grid-template-columns: 176px minmax(0, 1fr); }
     .split-explorer, .split-requests, .grid-2 { grid-template-columns: 1fr; }
     .scope-bar { display: none; }
+    .dist-layout { grid-template-columns: 1fr; justify-items: start; }
+    .wf-header, .wf-row { grid-template-columns: 126px minmax(0, 1fr) 56px; }
   }
 </style>
 </head>
@@ -706,21 +1084,24 @@ export function renderStudioHtml(): string {
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-          <path d="M5 9L9 5H19V15L15 19H5V9Z" />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+          <path d="M5 9L9 5H19V15L15 19H5V9Z" fill="rgba(5,98,239,0.16)" />
           <path d="M9 12H15" />
           <path d="M12 9V15" />
         </svg>
       </div>
       <span>Cortex Studio</span>
-      <span class="pill-local" id="live-pill">LOCAL-FIRST</span>
+      <span class="brand-sub">DevTools</span>
+      <span class="pill-local" id="live-pill"><span class="live-dot" aria-hidden="true"></span><span id="live-label">LOCAL-FIRST</span></span>
     </div>
 
     <div class="scope-bar" title="Active scope filter for Explorer, Lab, Context, and Diagnostics">
       <label for="g-ns">ns</label>
       <input id="g-ns" placeholder="all" />
+      <span class="scope-sep"></span>
       <label for="g-user">user</label>
       <input id="g-user" placeholder="all" />
+      <span class="scope-sep"></span>
       <label for="g-agent">agent</label>
       <input id="g-agent" placeholder="all" />
     </div>
@@ -735,20 +1116,41 @@ export function renderStudioHtml(): string {
 
   <aside class="rail">
     <div class="rail-label">Inspect</div>
-    <button class="nav-btn active" data-view="overview"><span>Overview</span><span class="nav-kbd">1</span></button>
-    <button class="nav-btn" data-view="memories"><span>Memories</span><span class="nav-kbd">2</span></button>
-    <button class="nav-btn" data-view="formation"><span>Formation</span><span class="nav-kbd">3</span></button>
-    <button class="nav-btn" data-view="retrieval"><span>Retrieval</span><span class="nav-kbd">4</span></button>
-    <button class="nav-btn" data-view="context"><span>Context</span><span class="nav-kbd">5</span></button>
+    <button class="nav-btn active" data-view="overview">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Overview</span></span>
+      <span class="nav-kbd">1</span>
+    </button>
+    <button class="nav-btn" data-view="memories">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Memories</span></span>
+      <span class="nav-kbd">2</span>
+    </button>
+    <button class="nav-btn" data-view="formation">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg><span>Formation</span></span>
+      <span class="nav-kbd">3</span>
+    </button>
+    <button class="nav-btn" data-view="retrieval">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Retrieval</span></span>
+      <span class="nav-kbd">4</span>
+    </button>
+    <button class="nav-btn" data-view="context">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Context</span></span>
+      <span class="nav-kbd">5</span>
+    </button>
 
     <div class="rail-label">Trace &amp; Verify</div>
-    <button class="nav-btn" data-view="requests"><span>Request Traces</span><span class="nav-kbd">6</span></button>
-    <button class="nav-btn" data-view="diagnostics"><span>Diagnostics</span><span class="nav-kbd">7</span></button>
+    <button class="nav-btn" data-view="requests">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h7M14 7h7M3 12h12M19 12h2M3 17h4M11 17h10"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Request Traces</span></span>
+      <span class="nav-kbd">6</span>
+    </button>
+    <button class="nav-btn" data-view="diagnostics">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 16H3L12 3z"/><path d="M12 9v4M12 16h.01"/></svg><span>Diagnostics</span></span>
+      <span class="nav-kbd">7</span>
+    </button>
 
     <div class="rail-foot">
       <div><strong>100% local &amp; account-free</strong></div>
-      <div id="rail-paths" class="mono small" style="margin-top:4px;word-break:break-all;">Loading storage...</div>
-      <div style="margin-top:6px;">Keys: <span class="nav-kbd">/</span> search &middot; <span class="nav-kbd">Esc</span> close</div>
+      <div id="rail-paths" class="rail-paths">Loading storage...</div>
+      <div style="margin-top:8px;">Keys: <span class="nav-kbd">/</span> search &middot; <span class="nav-kbd">1-7</span> tabs &middot; <span class="nav-kbd">Esc</span> close</div>
     </div>
   </aside>
 
@@ -757,11 +1159,13 @@ export function renderStudioHtml(): string {
     <section class="view active" id="view-overview">
       <div class="page-head">
         <div>
+          <div class="page-kicker">01 &middot; Telemetry</div>
           <h1>Overview</h1>
-          <p>Live local state of stored memories, conflicts, traces, latency, and correlated request pipelines.</p>
+          <p>Live local state of stored memories, conflicts, traces, latency waterfalls, and correlated request pipelines.</p>
         </div>
         <div class="toolbar">
           <button class="btn sm" onclick="nav('memories')">Open Explorer</button>
+          <button class="btn sm" onclick="nav('requests')">Trace Waterfall</button>
           <button class="btn sm primary" onclick="nav('retrieval')">Test Recall</button>
         </div>
       </div>
@@ -769,25 +1173,25 @@ export function renderStudioHtml(): string {
       <div class="kpi-grid" id="ov-kpis"></div>
 
       <div class="grid-2">
-        <div class="card">
+        <div class="card card-bp">
           <div class="card-head">
-            <div class="card-title">Memory Status &amp; Type Distribution</div>
+            <div class="card-title"><span class="card-dot"></span>Memory Status &amp; Type Distribution</div>
             <span class="mono small dim" id="ov-cache-stat"></span>
           </div>
           <div id="ov-dist"></div>
         </div>
         <div class="card">
           <div class="card-head">
-            <div class="card-title">Local Storage &amp; Privacy</div>
+            <div class="card-title"><span class="card-dot"></span>Local Storage &amp; Connectors</div>
             <span class="badge b-green">127.0.0.1 only</span>
           </div>
           <div id="ov-storage" class="kv"></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-bp">
         <div class="card-head">
-          <div class="card-title">Recent Correlated Requests</div>
+          <div class="card-title"><span class="card-dot"></span>Recent Correlated Requests &amp; Stage Breakdown</div>
           <button class="btn sm" onclick="nav('requests')">View all pipelines</button>
         </div>
         <div id="ov-requests"></div>
@@ -798,6 +1202,7 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-memories">
       <div class="page-head">
         <div>
+          <div class="page-kicker">02 &middot; Storage</div>
           <h1>Memory Explorer</h1>
           <p>Browse, search, inspect provenance &amp; timelines, resolve conflicts, consolidate, decay, or forget records.</p>
         </div>
@@ -853,7 +1258,7 @@ export function renderStudioHtml(): string {
           </table>
         </div>
 
-        <div class="card" id="mem-detail">
+        <div class="card card-bp" id="mem-detail">
           <div class="empty">Select any memory row to inspect details, provenance, conflicts, lifecycle timeline, and related traces.</div>
         </div>
       </div>
@@ -863,17 +1268,18 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-formation">
       <div class="page-head">
         <div>
+          <div class="page-kicker">03 &middot; Ingestion</div>
           <h1>Formation Inspector</h1>
           <p>Submit raw interactions, run <code>remember()</code>, and inspect every store, skip, duplicate reinforcement, or conflict decision.</p>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-bp">
         <div class="field">
           <label for="form-input">Raw interaction / message</label>
           <textarea class="textarea" id="form-input" placeholder="e.g. Hi there! I primarily use TypeScript for backend API development."></textarea>
         </div>
-        <div class="field-row" style="margin-top:8px;">
+        <div class="field-row" style="margin-top:10px;">
           <div class="field">
             <label for="form-source">Source</label>
             <input class="input" id="form-source" value="studio" style="width:120px;" />
@@ -898,7 +1304,7 @@ export function renderStudioHtml(): string {
 
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Recent Formation Traces</div>
+          <div class="card-title"><span class="card-dot"></span>Recent Formation Traces</div>
           <button class="btn sm" id="btn-form-history">Reload</button>
         </div>
         <div id="form-history"></div>
@@ -909,12 +1315,13 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-retrieval">
       <div class="page-head">
         <div>
+          <div class="page-kicker">04 &middot; Scoring</div>
           <h1>Retrieval Playground &amp; Inspector</h1>
           <p>Inspect lexical, semantic, importance, recency, reinforcement, strength, reranking deltas, and rejection reasons.</p>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-bp">
         <div class="field-row">
           <div class="field" style="flex:1;min-width:220px;">
             <label for="ret-query">Query</label>
@@ -951,12 +1358,13 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-context">
       <div class="page-head">
         <div>
+          <div class="page-kicker">05 &middot; Budget</div>
           <h1>Context Inspector</h1>
           <p>Trace <code>available &rarr; retrieved &rarr; selected &rarr; compressed &rarr; injected</code> and inspect exact tokens sent to the model.</p>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-bp">
         <div class="field-row">
           <div class="field" style="flex:1;min-width:200px;">
             <label for="ctx-query">Query</label>
@@ -1010,11 +1418,12 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-requests">
       <div class="page-head">
         <div>
+          <div class="page-kicker">06 &middot; End-to-End Tracking</div>
           <h1>Request Traces</h1>
-          <p>Correlated end-to-end execution across Formation, Storage, Lifecycle, Retrieval &amp; Ranking, Context, and Model.</p>
+          <p>Correlated waterfall spans across Formation, Storage, Lifecycle, Retrieval &amp; Ranking, Context, and Model.</p>
         </div>
         <div class="toolbar">
-          <button class="btn sm active" id="btn-tr-mode-pipe">Pipelines</button>
+          <button class="btn sm active" id="btn-tr-mode-pipe">Pipelines &amp; Waterfall</button>
           <button class="btn sm" id="btn-tr-mode-raw">Raw Trace Log</button>
           <button class="btn sm danger" id="btn-tr-clear">Clear Traces</button>
         </div>
@@ -1022,11 +1431,20 @@ export function renderStudioHtml(): string {
 
       <div id="tr-pipe-view" class="split-requests">
         <div class="card" style="padding:0;overflow:hidden;">
-          <div style="padding:8px 10px;border-bottom:1px solid var(--border);font-weight:600;font-size:12px;">Correlated Requests</div>
-          <div id="req-list" style="max-height:540px;overflow-y:auto;"></div>
+          <div class="req-search-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:600;font-size:12px;">Correlated Requests</span>
+              <span class="mono small dim" id="req-count">0</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input class="input mono" id="req-filter" placeholder="filter correlationId..." style="flex:1;padding:4px 7px;font-size:11px;" />
+              <label class="check-line small"><input type="checkbox" id="req-errors-only" /> Errors</label>
+            </div>
+          </div>
+          <div id="req-list" style="max-height:580px;overflow-y:auto;"></div>
         </div>
-        <div id="req-detail" class="card">
-          <div class="empty">Select a correlated request on the left to inspect every pipeline stage.</div>
+        <div id="req-detail" class="card card-bp">
+          <div class="empty">Select a correlated request on the left to inspect its stage waterfall and raw span payloads.</div>
         </div>
       </div>
 
@@ -1056,6 +1474,7 @@ export function renderStudioHtml(): string {
     <section class="view" id="view-diagnostics">
       <div class="page-head">
         <div>
+          <div class="page-kicker">07 &middot; Verification</div>
           <h1>Diagnostics, Evals &amp; Experiments</h1>
           <p>Pinpoint which pipeline stage dropped an expected memory, run regression checks, and compare retrieval strategies.</p>
         </div>
@@ -1068,7 +1487,7 @@ export function renderStudioHtml(): string {
       </div>
 
       <div id="dtab-diag">
-        <div class="card">
+        <div class="card card-bp">
           <div class="field-row">
             <div class="field" style="flex:1;min-width:190px;">
               <label for="dg-query">Query</label>
@@ -1097,7 +1516,7 @@ export function renderStudioHtml(): string {
       </div>
 
       <div id="dtab-evals" style="display:none;">
-        <div class="card">
+        <div class="card card-bp">
           <div class="toolbar">
             <select class="select" id="ev-strategy">
               <option value="hybrid">hybrid</option>
@@ -1114,7 +1533,7 @@ export function renderStudioHtml(): string {
       </div>
 
       <div id="dtab-exp" style="display:none;">
-        <div class="card">
+        <div class="card card-bp">
           <div class="toolbar">
             <span class="muted">Compares Lexical Baseline vs Semantic Only vs Hybrid + Rerank + Compress with MRR regression gate.</span>
             <button class="btn primary" id="btn-exp-run">Run A/B Experiment</button>
@@ -1162,6 +1581,18 @@ export function renderStudioHtml(): string {
     t.className = 'toast show' + (isErr ? ' err' : '');
     clearTimeout(toast._tm);
     toast._tm = setTimeout(function () { t.className = 'toast'; }, 2800);
+  }
+
+  function stageClass(stage, hasErr) {
+    if (hasErr) return 'st-err';
+    var s = String(stage || '').toLowerCase();
+    if (s.indexOf('form') >= 0) return 'st-formation';
+    if (s.indexOf('stor') >= 0) return 'st-storage';
+    if (s.indexOf('life') >= 0 || s.indexOf('decay') >= 0 || s.indexOf('consol') >= 0) return 'st-lifecycle';
+    if (s.indexOf('retriev') >= 0 || s.indexOf('rank') >= 0) return 'st-retrieval';
+    if (s.indexOf('context') >= 0) return 'st-context';
+    if (s.indexOf('model') >= 0) return 'st-model';
+    return 'st-storage';
   }
 
   function getScope() {
@@ -1226,6 +1657,28 @@ export function renderStudioHtml(): string {
       '</div>';
   }
 
+  function ringSvg(segments, total, centerVal, centerLabel) {
+    var r = 42;
+    var circ = 2 * Math.PI * r;
+    var offset = 0;
+    var arcs = '';
+    if (total <= 0) {
+      arcs = '<circle cx="54" cy="54" r="' + r + '" fill="none" stroke="var(--border-strong)" stroke-width="10" />';
+    } else {
+      arcs = '<circle cx="54" cy="54" r="' + r + '" fill="none" stroke="var(--bg-panel-deep)" stroke-width="10" />' +
+        segments.map(function (seg) {
+          var len = (seg.val / total) * circ;
+          var html = '<circle cx="54" cy="54" r="' + r + '" fill="none" stroke="' + seg.color + '" stroke-width="10" stroke-dasharray="' + len.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" />';
+          offset += len;
+          return html;
+        }).join('');
+    }
+    return '<div class="ring-wrap">' +
+      '<svg width="108" height="108" viewBox="0 0 108 108">' + arcs + '</svg>' +
+      '<div class="ring-center"><span class="ring-num">' + esc(centerVal) + '</span><span class="ring-sub">' + esc(centerLabel) + '</span></div>' +
+    '</div>';
+  }
+
   function jsonBlock(obj, label) {
     return '<details><summary>' + esc(label || 'Expand raw JSON') + '</summary><pre class="pre-json">' +
       esc(JSON.stringify(obj, null, 2)) + '</pre></details>';
@@ -1245,9 +1698,20 @@ export function renderStudioHtml(): string {
     if (m) copyText(JSON.stringify(m, null, 2), 'memory JSON');
   };
 
+  window.copyCid = function (cid) {
+    copyText(cid, 'correlationId');
+  };
+
   window.copyPrompt = function () {
     var p = el('ctx-prompt-pre');
     if (p) copyText(p.textContent || '', 'assembled prompt');
+  };
+
+  window.jumpToTraceKind = function (kind) {
+    nav('requests');
+    el('btn-tr-mode-raw').click();
+    el('raw-kind').value = kind;
+    loadRawTraces();
   };
 
   window.nav = function (view) {
@@ -1290,65 +1754,83 @@ export function renderStudioHtml(): string {
       var hitRate = totalLookups > 0 ? Math.round((ec.hits / totalLookups) * 100) + '%' : '—';
 
       el('ov-kpis').innerHTML =
-        kpi('Memories', data.totalMemories, (data.byStatus.active || 0) + ' active') +
-        kpi('Open Conflicts', data.openConflicts, data.openConflicts > 0 ? 'Needs review' : 'Clean', data.openConflicts > 0 ? 'var(--amber)' : 'var(--green)') +
-        kpi('Traces', ts.totalCount || 0, (ts.errorCount || 0) + ' error(s)', (ts.errorCount || 0) > 0 ? 'var(--red)' : null) +
-        kpi('Avg / p95 ms', fmtNum(ts.avgDurationMs || 0, 1) + ' / ' + fmtNum(ts.p95DurationMs || 0, 1), 'Recorded operations') +
-        kpi('Tokens Used', ts.totalTokens || 0, 'Est. $' + fmtNum(ts.totalCostUsd || 0, 5)) +
-        kpi('Cache Hit Rate', hitRate, (ec.size || 0) + ' cached vectors');
+        kpi('Memories', data.totalMemories, (data.byStatus.active || 0) + ' active', null, 'var(--accent-2)') +
+        kpi('Open Conflicts', data.openConflicts, data.openConflicts > 0 ? 'Needs review' : 'Clean', data.openConflicts > 0 ? 'var(--amber)' : 'var(--green)', data.openConflicts > 0 ? 'var(--amber)' : 'var(--green)') +
+        kpi('Traces', ts.totalCount || 0, (ts.errorCount || 0) + ' error(s)', (ts.errorCount || 0) > 0 ? 'var(--red)' : null, (ts.errorCount || 0) > 0 ? 'var(--red)' : 'var(--cyan)') +
+        kpi('Avg / p95 ms', fmtNum(ts.avgDurationMs || 0, 1) + ' / ' + fmtNum(ts.p95DurationMs || 0, 1), 'Recorded operations', null, 'var(--accent-2)') +
+        kpi('Tokens Used', ts.totalTokens || 0, 'Est. $' + fmtNum(ts.totalCostUsd || 0, 5), null, 'var(--purple)') +
+        kpi('Cache Hit Rate', hitRate, (ec.size || 0) + ' cached vectors', null, 'var(--green)');
 
+      var stObj = data.byStatus || {};
       var maxSt = Math.max(1, data.totalMemories);
-      var distHtml = '';
-      Object.keys(data.byStatus || {}).forEach(function (k) {
+      var segs = [
+        { val: stObj.active || 0, color: 'var(--green)' },
+        { val: stObj.superseded || 0, color: 'var(--amber)' },
+        { val: stObj.archived || 0, color: 'var(--text-dim)' },
+        { val: stObj.expired || 0, color: 'var(--red)' }
+      ].filter(function (s) { return s.val > 0; });
+
+      var barsHtml = '';
+      Object.keys(stObj).forEach(function (k) {
         var c = k === 'active' ? 'green' : k === 'superseded' ? 'amber' : k === 'expired' ? 'red' : '';
-        distHtml += bar(k, data.byStatus[k], maxSt, c, data.byStatus[k]);
+        barsHtml += bar(k, stObj[k], maxSt, c, stObj[k]);
       });
       var types = Object.keys(data.byType || {});
       if (types.length) {
-        distHtml += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">' +
+        barsHtml += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">' +
           types.map(function (t) {
             return '<span class="badge b-blue">' + esc(t) + ': ' + data.byType[t] + '</span>';
           }).join('') + '</div>';
       }
-      el('ov-dist').innerHTML = distHtml || '<div class="muted">No memories yet.</div>';
+      el('ov-dist').innerHTML = '<div class="dist-layout">' +
+        ringSvg(segs, data.totalMemories || 0, data.totalMemories || 0, 'total') +
+        '<div style="width:100%;">' + (barsHtml || '<div class="muted">No memories yet.</div>') + '</div></div>';
       el('ov-cache-stat').textContent = 'hits ' + (ec.hits || 0) + ' / misses ' + (ec.misses || 0);
 
       var conn = await api('/api/connectors');
+      var kindsHtml = Object.keys(ts.byKind || {}).map(function (k) {
+        return '<button type="button" class="badge b-gray chip-btn" style="margin:0 4px 4px 0;" onclick="jumpToTraceKind(\\'' + esc(k) + '\\')">' + esc(k) + ':' + ts.byKind[k] + '</button>';
+      }).join('');
       el('ov-storage').innerHTML =
         '<div class="kv-k">Mode</div><div>' + esc(data.mode) + ' (account-free)</div>' +
         '<div class="kv-k">Memory File</div><div class="mono small">' + esc(data.dataPath) + '</div>' +
         '<div class="kv-k">Trace File</div><div class="mono small">' + esc(data.tracePath) + '</div>' +
         '<div class="kv-k">Connectors</div><div>' +
-          '<span class="badge b-green" style="margin-right:4px;">local:active</span>' +
-          '<span class="badge ' + (conn.supermemory.configured ? 'b-green' : 'b-gray') + '" style="margin-right:4px;">supermemory:' + (conn.supermemory.configured ? 'ready' : 'unset') + '</span>' +
+          '<span class="badge b-green" style="margin:0 4px 4px 0;">local:active</span>' +
+          '<span class="badge ' + (conn.supermemory.configured ? 'b-green' : 'b-gray') + '" style="margin:0 4px 4px 0;">supermemory:' + (conn.supermemory.configured ? 'ready' : 'unset') + '</span>' +
           '<span class="badge ' + (conn.mem0.configured ? 'b-green' : 'b-gray') + '">mem0:' + (conn.mem0.configured ? 'ready' : 'unset') + '</span>' +
         '</div>' +
-        '<div class="kv-k">Trace Kinds</div><div>' +
-          Object.keys(ts.byKind || {}).map(function (k) {
-            return '<span class="badge b-gray" style="margin-right:4px;">' + esc(k) + ':' + ts.byKind[k] + '</span>';
-          }).join('') +
-        '</div>';
+        '<div class="kv-k">Trace Kinds</div><div>' + (kindsHtml || '<span class="dim small">none yet</span>') + '</div>';
 
       var reqs = data.recentRequests || [];
       if (!reqs.length) {
         el('ov-requests').innerHTML = '<div class="empty">No correlated requests recorded yet. Click <strong>Seed demo</strong> to generate a full end-to-end pipeline trace.</div>';
       } else {
-        el('ov-requests').innerHTML = '<table><thead><tr><th>Correlation ID</th><th>Stages</th><th>Latency</th><th>Started</th></tr></thead><tbody>' +
+        el('ov-requests').innerHTML = '<div class="table-wrap" style="border:none;box-shadow:none;"><table><thead><tr><th>Correlation ID</th><th>Pipeline Timeline</th><th style="text-align:right;">Latency</th><th>Started</th></tr></thead><tbody>' +
           reqs.map(function (r) {
+            var total = Math.max(0.01, r.totalDurationMs || 0.01);
+            var segBar = '<div class="mix-track" style="height:8px;margin:0;">' +
+              r.stages.map(function (s) {
+                var w = Math.max(6, ((s.durationMs || 0.01) / total) * 100);
+                return '<span class="mix-seg ' + stageClass(s.stage, Boolean(s.error)) + '" style="width:' + w.toFixed(1) + '%;" title="' + esc(s.stage + ': ' + fmtNum(s.durationMs, 2) + ' ms') + '"></span>';
+              }).join('') + '</div>';
             return '<tr class="clickable" onclick="openRequest(\\'' + esc(r.correlationId) + '\\')">' +
               '<td class="mono">' + esc(r.correlationId) + (r.hasError ? ' <span class="badge b-red">ERR</span>' : '') + '</td>' +
-              '<td>' + r.stages.map(function (s) { return '<span class="badge b-blue" style="margin-right:4px;">' + esc(s.stage) + '</span>'; }).join('') + '</td>' +
-              '<td class="mono">' + fmtNum(r.totalDurationMs, 2) + ' ms</td>' +
+              '<td style="min-width:220px;">' + segBar + '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">' +
+                r.stages.map(function (s) { return '<span class="badge ' + (s.error ? 'b-red' : 'b-blue') + '">' + esc(s.stage) + '</span>'; }).join('') +
+              '</div></td>' +
+              '<td class="mono" style="text-align:right;">' + fmtNum(r.totalDurationMs, 2) + ' ms</td>' +
               '<td class="small muted">' + esc(fmtDate(r.startedAt)) + '</td></tr>';
-          }).join('') + '</tbody></table>';
+          }).join('') + '</tbody></table></div>';
       }
     } catch (e) {
       toast('Overview failed: ' + e.message, true);
     }
   }
 
-  function kpi(label, val, sub, color) {
-    return '<div class="kpi"><div class="kpi-label">' + esc(label) + '</div>' +
+  function kpi(label, val, sub, color, accentColor) {
+    return '<div class="kpi"' + (accentColor ? ' style="--kpi-accent:' + accentColor + '"' : '') + '>' +
+      '<div class="kpi-label">' + esc(label) + '</div>' +
       '<div class="kpi-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + esc(val) + '</div>' +
       '<div class="kpi-sub">' + esc(sub) + '</div></div>';
   }
@@ -1426,7 +1908,7 @@ export function renderStudioHtml(): string {
     if (state.memTab === 'details') {
       var conflictsHtml = '';
       if (m.conflictsWith && m.conflictsWith.length) {
-        conflictsHtml = '<div style="margin-top:10px;padding:8px;border:1px solid rgba(245,158,11,0.38);background:var(--amber-soft);border-radius:4px;">' +
+        conflictsHtml = '<div style="margin-top:10px;padding:9px;border:1px solid color-mix(in srgb, var(--amber) 45%, transparent);background:var(--amber-soft);border-radius:4px;">' +
           '<div style="font-weight:600;color:var(--amber);margin-bottom:6px;">Active Conflicts</div>' +
           m.conflictsWith.map(function (cid) {
             return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">' +
@@ -1439,8 +1921,8 @@ export function renderStudioHtml(): string {
           }).join('') + '</div>';
       }
 
-      body = '<div style="font-size:13.5px;font-weight:500;margin-bottom:8px;">' + esc(m.content) + '</div>' +
-        '<div class="toolbar" style="margin-bottom:10px;">' +
+      body = '<div style="font-size:13.5px;font-weight:500;margin-bottom:9px;">' + esc(m.content) + '</div>' +
+        '<div class="toolbar" style="margin-bottom:11px;">' +
           statusBadge(m.status) +
           '<span class="badge b-cyan">' + esc(m.type) + '</span>' +
           '<span class="badge b-gray">v' + (m.version || 1) + '</span>' +
@@ -1497,7 +1979,7 @@ export function renderStudioHtml(): string {
         body = '<div class="empty">No persisted traces reference this memory ID yet.</div>';
       } else {
         body = traces.map(function (t) {
-          return '<div style="border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:8px;">' +
+          return '<div style="border:1px solid var(--border);border-radius:4px;padding:9px;margin-bottom:8px;background:var(--bg-panel-deep);">' +
             '<div style="display:flex;justify-content:space-between;gap:6px;">' +
               '<span><span class="badge b-purple">' + esc(t.kind) + '</span> <span class="mono small dim">' + esc(t.correlationId || t.id) + '</span></span>' +
               '<span class="small mono muted">' + fmtNum(t.durationMs, 2) + ' ms</span>' +
@@ -1617,9 +2099,9 @@ export function renderStudioHtml(): string {
 
   function renderFormationTrace(tr, target) {
     var cands = tr.candidates || [];
-    target.innerHTML = '<div class="card">' +
+    target.innerHTML = '<div class="card card-bp">' +
       '<div class="card-head">' +
-        '<div class="card-title">FormationTrace &middot; ' + cands.length + ' candidate(s)</div>' +
+        '<div class="card-title"><span class="card-dot"></span>FormationTrace &middot; ' + cands.length + ' candidate(s)</div>' +
         '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span>' +
       '</div>' +
       '<div class="small muted" style="margin-bottom:8px;">Input: <span class="mono">' + esc(tr.input) + '</span></div>' +
@@ -1629,7 +2111,7 @@ export function renderStudioHtml(): string {
       '</div>' +
       cands.map(function (c) {
         var bCls = c.decision === 'store' ? 'b-green' : (c.lifecycleEvent === 'reinforced' ? 'b-cyan' : 'b-gray');
-        return '<div style="border:1px solid var(--border);border-radius:4px;padding:9px;margin-bottom:8px;background:var(--bg);">' +
+        return '<div style="border:1px solid var(--border);border-left:3px solid ' + (c.decision === 'store' ? 'var(--green)' : 'var(--border-strong)') + ';border-radius:4px;padding:10px;margin-bottom:8px;background:var(--bg-panel-deep);">' +
           '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<span style="font-weight:500;">' + esc(c.content) + '</span>' +
             '<span class="toolbar">' +
@@ -1659,10 +2141,10 @@ export function renderStudioHtml(): string {
         return;
       }
       el('form-history').innerHTML = list.map(function (t) {
-        return '<div style="border-bottom:1px solid var(--border);padding:7px 0;">' +
-          '<div style="display:flex;justify-content:space-between;gap:8px;">' +
+        return '<div style="border-bottom:1px solid var(--border);padding:8px 0;">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<span>' + esc(t.summary) + ' <span class="mono small dim">' + esc(t.correlationId || '') + '</span></span>' +
-            '<span class="small muted">' + esc(fmtDate(t.timestamp)) + '</span>' +
+            '<span class="mono small muted">' + fmtNum(t.durationMs, 2) + ' ms &middot; ' + esc(fmtDate(t.timestamp)) + '</span>' +
           '</div>' +
           jsonBlock(t.payload, 'Inspect trace') +
         '</div>';
@@ -1694,13 +2176,35 @@ export function renderStudioHtml(): string {
         fStep('Active', st.active) + '<div class="funnel-arrow">&rarr;</div>' +
         fStep('Selected', st.selected) + '</div>';
 
+      var legend = '<div class="mix-legend">' +
+        '<span><i class="mix-swatch mix-sem"></i>Semantic</span>' +
+        '<span><i class="mix-swatch mix-lex"></i>Lexical</span>' +
+        '<span><i class="mix-swatch mix-imp"></i>Importance</span>' +
+        '<span><i class="mix-swatch mix-rec"></i>Recency</span>' +
+        '<span><i class="mix-swatch mix-conf"></i>Confidence</span>' +
+      '</div>';
+
       var cards = (tr.candidates || []).map(function (c) {
+        var sem = c.semanticScore || 0;
+        var lex = c.relevanceScore || 0;
+        var imp = c.importanceScore || 0;
+        var rec = c.recencyScore || 0;
+        var conf = c.confidenceScore || 0;
+        var sum = Math.max(0.01, sem + lex + imp + rec + conf);
+        var mixBar = '<div class="mix-track">' +
+          '<span class="mix-seg mix-sem" style="width:' + ((sem / sum) * 100).toFixed(1) + '%"></span>' +
+          '<span class="mix-seg mix-lex" style="width:' + ((lex / sum) * 100).toFixed(1) + '%"></span>' +
+          '<span class="mix-seg mix-imp" style="width:' + ((imp / sum) * 100).toFixed(1) + '%"></span>' +
+          '<span class="mix-seg mix-rec" style="width:' + ((rec / sum) * 100).toFixed(1) + '%"></span>' +
+          '<span class="mix-seg mix-conf" style="width:' + ((conf / sum) * 100).toFixed(1) + '%"></span>' +
+        '</div>';
+
         var delta = (c.preRerankRank != null && c.rank != null) ? (c.preRerankRank - c.rank) : 0;
         var deltaBadge = delta > 0 ? '<span class="badge b-green">&uarr; +' + delta + ' from #' + c.preRerankRank + '</span>'
           : delta < 0 ? '<span class="badge b-amber">&darr; ' + delta + ' from #' + c.preRerankRank + '</span>' : '';
         return '<div class="card" style="margin-bottom:10px;border-left:3px solid ' + (c.selected ? 'var(--green)' : 'var(--border-strong)') + ';">' +
           '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-            '<div><span class="mono" style="font-weight:700;margin-right:6px;">#' + (c.rank || '—') + '</span>' +
+            '<div><span class="mono" style="font-weight:700;color:var(--pin);margin-right:7px;">#' + (c.rank || '—') + '</span>' +
               '<span style="font-weight:500;">' + esc(c.content || c.memoryId) + '</span></div>' +
             '<div class="toolbar">' +
               (c.selected ? '<span class="badge b-green">SELECTED</span>' : '<span class="badge b-gray">REJECTED</span>') +
@@ -1708,30 +2212,31 @@ export function renderStudioHtml(): string {
               '<span class="mono badge b-blue">final ' + fmtNum(c.finalScore, 3) + '</span>' +
             '</div>' +
           '</div>' +
-          '<div class="small muted" style="margin-bottom:6px;">' + esc(c.reason || '') + ' &middot; <span class="mono">' + esc(c.memoryId) + '</span>' +
+          '<div class="small muted" style="margin-bottom:4px;">' + esc(c.reason || '') + ' &middot; <span class="mono">' + esc(c.memoryId) + '</span>' +
             (c.status ? ' &middot; ' + statusBadge(c.status) : '') + '</div>' +
+          mixBar +
           '<div class="grid-2">' +
             '<div>' +
-              bar('semantic', c.semanticScore || 0, 1, 'cyan') +
-              bar('lexical', c.relevanceScore || 0, 1, '') +
-              bar('importance', c.importanceScore || 0, 1, 'amber') +
-              bar('recency', c.recencyScore || 0, 1, 'green') +
+              bar('semantic', sem, 1, 'cyan') +
+              bar('lexical', lex, 1, '') +
+              bar('importance', imp, 1, 'amber') +
+              bar('recency', rec, 1, 'green') +
             '</div>' +
             '<div>' +
-              bar('confidence', c.confidenceScore || 0, 1, 'purple') +
+              bar('confidence', conf, 1, 'purple') +
               bar('reinforcement', c.reinforcementScore || 0, 1, 'cyan') +
               bar('strength', c.strengthScore == null ? 1 : c.strengthScore, 1, 'green') +
               bar('rerank Δ', Math.abs(c.rerankAdjustment || 0), 0.3, (c.rerankAdjustment || 0) < 0 ? 'red' : 'green', ((c.rerankAdjustment || 0) >= 0 ? '+' : '') + fmtNum(c.rerankAdjustment || 0, 3)) +
             '</div>' +
           '</div>' +
-          (c.rerankReasons && c.rerankReasons.length ? '<div class="small mono dim" style="margin-top:5px;">rerank: ' + esc(c.rerankReasons.join(' | ')) + '</div>' : '') +
+          (c.rerankReasons && c.rerankReasons.length ? '<div class="small mono dim" style="margin-top:6px;">rerank: ' + esc(c.rerankReasons.join(' | ')) + '</div>' : '') +
         '</div>';
       }).join('');
 
-      el('ret-result').innerHTML = '<div class="card" style="margin-bottom:10px;">' +
-        '<div class="card-head"><div class="card-title">RetrievalTrace (' + esc(tr.strategy || 'hybrid') + ')</div>' +
+      el('ret-result').innerHTML = '<div class="card card-bp" style="margin-bottom:10px;">' +
+        '<div class="card-head"><div class="card-title"><span class="card-dot"></span>RetrievalTrace (' + esc(tr.strategy || 'hybrid') + ')</div>' +
           '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span></div>' +
-        funnel +
+        funnel + legend +
         jsonBlock(tr, 'Full RetrievalTrace JSON') +
       '</div>' + (cards || '<div class="empty">No candidate memories matched this scope.</div>');
     } catch (e) { toast(e.message, true); }
@@ -1764,6 +2269,7 @@ export function renderStudioHtml(): string {
       });
       var fn = res.funnel;
       var ce = res.assembled.trace;
+      var pct = Math.min(100, Math.round((ce.tokensUsed / Math.max(1, ce.tokenBudget)) * 100));
       var funnel = '<div class="funnel">' +
         fStep('Available', fn.availableCount) + '<div class="funnel-arrow">&rarr;</div>' +
         fStep('Retrieved', fn.retrievedCount) + '<div class="funnel-arrow">&rarr;</div>' +
@@ -1772,7 +2278,7 @@ export function renderStudioHtml(): string {
         fStep('Injected', ce.includedCount) + '</div>';
 
       var itemsHtml = (ce.items || []).map(function (it) {
-        return '<div style="border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:7px;background:var(--bg);border-left:3px solid ' + (it.included ? 'var(--green)' : 'var(--red)') + ';">' +
+        return '<div style="border:1px solid var(--border);border-radius:4px;padding:9px 11px;margin-bottom:8px;background:var(--bg-panel-deep);border-left:3px solid ' + (it.included ? 'var(--green)' : 'var(--red)') + ';">' +
           '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<span class="toolbar"><span class="badge b-cyan">' + esc(it.sourceKind) + '</span><strong>' + esc(it.label) + '</strong></span>' +
             '<span class="toolbar">' +
@@ -1789,57 +2295,79 @@ export function renderStudioHtml(): string {
       }).join('');
 
       el('ctx-result').innerHTML =
-        '<div class="card" style="margin-bottom:10px;">' +
-          '<div class="card-head"><div class="card-title">Context Funnel &amp; Token Budget</div>' +
+        '<div class="card card-bp" style="margin-bottom:10px;">' +
+          '<div class="card-head"><div class="card-title"><span class="card-dot"></span>Context Funnel &amp; Token Budget</div>' +
             '<span class="mono small">' + ce.tokensUsed + ' / ' + ce.tokenBudget + ' tok used &middot; saved ' + ce.tokensSaved + ' tok &middot; deduped ' + ce.deduplicatedCount + '</span></div>' +
-          funnel +
-          '<div style="margin-top:10px;">' + bar('Budget utilization', ce.tokensUsed, ce.tokenBudget, ce.tokensUsed > ce.tokenBudget ? 'red' : 'green', Math.round((ce.tokensUsed / Math.max(1, ce.tokenBudget)) * 100) + '%') + '</div>' +
+          '<div class="dist-layout">' +
+            ringSvg([{ val: ce.tokensUsed, color: ce.tokensUsed > ce.tokenBudget ? 'var(--red)' : 'var(--green)' }], Math.max(ce.tokenBudget, ce.tokensUsed, 1), pct + '%', 'budget') +
+            '<div style="width:100%;">' + funnel + '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="grid-2">' +
-          '<div class="card"><div class="card-head"><div class="card-title">Final Model Prompt</div><button class="btn sm" onclick="copyPrompt()">Copy</button></div>' +
+          '<div class="card"><div class="card-head"><div class="card-title"><span class="card-dot"></span>Final Model Prompt</div><button class="btn sm" onclick="copyPrompt()">Copy</button></div>' +
             '<pre class="pre-json" id="ctx-prompt-pre">' + esc(res.assembled.prompt || '(empty prompt)') + '</pre>' +
             jsonBlock(ce, 'ContextEngineTrace JSON') + '</div>' +
-          '<div class="card"><div class="card-head"><div class="card-title">Per-Item Decisions (' + ce.totalItems + ')</div></div>' + itemsHtml + '</div>' +
+          '<div class="card"><div class="card-head"><div class="card-title"><span class="card-dot"></span>Per-Item Decisions (' + ce.totalItems + ')</div></div>' + itemsHtml + '</div>' +
         '</div>';
     } catch (e) { toast(e.message, true); }
   }
 
   // REQUEST TRACES
+  function renderRequestList() {
+    var filter = (el('req-filter') ? el('req-filter').value.trim().toLowerCase() : '');
+    var errsOnly = el('req-errors-only') ? el('req-errors-only').checked : false;
+    var filtered = state.requests.filter(function (r) {
+      if (errsOnly && !r.hasError) return false;
+      if (filter && String(r.correlationId || '').toLowerCase().indexOf(filter) < 0) return false;
+      return true;
+    });
+    if (el('req-count')) el('req-count').textContent = filtered.length + ' / ' + state.requests.length;
+
+    if (!filtered.length) {
+      el('req-list').innerHTML = '<div class="empty" style="border:none;">No matching requests.</div>';
+      return;
+    }
+    if (!state.selectedReqId || !filtered.some(function (r) { return r.correlationId === state.selectedReqId; })) {
+      state.selectedReqId = filtered[0].correlationId;
+      state.selectedStageIdx = 0;
+    }
+    el('req-list').innerHTML = filtered.map(function (r) {
+      var act = r.correlationId === state.selectedReqId ? ' active' : '';
+      return '<div class="req-item' + act + '" data-rid="' + esc(r.correlationId) + '">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+          '<span class="mono small" style="font-weight:600;">' + esc(r.correlationId) + '</span>' +
+          '<span class="mono small dim">' + fmtNum(r.totalDurationMs, 1) + 'ms</span>' +
+        '</div>' +
+        '<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap;">' +
+          r.stages.map(function (s) { return '<span class="badge ' + (s.error ? 'b-red' : 'b-gray') + '">' + esc(s.stage) + '</span>'; }).join('') +
+        '</div>' +
+        '<div class="small dim" style="margin-top:4px;">' + esc(fmtDate(r.startedAt)) + '</div>' +
+      '</div>';
+    }).join('');
+    el('req-list').querySelectorAll('[data-rid]').forEach(function (node) {
+      node.onclick = function () {
+        state.selectedReqId = node.getAttribute('data-rid');
+        state.selectedStageIdx = 0;
+        renderRequestList();
+        var sel = state.requests.find(function (r) { return r.correlationId === state.selectedReqId; });
+        if (sel) renderRequestDetail(sel);
+      };
+    });
+    var selected = filtered.find(function (r) { return r.correlationId === state.selectedReqId; });
+    if (selected) renderRequestDetail(selected);
+  }
+
   async function loadRequests() {
     try {
       var res = await api('/api/requests?limit=40');
       state.requests = res.requests || [];
       if (!state.requests.length) {
+        if (el('req-count')) el('req-count').textContent = '0';
         el('req-list').innerHTML = '<div class="empty" style="border:none;">No traces recorded yet.</div>';
         el('req-detail').innerHTML = '<div class="empty">Run remember(), recall(), Context Assemble, or Seed Demo to inspect a full request pipeline.</div>';
         return;
       }
-      if (!state.selectedReqId || !state.requests.some(function (r) { return r.correlationId === state.selectedReqId; })) {
-        state.selectedReqId = state.requests[0].correlationId;
-        state.selectedStageIdx = 0;
-      }
-      el('req-list').innerHTML = state.requests.map(function (r) {
-        var act = r.correlationId === state.selectedReqId ? ' active' : '';
-        return '<div class="req-item' + act + '" data-rid="' + esc(r.correlationId) + '">' +
-          '<div style="display:flex;justify-content:space-between;gap:6px;">' +
-            '<span class="mono small" style="font-weight:600;">' + esc(r.correlationId) + '</span>' +
-            '<span class="mono small dim">' + fmtNum(r.totalDurationMs, 1) + 'ms</span>' +
-          '</div>' +
-          '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">' +
-            r.stages.map(function (s) { return '<span class="badge ' + (s.error ? 'b-red' : 'b-gray') + '">' + esc(s.stage) + '</span>'; }).join('') +
-          '</div>' +
-          '<div class="small dim" style="margin-top:3px;">' + esc(fmtDate(r.startedAt)) + '</div>' +
-        '</div>';
-      }).join('');
-      el('req-list').querySelectorAll('[data-rid]').forEach(function (node) {
-        node.onclick = function () {
-          state.selectedReqId = node.getAttribute('data-rid');
-          state.selectedStageIdx = 0;
-          loadRequests();
-        };
-      });
-      var selected = state.requests.find(function (r) { return r.correlationId === state.selectedReqId; });
-      if (selected) renderRequestDetail(selected);
+      renderRequestList();
     } catch (e) { toast(e.message, true); }
   }
 
@@ -1864,26 +2392,49 @@ export function renderStudioHtml(): string {
         '</button>';
     }).join('') + '</div>';
 
-    var stageEvents = req.stages.map(function (s, idx) {
-      return '<div style="border:1px solid ' + (idx === state.selectedStageIdx ? 'var(--accent)' : 'var(--border)') + ';border-radius:4px;padding:9px;margin-top:8px;background:var(--bg);cursor:pointer;" data-sidx="' + idx + '">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<span class="toolbar"><span class="badge b-blue">' + esc(s.stage) + '</span><span class="badge b-purple">' + esc(s.kind) + '</span>' +
-          (s.error ? '<span class="badge b-red">ERROR</span>' : '') + '</span>' +
-          '<span class="mono small muted">' + fmtNum(s.durationMs, 2) + ' ms &middot; ' + esc(new Date(s.timestamp).toLocaleTimeString()) + '</span>' +
-        '</div>' +
-        '<div style="margin-top:4px;">' + esc(s.summary) + '</div>' +
-        (s.error ? '<div class="small" style="color:var(--red);margin-top:3px;">' + esc(s.error) + '</div>' : '') +
-        (idx === state.selectedStageIdx ? '<pre class="pre-json" style="margin-top:8px;">' + esc(JSON.stringify(s.payload, null, 2)) + '</pre>' : '') +
+    // Real proportional Gantt waterfall across all recorded stages in this correlationId
+    var totalSpan = Math.max(0.05, req.stages.reduce(function (sum, s) { return sum + Math.max(0.01, s.durationMs || 0); }, 0));
+    var cursor = 0;
+    var wfRows = req.stages.map(function (s, idx) {
+      var dur = Math.max(0.01, s.durationMs || 0);
+      var leftPct = (cursor / totalSpan) * 100;
+      var widthPct = Math.max(3.5, (dur / totalSpan) * 100);
+      cursor += dur;
+      var sc = stageClass(s.stage, Boolean(s.error));
+      return '<div class="wf-row' + (idx === state.selectedStageIdx ? ' active' : '') + '" data-sidx="' + idx + '">' +
+        '<span class="wf-label"><i class="wf-swatch ' + sc + '"></i><span>' + esc(s.stage) + '</span></span>' +
+        '<div class="wf-track"><div class="wf-bar ' + sc + '" style="left:' + Math.min(96.5, leftPct).toFixed(1) + '%;width:' + Math.min(100 - Math.min(96.5, leftPct), widthPct).toFixed(1) + '%;"></div></div>' +
+        '<span class="wf-ms">' + fmtNum(s.durationMs, 2) + ' ms</span>' +
       '</div>';
     }).join('');
 
+    var waterfallHtml = '<div class="waterfall">' +
+      '<div class="wf-header"><span>Stage / Span</span><span>Relative Execution Waterfall (' + fmtNum(req.totalDurationMs, 2) + ' ms total)</span><span style="text-align:right;">Duration</span></div>' +
+      wfRows +
+    '</div>';
+
+    var detailPane = activeStage ? (
+      '<div style="margin-top:12px;border:1px solid var(--border-strong);border-radius:4px;padding:12px;background:var(--bg-panel-deep);">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span class="toolbar"><span class="badge b-blue">' + esc(activeStage.stage) + '</span><span class="badge b-purple">' + esc(activeStage.kind) + '</span>' +
+          (activeStage.error ? '<span class="badge b-red">ERROR</span>' : '<span class="badge b-green">OK</span>') + '</span>' +
+          '<span class="mono small muted">' + fmtNum(activeStage.durationMs, 2) + ' ms &middot; ' + esc(new Date(activeStage.timestamp).toLocaleTimeString()) + '</span>' +
+        '</div>' +
+        '<div style="margin-top:6px;font-weight:500;">' + esc(activeStage.summary) + '</div>' +
+        (activeStage.error ? '<div class="small" style="color:var(--red);margin-top:4px;">' + esc(activeStage.error) + '</div>' : '') +
+        '<pre class="pre-json" style="margin-top:8px;">' + esc(JSON.stringify(activeStage.payload, null, 2)) + '</pre>' +
+      '</div>'
+    ) : '';
+
     el('req-detail').innerHTML =
-      '<div class="card-head"><div><div class="card-title mono">' + esc(req.correlationId) + '</div>' +
-        '<div class="small muted">' + req.stages.length + ' event(s) &middot; total ' + fmtNum(req.totalDurationMs, 2) + ' ms &middot; scope ' + esc(JSON.stringify(req.scope || {})) + '</div></div>' +
+      '<div class="card-head"><div><div class="card-title mono"><span class="card-dot"></span>' + esc(req.correlationId) +
+        ' <button class="btn sm" style="padding:2px 6px;font-size:10px;" onclick="copyCid(\\'' + esc(req.correlationId) + '\\')">Copy ID</button></div>' +
+        '<div class="small muted" style="margin-top:2px;">' + req.stages.length + ' span(s) &middot; total ' + fmtNum(req.totalDurationMs, 2) + ' ms &middot; scope ' + esc(JSON.stringify(req.scope || {})) + '</div></div>' +
         (req.hasError ? '<span class="badge b-red">HAS ERROR</span>' : '<span class="badge b-green">OK</span>') +
       '</div>' +
       pipeHtml +
-      '<div style="margin-top:12px;">' + stageEvents + '</div>';
+      waterfallHtml +
+      detailPane;
 
     el('req-detail').querySelectorAll('button[data-stage-name]').forEach(function (b) {
       b.onclick = function () {
@@ -1941,11 +2492,11 @@ export function renderStudioHtml(): string {
         })
       });
       var ok = res.failedStage === 'none';
-      el('dg-result').innerHTML = '<div class="card">' +
-        '<div class="card-head"><div class="card-title">' + (ok ? 'All inspected stages passed' : 'Root cause stage: ' + esc(res.failedStage.toUpperCase())) + '</div>' +
+      el('dg-result').innerHTML = '<div class="card card-bp">' +
+        '<div class="card-head"><div class="card-title"><span class="card-dot"></span>' + (ok ? 'All inspected stages passed' : 'Root cause stage: ' + esc(res.failedStage.toUpperCase())) + '</div>' +
           '<span class="badge ' + (ok ? 'b-green' : 'b-red') + '">' + esc(res.failedStage) + '</span></div>' +
         '<div style="margin-bottom:10px;">' + esc(res.summary) + '</div>' +
-        '<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden;">' +
+        '<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden;background:var(--bg-panel-deep);">' +
           (res.checks || []).map(function (c) {
             var bc = c.status === 'pass' ? 'b-green' : c.status === 'fail' ? 'b-red' : 'b-gray';
             return '<div class="diag-step"><span class="mono small" style="font-weight:600;">' + esc(c.stage) + '</span>' +
@@ -1973,9 +2524,9 @@ export function renderStudioHtml(): string {
       });
       el('ev-result').innerHTML =
         '<div class="kpi-grid" style="margin-bottom:10px;">' +
-          kpi('Passed', res.passed + ' / ' + res.total, Math.round(res.passRate * 100) + '% pass rate', res.passed === res.total ? 'var(--green)' : 'var(--amber)') +
-          kpi('Failed', res.failed, res.config ? res.config.label : '', res.failed > 0 ? 'var(--red)' : 'var(--green)') +
-          kpi('Total Latency', fmtNum(res.durationMs, 1) + ' ms', 'Across ' + res.total + ' cases') +
+          kpi('Passed', res.passed + ' / ' + res.total, Math.round(res.passRate * 100) + '% pass rate', res.passed === res.total ? 'var(--green)' : 'var(--amber)', res.passed === res.total ? 'var(--green)' : 'var(--amber)') +
+          kpi('Failed', res.failed, res.config ? res.config.label : '', res.failed > 0 ? 'var(--red)' : 'var(--green)', res.failed > 0 ? 'var(--red)' : 'var(--green)') +
+          kpi('Total Latency', fmtNum(res.durationMs, 1) + ' ms', 'Across ' + res.total + ' cases', null, 'var(--accent-2)') +
         '</div>' +
         '<div class="table-wrap"><table><thead><tr><th>Case</th><th>Category</th><th>Result</th><th>Expected</th><th>Actual</th></tr></thead><tbody>' +
         (res.results || []).map(function (r) {
@@ -2064,6 +2615,9 @@ export function renderStudioHtml(): string {
   el('btn-ret-run').onclick = runRecall;
   el('btn-ctx-run').onclick = runContext;
 
+  el('req-filter').oninput = renderRequestList;
+  el('req-errors-only').onchange = renderRequestList;
+
   el('btn-tr-mode-pipe').onclick = function () {
     el('tr-pipe-view').style.display = 'grid';
     el('tr-raw-view').style.display = 'none';
@@ -2130,7 +2684,9 @@ export function renderStudioHtml(): string {
     var es = new EventSource('/api/events');
     es.addEventListener('connected', function () {
       var lp = el('live-pill');
-      if (lp) lp.textContent = 'LIVE · LOCAL-FIRST';
+      var ll = el('live-label');
+      if (lp) lp.classList.remove('offline');
+      if (ll) ll.textContent = 'LIVE · LOCAL-FIRST';
     });
     es.addEventListener('update', function () {
       if (state.view === 'overview') loadOverview();
@@ -2139,7 +2695,9 @@ export function renderStudioHtml(): string {
     });
     es.onerror = function () {
       var lp = el('live-pill');
-      if (lp) lp.textContent = 'LOCAL-FIRST';
+      var ll = el('live-label');
+      if (lp) lp.classList.add('offline');
+      if (ll) ll.textContent = 'OFFLINE · LOCAL';
     };
   }
 })();
