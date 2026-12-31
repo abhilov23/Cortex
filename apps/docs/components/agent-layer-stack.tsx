@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type PlatePattern = "cells" | "ledger" | "bars" | "funnel" | "hub";
+type PlatePattern = "stripes" | "grid" | "circuit" | "slots" | "hub";
 type StageTheme = "dark" | "light";
 
 interface StackEntry {
   id: string;
   num: string;
+  edgeLabel: string;
   title: string;
   tag: string;
   pkg: string;
@@ -19,105 +20,110 @@ interface StackEntry {
   snippet: string;
 }
 
-const INTRO: Omit<StackEntry, "num" | "pattern"> = {
+const INTRO: Omit<StackEntry, "num" | "edgeLabel" | "pattern"> = {
   id: "intro",
   tag: "ARCHITECTURE · 01–05",
   title: "Cortex layer stack",
   pkg: "Overview",
   headline: "After the prompt, *every* memory decision runs through *five* layers.",
-  body: "Each stage emits structured traces instead of opaque logs. Hover a plate, click to pin a layer, or use arrow keys to step through the stack.",
-  metric: "5 layers · 8 trace kinds",
-  emits: ["formation", "retrieval", "context", "diagnosis"],
-  snippet: "pnpm --filter @cortex/studio studio -- --seed",
+  body: "Each stage emits structured traces instead of opaque logs. Hover or click any plate to pin it, or step through with arrow keys.",
+  metric: "5 layers · 8 traces",
+  emits: ["formation", "retrieval", "context"],
+  snippet: "npx cortex studio --sqlite ./cortex.db",
 };
 
-// Ordered bottom (01: Storage) to top (05: Agents & Surfaces)
+// Ordered bottom (01: Storage) to top (05: Agents)
 const LAYERS: StackEntry[] = [
   {
     id: "storage",
     num: "01",
+    edgeLabel: "01 Storage",
     title: "Storage & TraceStore",
     tag: "PERSISTENCE",
-    pkg: "@cortex/storage · sqlite · postgres",
-    pattern: "cells",
+    pkg: "@cortex/storage",
+    pattern: "stripes",
     headline: "Zero-dep *contracts* for local or cloud stores.",
-    body: "Swap InMemoryStore, JSON files, WAL SQLite, Postgres + pgvector, Supermemory, or Mem0 without changing a single call site. Stream events over JSONL or webhooks.",
-    metric: "0 deps in @cortex/core",
+    body: "Swap InMemoryStore, JSON files, WAL SQLite, Postgres + pgvector, Supermemory, or Mem0 without changing a single call site.",
+    metric: "0 deps in core",
     emits: ["storage", "TraceSink", "WAL"],
     snippet: 'new SqliteMemoryStore("./cortex.db")',
   },
   {
     id: "lifecycle",
     num: "02",
+    edgeLabel: "02 Lifecycle",
     title: "Formation & Lifecycle",
     tag: "LIFECYCLE",
-    pkg: "BasicMemoryFormer · MemoryLifecycle",
-    pattern: "ledger",
+    pkg: "MemoryLifecycle",
+    pattern: "grid",
     headline: "Extract facts, link *conflicts*, preserve history.",
-    body: "Skips greetings and questions, reinforces duplicates, links opposing claims with mutual conflictsWith IDs, and tracks validFrom to validUntil windows without overwrites.",
-    metric: "versioned · non-destructive",
+    body: "Skips greetings, reinforces duplicates, links opposing claims with mutual conflictsWith IDs, and tracks validFrom windows.",
+    metric: "versioned history",
     emits: ["formation", "lifecycle", "decay"],
-    snippet: "cortex.remember({ content, scope, correlationId })",
+    snippet: "cortex.remember({ content, scope })",
   },
   {
     id: "retrieval",
     num: "03",
+    edgeLabel: "03 Retrieval",
     title: "Retrieval & Rerank",
     tag: "SCORING",
-    pkg: "HybridRetriever · LocalHashEmbedder",
-    pattern: "bars",
+    pkg: "HybridRetriever",
+    pattern: "circuit",
     headline: "Hybrid ranking with *explainable* penalties.",
-    body: "Applies hard scope and temporal asOf filters, blends seven semantic, lexical, importance, and recency signals, and deducts 0.12 on unresolved conflicts.",
-    metric: "-0.12 conflict penalty",
-    emits: ["retrieval", "preRerankRank", "scores"],
-    snippet: 'cortex.recall({ query, scope, strategy: "hybrid" })',
+    body: "Applies hard scope and asOf filters, blends semantic, lexical, importance, and recency signals, and penalizes conflicts by -0.12.",
+    metric: "-0.12 penalty",
+    emits: ["retrieval", "preRerank", "scores"],
+    snippet: 'cortex.recall({ query, strategy: "hybrid" })',
   },
   {
     id: "context",
     num: "04",
+    edgeLabel: "04 Context",
     title: "Context Engine",
     tag: "BUDGET",
-    pkg: "ContextEngine · BasicContextBuilder",
-    pattern: "funnel",
+    pkg: "ContextEngine",
+    pattern: "slots",
     headline: "Prove what *actually* reached the model.",
-    body: "Merges system prompts, memories, RAG chunks, and tool outputs inside a hard token ceiling — recording every dropped item, reason, and tokensSaved.",
-    metric: "hard token ceiling",
+    body: "Combines prompts, memories, RAG chunks, and tool outputs inside a hard token ceiling — recording every dropped item.",
+    metric: "token ceiling",
     emits: ["context", "tokensSaved", "dropped"],
-    snippet: "engine.assemble({ query, scope, tokenBudget: 240 })",
+    snippet: "engine.assemble({ query, tokenBudget: 240 })",
   },
   {
     id: "agents",
     num: "05",
+    edgeLabel: "05 Agents",
     title: "Agents & Surfaces",
     tag: "RUNTIME",
-    pkg: "@cortex/mcp · @cortex/studio",
+    pkg: "@cortex/mcp",
     pattern: "hub",
     headline: "One MCP server. *Live* Studio traces.",
-    body: "Antigravity, Claude, and ChatGPT share seven MCP tools while Cortex Studio streams .cortex-traces.json updates live over SSE at 127.0.0.1:4400.",
-    metric: "7 MCP tools · SSE live",
+    body: "Antigravity, Claude, and ChatGPT share seven MCP tools while Cortex Studio streams updates live over SSE at 127.0.0.1:4400.",
+    metric: "7 MCP · live SSE",
     emits: ["model_call", "correlationId", "SSE"],
-    snippet: "npx cortex studio --sqlite ./cortex.db",
+    snippet: "npx cortex studio --seed",
   },
 ];
 
-// Display list in top-down reading order (05 at top -> 01 at bottom) matching the 3D stack
+// Top-down list order matching the physical 3D stack
 const LAYER_DISPLAY_ORDER = [4, 3, 2, 1, 0] as const;
 
 const INTERVAL_MS = 4600;
-const PLATE_SIZE = 224;
+const PLATE_SIZE = 248;
 const PLATE_HW = PLATE_SIZE / 2;
 const PLATE_HD = PLATE_SIZE / 2;
-const PLATE_TH = 15;
-const PLATE_CHAMFER = 22;
+const PLATE_TH = 14;
+const PLATE_RADIUS = 22;
 
 const CAM = {
-  baseRot: -Math.PI / 4, // Exact symmetric -45° isometric diamond
-  baseTilt: 0.44, // ~25° elevation: thick legible faces & clean vertical separation
-  swayAmp: 0.032,
-  swaySpeed: 0.38,
-  parallaxRot: 0.11,
-  parallaxTilt: 0.06,
-  fov: 1250,
+  baseRot: -0.785398, // -45° crisp diamond
+  baseTilt: 0.45, // ~26° elevation showing rich front thickness + surface art
+  swayAmp: 0.014,
+  swaySpeed: 0.34,
+  parallaxRot: 0.055,
+  parallaxTilt: 0.03,
+  fov: 1650,
 };
 
 interface Pt2 {
@@ -136,12 +142,11 @@ interface PortSpec {
   y: number;
 }
 
-// 4 symmetric corner vias (never overlaps center artwork)
+// 3 triangularly balanced recessed port pads (echoing hardware vias, zero clutter over labels/hub)
 const PORTS: PortSpec[] = [
-  { x: -0.7, y: -0.7 },
-  { x: 0.7, y: -0.7 },
-  { x: 0.7, y: 0.7 },
-  { x: -0.7, y: 0.7 },
+  { x: -0.44, y: -0.46 },
+  { x: 0.46, y: -0.2 },
+  { x: -0.22, y: 0.36 },
 ];
 
 interface Packet {
@@ -155,188 +160,171 @@ interface Packet {
 
 function createInitialPackets(): Packet[] {
   const packets: Packet[] = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 10; i++) {
     const up = i % 3 !== 0;
     const base = i % (LAYERS.length - 1);
     packets.push({
       from: up ? base : base + 1,
       to: up ? base + 1 : base,
       portIdx: i % PORTS.length,
-      t: (i * 0.27) % 1,
-      speed: 0.24 + (i % 4) * 0.045,
-      hue: i % 4 === 0 ? "pin" : "accent",
+      t: (i * 0.29) % 1,
+      speed: 0.22 + (i % 4) * 0.04,
+      hue: i % 3 === 0 ? "pin" : "accent",
     });
   }
   return packets;
 }
 
+// Build smooth CCW rounded-square polygon in XY plane (+x right, +y front)
+function makeRoundedSquare(hw: number, hd: number, r: number, segsPerCorner = 6): Pt2[] {
+  const pts: Pt2[] = [];
+  const corners = [
+    { cx: hw - r, cy: hd - r, a0: 0, a1: Math.PI / 2 }, // front-right
+    { cx: -hw + r, cy: hd - r, a0: Math.PI / 2, a1: Math.PI }, // front-left
+    { cx: -hw + r, cy: -hd + r, a0: Math.PI, a1: Math.PI * 1.5 }, // back-left
+    { cx: hw - r, cy: -hd + r, a0: Math.PI * 1.5, a1: Math.PI * 2 }, // back-right
+  ];
+  // Reversed angle traversal so winding stays strictly CCW in math coords where +y is front
+  // Actually let's check: (hw, hd-r) -> (hw-r, hd) goes +y, -x. In standard (x right, y down), that's CW.
+  // Going from (-hw+r, hd) -> (hw-r, hd) is +x at +hd, outward normal is (0, +1) = (-dy, +dx)!
+  for (const c of corners) {
+    for (let s = 0; s <= segsPerCorner; s++) {
+      const a = c.a0 + ((c.a1 - c.a0) * s) / segsPerCorner;
+      pts.push({ x: c.cx + Math.cos(a) * r, y: c.cy + Math.sin(a) * r });
+    }
+  }
+  // Reverse so edge traversal yields outward normal (-dy, +dx) cleanly
+  return pts.reverse();
+}
+
+const PLATE_POLY = makeRoundedSquare(PLATE_HW, PLATE_HD, PLATE_RADIUS, 6);
+
 interface ThemePalette {
-  stageBg: string;
-  stageBgEdge: string;
-  glow: string;
-  glowActive: string;
+  bgCenter: string;
+  bgEdge: string;
   gridRgb: string;
-  gridDotRgb: string;
   topIdleA: string;
   topIdleB: string;
   topHoverA: string;
   topHoverB: string;
   topActiveA: string;
   topActiveB: string;
-  innerFrameIdle: string;
-  innerFrameActive: string;
   rimIdle: string;
-  rimSpecular: string;
+  rimHover: string;
   rimActive: string;
-  sideLeftIdle: string;
-  sideFrontIdle: string;
-  sideRightIdle: string;
-  sideLeftActive: string;
-  sideFrontActive: string;
-  sideRightActive: string;
-  sideEdgeLine: string;
-  patternStrokeIdle: string;
-  patternStrokeActive: string;
+  rimSpecular: string;
+  sideIdleDark: string;
+  sideIdleMid: string;
+  sideIdleLight: string;
+  sideActDark: string;
+  sideActMid: string;
+  sideActLight: string;
+  patternIdle: string;
+  patternActive: string;
   patternFillIdle: string;
   patternFillActive: string;
+  labelIdle: string;
+  labelActive: string;
+  watermarkIdle: string;
+  watermarkActive: string;
+  portIdleStroke: string;
+  portIdleFill: string;
+  portActiveStroke: string;
+  portActiveGlow: string;
   railIdle: string;
   railActive: string;
-  portRingIdle: string;
-  portRingActive: string;
-  portCoreIdle: string;
-  portCoreActive: string;
-  packetAccent: string;
-  packetPin: string;
-  shadowColor: string;
-  leaderIdle: string;
-  leaderActive: string;
-  labelIdle: string;
-  badgeBg: string;
-  badgeBorder: string;
-  badgeText: string;
-  accent: string;
-  pin: string;
+  pulseAccent: string;
+  pulsePin: string;
+  shadow: string;
+  activeGlow: string;
+  emblemStroke: string;
   emblemCore: string;
-  emblemBg: string;
 }
 
 const STAGE_THEMES: Record<StageTheme, ThemePalette> = {
   dark: {
-    stageBg: "#08142e",
-    stageBgEdge: "#040a19",
-    glow: "rgba(37, 117, 252, 0.24)",
-    glowActive: "rgba(56, 139, 255, 0.36)",
+    bgCenter: "#0a1736",
+    bgEdge: "#050b1a",
     gridRgb: "111, 168, 255",
-    gridDotRgb: "138, 184, 255",
-    topIdleA: "rgba(19, 44, 98, 0.86)",
-    topIdleB: "rgba(11, 27, 65, 0.9)",
-    topHoverA: "rgba(28, 64, 138, 0.92)",
-    topHoverB: "rgba(15, 38, 88, 0.95)",
-    topActiveA: "rgba(29, 98, 240, 0.97)",
-    topActiveB: "rgba(12, 54, 148, 0.97)",
-    innerFrameIdle: "rgba(148, 184, 236, 0.16)",
-    innerFrameActive: "rgba(226, 238, 255, 0.34)",
-    rimIdle: "rgba(138, 184, 255, 0.36)",
-    rimSpecular: "rgba(226, 238, 255, 0.72)",
-    rimActive: "#b8d6ff",
-    sideLeftIdle: "#112858",
-    sideFrontIdle: "#0a1a3d",
-    sideRightIdle: "#07122b",
-    sideLeftActive: "#1f70f2",
-    sideFrontActive: "#0f4ec2",
-    sideRightActive: "#093691",
-    sideEdgeLine: "rgba(148, 184, 236, 0.24)",
-    patternStrokeIdle: "rgba(148, 184, 236, 0.34)",
-    patternStrokeActive: "rgba(241, 247, 255, 0.88)",
-    patternFillIdle: "rgba(111, 168, 255, 0.14)",
-    patternFillActive: "rgba(241, 247, 255, 0.26)",
-    railIdle: "rgba(111, 168, 255, 0.2)",
-    railActive: "rgba(148, 200, 255, 0.65)",
-    portRingIdle: "rgba(148, 184, 236, 0.52)",
-    portRingActive: "#fbc499",
-    portCoreIdle: "rgba(111, 168, 255, 0.7)",
-    portCoreActive: "#fff3e6",
-    packetAccent: "#7ab5ff",
-    packetPin: "#fbc499",
-    shadowColor: "rgba(2, 6, 18, 0.22)",
-    leaderIdle: "rgba(148, 184, 236, 0.28)",
-    leaderActive: "#8ab8ff",
-    labelIdle: "rgba(193, 208, 229, 0.64)",
-    badgeBg: "rgba(7, 18, 46, 0.92)",
-    badgeBorder: "rgba(138, 184, 255, 0.6)",
-    badgeText: "#fbc499",
-    accent: "#6fa8ff",
-    pin: "#fbc499",
-    emblemCore: "#ffffff",
-    emblemBg: "rgba(5, 24, 72, 0.58)",
+    topIdleA: "#0e1d3e",
+    topIdleB: "#0a152e",
+    topHoverA: "#132954",
+    topHoverB: "#0d1d40",
+    topActiveA: "#132b62",
+    topActiveB: "#0b1a42",
+    rimIdle: "rgba(148, 184, 236, 0.24)",
+    rimHover: "rgba(111, 168, 255, 0.56)",
+    rimActive: "#6fa8ff",
+    rimSpecular: "#d8e9ff",
+    sideIdleDark: "#060e21",
+    sideIdleMid: "#09152f",
+    sideIdleLight: "#0f2146",
+    sideActDark: "#07348f",
+    sideActMid: "#0f52cc",
+    sideActLight: "#2f7bff",
+    patternIdle: "rgba(148, 184, 236, 0.22)",
+    patternActive: "rgba(138, 192, 255, 0.85)",
+    patternFillIdle: "rgba(111, 168, 255, 0.09)",
+    patternFillActive: "rgba(111, 168, 255, 0.22)",
+    labelIdle: "rgba(193, 208, 229, 0.58)",
+    labelActive: "#fbc499",
+    watermarkIdle: "rgba(148, 184, 236, 0.12)",
+    watermarkActive: "rgba(138, 184, 255, 0.22)",
+    portIdleStroke: "rgba(251, 196, 153, 0.32)",
+    portIdleFill: "rgba(5, 11, 26, 0.55)",
+    portActiveStroke: "#fbc499",
+    portActiveGlow: "rgba(251, 196, 153, 0.55)",
+    railIdle: "rgba(251, 196, 153, 0.12)",
+    railActive: "rgba(251, 196, 153, 0.48)",
+    pulseAccent: "#6fa8ff",
+    pulsePin: "#fbc499",
+    shadow: "rgba(2, 6, 18, 0.24)",
+    activeGlow: "rgba(47, 123, 255, 0.26)",
+    emblemStroke: "#8ab8ff",
+    emblemCore: "#f1f7ff",
   },
   light: {
-    stageBg: "#f5f8ff",
-    stageBgEdge: "#e6eefb",
-    glow: "rgba(5, 98, 239, 0.14)",
-    glowActive: "rgba(5, 98, 239, 0.22)",
+    bgCenter: "#f7faff",
+    bgEdge: "#e8f0fc",
     gridRgb: "5, 98, 239",
-    gridDotRgb: "5, 98, 239",
-    topIdleA: "rgba(255, 255, 255, 0.96)",
-    topIdleB: "rgba(235, 242, 252, 0.96)",
-    topHoverA: "rgba(234, 242, 255, 0.98)",
-    topHoverB: "rgba(216, 230, 253, 0.98)",
-    topActiveA: "rgba(29, 108, 245, 0.98)",
-    topActiveB: "rgba(5, 76, 198, 0.98)",
-    innerFrameIdle: "rgba(15, 34, 78, 0.1)",
-    innerFrameActive: "rgba(255, 255, 255, 0.35)",
-    rimIdle: "rgba(15, 34, 78, 0.22)",
-    rimSpecular: "rgba(255, 255, 255, 0.95)",
-    rimActive: "#b8d6ff",
-    sideLeftIdle: "#d7e4f8",
-    sideFrontIdle: "#b9cde9",
-    sideRightIdle: "#9fb8de",
-    sideLeftActive: "#1a68e8",
-    sideFrontActive: "#044ec2",
-    sideRightActive: "#033b96",
-    sideEdgeLine: "rgba(15, 34, 78, 0.14)",
-    patternStrokeIdle: "rgba(15, 34, 78, 0.24)",
-    patternStrokeActive: "rgba(255, 255, 255, 0.9)",
-    patternFillIdle: "rgba(5, 98, 239, 0.1)",
-    patternFillActive: "rgba(255, 255, 255, 0.26)",
-    railIdle: "rgba(5, 98, 239, 0.2)",
-    railActive: "rgba(5, 98, 239, 0.62)",
-    portRingIdle: "rgba(15, 34, 78, 0.32)",
-    portRingActive: "#fbbf24",
-    portCoreIdle: "rgba(5, 98, 239, 0.55)",
-    portCoreActive: "#ffffff",
-    packetAccent: "#0562ef",
-    packetPin: "#ea580c",
-    shadowColor: "rgba(11, 27, 65, 0.08)",
-    leaderIdle: "rgba(15, 34, 78, 0.22)",
-    leaderActive: "#0562ef",
-    labelIdle: "rgba(15, 34, 78, 0.58)",
-    badgeBg: "#ffffff",
-    badgeBorder: "rgba(5, 98, 239, 0.45)",
-    badgeText: "#0552c7",
-    accent: "#0562ef",
-    pin: "#d97706",
-    emblemCore: "#ffffff",
-    emblemBg: "rgba(3, 52, 134, 0.45)",
+    topIdleA: "#ffffff",
+    topIdleB: "#eef4fc",
+    topHoverA: "#f5f9ff",
+    topHoverB: "#e3edfc",
+    topActiveA: "#ebf3ff",
+    topActiveB: "#dceaff",
+    rimIdle: "rgba(15, 34, 78, 0.16)",
+    rimHover: "rgba(5, 98, 239, 0.48)",
+    rimActive: "#0562ef",
+    rimSpecular: "#6fa8ff",
+    sideIdleDark: "#9eb6dc",
+    sideIdleMid: "#b9cde9",
+    sideIdleLight: "#d5e4f8",
+    sideActDark: "#0341a3",
+    sideActMid: "#055de6",
+    sideActLight: "#3b87ff",
+    patternIdle: "rgba(15, 34, 78, 0.16)",
+    patternActive: "rgba(5, 98, 239, 0.82)",
+    patternFillIdle: "rgba(5, 98, 239, 0.06)",
+    patternFillActive: "rgba(5, 98, 239, 0.16)",
+    labelIdle: "rgba(15, 34, 78, 0.56)",
+    labelActive: "#0552c7",
+    watermarkIdle: "rgba(15, 34, 78, 0.08)",
+    watermarkActive: "rgba(5, 98, 239, 0.16)",
+    portIdleStroke: "rgba(217, 119, 6, 0.34)",
+    portIdleFill: "rgba(255, 255, 255, 0.7)",
+    portActiveStroke: "#d97706",
+    portActiveGlow: "rgba(245, 158, 11, 0.38)",
+    railIdle: "rgba(217, 119, 6, 0.12)",
+    railActive: "rgba(217, 119, 6, 0.42)",
+    pulseAccent: "#0562ef",
+    pulsePin: "#d97706",
+    shadow: "rgba(11, 27, 65, 0.08)",
+    activeGlow: "rgba(5, 98, 239, 0.18)",
+    emblemStroke: "#0562ef",
+    emblemCore: "#0552c7",
   },
 };
-
-// Strictly CCW polygon in XY plane (+x right, +y front/toward camera)
-function makePlatePolygon(hw: number, hd: number, c: number): Array<{ x: number; y: number }> {
-  return [
-    { x: -hw + c, y: hd }, // front-left
-    { x: hw - c, y: hd }, // front-right
-    { x: hw, y: hd - c }, // right-front
-    { x: hw, y: -hd + c }, // right-back
-    { x: hw - c, y: -hd }, // back-right
-    { x: -hw + c, y: -hd }, // back-left
-    { x: -hw, y: -hd + c }, // left-back
-    { x: -hw, y: hd - c }, // left-front
-  ];
-}
-
-const PLATE_POLY = makePlatePolygon(PLATE_HW, PLATE_HD, PLATE_CHAMFER);
-const INNER_POLY = makePlatePolygon(PLATE_HW - 11, PLATE_HD - 11, PLATE_CHAMFER - 5);
 
 function pointInPolygon(px: number, py: number, poly: Pt2[]): boolean {
   let inside = false;
@@ -382,11 +370,11 @@ function computeTargetZs(activeIdx: number | null): number[] {
   const gaps: number[] = [];
   for (let i = 0; i < LAYERS.length - 1; i++) {
     if (activeIdx === null) {
-      gaps.push(52);
+      gaps.push(56);
     } else if (i === activeIdx || i + 1 === activeIdx) {
-      gaps.push(78);
+      gaps.push(86);
     } else {
-      gaps.push(42);
+      gaps.push(44);
     }
   }
   const zs: number[] = [0];
@@ -405,6 +393,43 @@ function drawPolygonPath(ctx: CanvasRenderingContext2D, pts: Pt2[]) {
     ctx.lineTo(pts[i]!.x, pts[i]!.y);
   }
   ctx.closePath();
+}
+
+function roundedRectLocal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function lerpHex(a: string, b: string, t: number): string {
+  const c = Math.max(0, Math.min(1, t));
+  const ah = parseInt(a.slice(1), 16);
+  const bh = parseInt(b.slice(1), 16);
+  const ar = (ah >> 16) & 255;
+  const ag = (ah >> 8) & 255;
+  const ab = ah & 255;
+  const br = (bh >> 16) & 255;
+  const bg = (bh >> 8) & 255;
+  const bb = bh & 255;
+  const rr = Math.round(ar + (br - ar) * c);
+  const rg = Math.round(ag + (bg - ag) * c);
+  const rb = Math.round(ab + (bb - ab) * c);
+  return `rgb(${rr}, ${rg}, ${rb})`;
 }
 
 export function AgentLayerStack() {
@@ -435,8 +460,9 @@ export function AgentLayerStack() {
   const drawFrameRef = useRef<((dt: number, elapsed: number) => void) | null>(null);
 
   const visualActiveIdx = hoveredIdx ?? selectedIdx;
-  const activeEntry: Omit<StackEntry, "num" | "pattern"> & { num?: string } =
-    visualActiveIdx !== null ? LAYERS[visualActiveIdx]! : INTRO;
+  const activeEntry: Omit<StackEntry, "num" | "edgeLabel" | "pattern"> & {
+    num?: string;
+  } = visualActiveIdx !== null ? LAYERS[visualActiveIdx]! : INTRO;
 
   useEffect(() => {
     activeRef.current = visualActiveIdx;
@@ -541,7 +567,7 @@ export function AgentLayerStack() {
     const resize = () => {
       const rect = stage.getBoundingClientRect();
       width = Math.max(280, Math.round(rect.width));
-      height = Math.max(340, Math.round(rect.height));
+      height = Math.max(360, Math.round(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -549,208 +575,281 @@ export function AgentLayerStack() {
       canvas.style.height = `${height}px`;
     };
 
-    const drawPattern = (
-      pattern: PlatePattern,
-      z: number,
-      project: (pt: Pt3) => Pt2,
+    // Draw etched pattern, port pads, watermark & perspective edge label in LOCAL plate XY coordinates
+    const drawPlateSurfaceLocal = (
+      layer: StackEntry,
       palette: ThemePalette,
       focus: number,
+      hover: number,
       elapsed: number,
     ) => {
-      const strokeCol = focus > 0.35 ? palette.patternStrokeActive : palette.patternStrokeIdle;
-      const fillCol = focus > 0.35 ? palette.patternFillActive : palette.patternFillIdle;
-      const emph = 0.48 + focus * 0.52;
+      const isLit = Math.max(focus, hover * 0.5);
+      const stroke = isLit > 0.35 ? palette.patternActive : palette.patternIdle;
+      const fill = isLit > 0.35 ? palette.patternFillActive : palette.patternFillIdle;
+      const inner = PLATE_HW - 14;
 
+      // Subtle inner inset hairline
+      roundedRectLocal(ctx, -inner, -inner, inner * 2, inner * 2, 13);
+      ctx.strokeStyle = isLit > 0.35 ? "rgba(138, 192, 255, 0.25)" : "rgba(148, 184, 236, 0.08)";
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+
+      // Clip internal pattern smoothly inside rounded inner frame
       ctx.save();
-      if (pattern === "cells") {
-        const cols = 4;
-        const rows = 4;
-        const span = 128;
-        const cell = span / cols;
-        const x0 = -span / 2;
-        const y0 = -span / 2;
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const x = x0 + c * cell + 4;
-            const y = y0 + r * cell + 4;
-            const sz = cell - 8;
-            drawPolygonPath(ctx, [
-              project({ x, y, z }),
-              project({ x: x + sz, y, z }),
-              project({ x: x + sz, y: y + sz, z }),
-              project({ x, y: y + sz, z }),
-            ]);
-            const lit = (r * 3 + c) % 4 === 0 || (r === 1 && c === 2);
-            const pulse = reducedRef.current
-              ? 0.5
-              : 0.5 + 0.5 * Math.sin(elapsed * 2 + r * 0.9 + c * 0.7);
-            ctx.fillStyle = lit
-              ? focus > 0.4
-                ? palette.pin
-                : palette.accent
-              : fillCol;
-            ctx.globalAlpha = lit ? (0.32 + 0.35 * pulse) * emph : 0.7 * emph;
-            ctx.fill();
-            ctx.strokeStyle = strokeCol;
-            ctx.globalAlpha = 0.75 * emph;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      } else if (pattern === "ledger") {
-        for (let r = 0; r < 4; r++) {
-          const y = -48 + r * 32;
-          const a = project({ x: -66, y, z });
-          const b = project({ x: 66, y, z });
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = strokeCol;
-          ctx.globalAlpha = (r === 1 ? 0.92 : 0.58) * emph;
-          ctx.lineWidth = r === 1 ? 1.5 : 1;
-          ctx.stroke();
+      roundedRectLocal(ctx, -inner, -inner, inner * 2, inner * 2, 13);
+      ctx.clip();
 
-          const stops = r === 1 ? [-48, -14, 24, 52] : [-42 + (r % 2) * 14, 8, 44];
-          for (let s = 0; s < stops.length; s++) {
-            const np = project({ x: stops[s]!, y, z });
-            const isConflict = r === 1 && s === 2;
-            ctx.save();
-            ctx.translate(np.x, np.y);
-            ctx.rotate(Math.PI / 4);
-            ctx.fillStyle = isConflict
-              ? palette.pin
-              : s === stops.length - 1
-                ? strokeCol
-                : palette.accent;
-            ctx.globalAlpha = isConflict ? 0.98 * emph : 0.85 * emph;
-            const sz = isConflict ? 6.5 : 4.2;
-            ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
-            ctx.restore();
-          }
+      if (layer.pattern === "stripes") {
+        // Storage: precision angled hatch + WAL row highlights
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.72;
+        for (let d = -PLATE_SIZE; d <= PLATE_SIZE; d += 14) {
+          ctx.beginPath();
+          ctx.moveTo(d, -inner);
+          ctx.lineTo(d - 120, inner);
+          ctx.stroke();
         }
-        // Dashed conflict link bracket between row 1 & row 2
-        const c1 = project({ x: 24, y: -16, z });
-        const c2 = project({ x: 8, y: 16, z });
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = palette.pin;
-        ctx.globalAlpha = 0.82 * emph;
-        ctx.lineWidth = 1.25;
+        ctx.globalAlpha = 1;
+        for (let r = 0; r < 3; r++) {
+          const rx = -84 + r * 58;
+          const activePage = r === 1;
+          roundedRectLocal(ctx, rx, 14, 48, 22, 3);
+          ctx.fillStyle = activePage && isLit > 0.3 ? palette.pulsePin : fill;
+          ctx.globalAlpha = activePage ? 0.5 + 0.3 * isLit : 0.9;
+          ctx.fill();
+          ctx.strokeStyle = activePage ? palette.portActiveStroke : stroke;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      } else if (layer.pattern === "grid") {
+        // Lifecycle: fine blueprint matrix + timeline conflict link
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 0.8;
+        ctx.globalAlpha = 0.6;
+        for (let g = -100; g <= 100; g += 24) {
+          ctx.beginPath();
+          ctx.moveTo(g, -inner);
+          ctx.lineTo(g, inner);
+          ctx.moveTo(-inner, g);
+          ctx.lineTo(inner, g);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const nodes = [
+          { x: -64, y: -24, warn: false },
+          { x: -8, y: -24, warn: true },
+          { x: 48, y: -24, warn: false },
+          { x: -24, y: 24, warn: true },
+          { x: 48, y: 24, warn: false },
+        ];
+        ctx.strokeStyle = isLit > 0.3 ? palette.pulsePin : stroke;
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(c1.x, c1.y);
-        ctx.lineTo(c2.x, c2.y);
+        ctx.moveTo(-8, -24);
+        ctx.lineTo(-24, 24);
         ctx.stroke();
         ctx.setLineDash([]);
-      } else if (pattern === "bars") {
-        const vals = [0.84, 0.58, 0.72, 0.94, 0.46, 0.3];
-        const x0 = -58;
-        const step = 23;
-        // Baseline ruler
-        const bl0 = project({ x: -70, y: 52, z });
-        const bl1 = project({ x: 70, y: 52, z });
-        ctx.strokeStyle = strokeCol;
-        ctx.globalAlpha = 0.55 * emph;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(bl0.x, bl0.y);
-        ctx.lineTo(bl1.x, bl1.y);
-        ctx.stroke();
-
-        for (let i = 0; i < vals.length; i++) {
-          const wave = reducedRef.current ? 0 : Math.sin(elapsed * 2.1 + i * 0.9) * 0.05;
-          const h = Math.max(0.18, Math.min(0.98, vals[i]! + wave)) * 102;
-          const x = x0 + i * step;
-          const yBot = 50;
-          const yTop = yBot - h;
-          drawPolygonPath(ctx, [
-            project({ x: x - 6.5, y: yBot, z }),
-            project({ x: x + 6.5, y: yBot, z }),
-            project({ x: x + 6.5, y: yTop, z }),
-            project({ x: x - 6.5, y: yTop, z }),
-          ]);
-          const isPenalty = i === vals.length - 1;
-          ctx.fillStyle = isPenalty
-            ? palette.pin
-            : focus > 0.35
-              ? palette.patternStrokeActive
-              : palette.accent;
-          ctx.globalAlpha = isPenalty ? 0.85 * emph : (0.34 + (i % 2 === 0 ? 0.28 : 0.14)) * emph;
-          ctx.fill();
-          ctx.strokeStyle = strokeCol;
-          ctx.globalAlpha = 0.85 * emph;
-          ctx.lineWidth = 0.95;
-          ctx.stroke();
+        for (const n of nodes) {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = n.warn ? palette.pulsePin : stroke;
+          ctx.fillRect(-4.5, -4.5, 9, 9);
+          ctx.restore();
         }
-      } else if (pattern === "funnel") {
-        // Concentric narrowing token budget lanes
-        const bands = [
-          { hw: 70, y0: -56, y1: -36, active: false },
-          { hw: 56, y0: -26, y1: -6, active: true },
-          { hw: 44, y0: 4, y1: 24, active: true },
-          { hw: 32, y0: 34, y1: 52, active: true },
+      } else if (layer.pattern === "circuit") {
+        // Retrieval: gorgeous PCB trace graph matching reference elegance
+        const paths = [
+          [
+            [-96, -54],
+            [-40, -54],
+            [-22, -36],
+            [28, -36],
+            [46, -18],
+            [86, -18],
+          ],
+          [
+            [-96, 8],
+            [-54, 8],
+            [-32, -14],
+            [18, -14],
+            [36, 4],
+            [72, 4],
+          ],
+          [
+            [-78, 52],
+            [-28, 52],
+            [-10, 34],
+            [44, 34],
+            [62, 16],
+          ],
+          [
+            [-36, -86],
+            [-36, -36],
+          ],
+          [
+            [22, -84],
+            [22, -36],
+          ],
+          [
+            [12, 34],
+            [12, 74],
+          ],
         ];
-        for (const band of bands) {
-          drawPolygonPath(ctx, [
-            project({ x: -band.hw, y: band.y0, z }),
-            project({ x: band.hw, y: band.y0, z }),
-            project({ x: band.hw, y: band.y1, z }),
-            project({ x: -band.hw, y: band.y1, z }),
-          ]);
-          ctx.fillStyle = band.active ? fillCol : "transparent";
-          ctx.globalAlpha = band.active ? 0.95 * emph : 0.55 * emph;
-          if (band.active) ctx.fill();
-          if (!band.active) ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = band.active ? strokeCol : palette.patternStrokeIdle;
-          ctx.lineWidth = band.active ? 1.25 : 1;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      } else {
-        // Hub: 4 clean radial diagonal bus lines straight from central Cortex mark corners to the 4 corner vias
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1.4;
-        ctx.globalAlpha = 0.78 * emph;
-        for (const port of PORTS) {
-          const sx = Math.sign(port.x) * 28;
-          const sy = Math.sign(port.y) * 28;
-          const ex = port.x * PLATE_HW;
-          const ey = port.y * PLATE_HD;
-          const p0 = project({ x: sx, y: sy, z });
-          const p1 = project({ x: ex, y: ey, z });
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.35;
+        for (const path of paths) {
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
+          ctx.moveTo(path[0]![0]!, path[0]![1]!);
+          for (let k = 1; k < path.length; k++) {
+            ctx.lineTo(path[k]![0]!, path[k]![1]!);
+          }
           ctx.stroke();
         }
-
-        // Chamfered Cortex mark right at center (with clean upright "+" projected in plate plane!)
-        const emblemOuter = makePlatePolygon(32, 32, 10).map((pt) =>
-          project({ x: pt.x, y: pt.y, z }),
-        );
-        drawPolygonPath(ctx, emblemOuter);
-        ctx.fillStyle = palette.emblemBg;
-        ctx.globalAlpha = 0.92 * emph;
+        const pads = [
+          [-40, -54],
+          [28, -36],
+          [86, -18],
+          [-54, 8],
+          [18, -14],
+          [72, 4],
+          [-28, 52],
+          [44, 34],
+          [62, 16],
+        ];
+        for (let i = 0; i < pads.length; i++) {
+          const [px, py] = pads[i]!;
+          ctx.beginPath();
+          ctx.arc(px!, py!, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle =
+            i === 4 && isLit > 0.3
+              ? palette.pulsePin
+              : i % 3 === 0
+                ? stroke
+                : fill;
+          ctx.fill();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      } else if (layer.pattern === "slots") {
+        // Context: crisp narrowing budget lanes + ceiling bar
+        const rows = [
+          { y: -62, w: 168, solid: false },
+          { y: -32, w: 142, solid: true },
+          { y: -2, w: 118, solid: true },
+          { y: 28, w: 94, solid: true },
+          { y: 58, w: 66, solid: false },
+        ];
+        for (const row of rows) {
+          roundedRectLocal(ctx, -84, row.y, row.w, 16, 3);
+          if (row.solid) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          } else {
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = palette.patternIdle;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+        // Budget ceiling marker line
+        ctx.strokeStyle = palette.pulsePin;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(38, -74);
+        ctx.lineTo(38, 76);
+        ctx.stroke();
+      } else {
+        // Hub (05 Agents): fine dotted wafer + crisp centered Cortex mark + clean radial lines
+        ctx.fillStyle = stroke;
+        ctx.globalAlpha = 0.45;
+        for (let gx = -96; gx <= 96; gx += 16) {
+          for (let gy = -96; gy <= 96; gy += 16) {
+            if (Math.abs(gx) < 36 && Math.abs(gy) < 36) continue;
+            ctx.fillRect(gx - 0.9, gy - 0.9, 1.8, 1.8);
+          }
+        }
+        ctx.globalAlpha = 1;
+        // Subtle direct leads to the 3 corner vias
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.15;
+        for (const port of PORTS) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(port.x * PLATE_HW, port.y * PLATE_HD);
+          ctx.stroke();
+        }
+        // Chamfered Cortex mark right at center (solid backdrop so leads terminate cleanly behind it)
+        ctx.beginPath();
+        ctx.moveTo(-18, -28);
+        ctx.lineTo(28, -28);
+        ctx.lineTo(28, 18);
+        ctx.lineTo(18, 28);
+        ctx.lineTo(-28, 28);
+        ctx.lineTo(-28, -18);
+        ctx.closePath();
+        ctx.fillStyle = palette.topActiveB;
         ctx.fill();
-        ctx.strokeStyle = focus > 0.35 ? palette.emblemCore : palette.accent;
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.98 * emph;
+        ctx.strokeStyle = isLit > 0.3 ? palette.emblemStroke : stroke;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        // Pure crisp "+" aligned with plate X/Y axes (no dot covering it!)
-        ctx.strokeStyle = palette.emblemCore;
-        ctx.lineWidth = 3.2;
+        // Clean centered "+"
+        ctx.strokeStyle = isLit > 0.3 ? palette.emblemCore : stroke;
+        ctx.lineWidth = 4;
         ctx.lineCap = "square";
-        ctx.globalAlpha = 0.96 * emph;
-        const h1 = project({ x: -13, y: 0, z });
-        const h2 = project({ x: 13, y: 0, z });
-        const v1 = project({ x: 0, y: -13, z });
-        const v2 = project({ x: 0, y: 13, z });
         ctx.beginPath();
-        ctx.moveTo(h1.x, h1.y);
-        ctx.lineTo(h2.x, h2.y);
-        ctx.moveTo(v1.x, v1.y);
-        ctx.lineTo(v2.x, v2.y);
+        ctx.moveTo(-11, 0);
+        ctx.lineTo(11, 0);
+        ctx.moveTo(0, -11);
+        ctx.lineTo(0, 11);
         ctx.stroke();
       }
+      ctx.restore();
+
+      // Recessed rounded-square port sockets (matching InstaLanding aesthetic!)
+      const pulse = reducedRef.current ? 0.5 : 0.5 + 0.5 * Math.sin(elapsed * 2.8);
+      for (const port of PORTS) {
+        const px = port.x * PLATE_HW;
+        const py = port.y * PLATE_HD;
+        roundedRectLocal(ctx, px - 8, py - 8, 16, 16, 4);
+        ctx.fillStyle = palette.portIdleFill;
+        ctx.fill();
+        ctx.strokeStyle = isLit > 0.3 ? palette.portActiveStroke : palette.portIdleStroke;
+        ctx.lineWidth = isLit > 0.3 ? 1.5 : 1.1;
+        ctx.stroke();
+
+        if (isLit > 0.3) {
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2 + pulse * 0.9, 0, Math.PI * 2);
+          ctx.fillStyle = palette.pulsePin;
+          ctx.fill();
+        }
+      }
+
+      // Faint oversized corner numeral watermark in back corner (like InstaLanding's "01")
+      ctx.save();
+      ctx.font = `600 44px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.fillStyle = isLit > 0.3 ? palette.watermarkActive : palette.watermarkIdle;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText(layer.num, PLATE_HW - 20, -PLATE_HD + 14);
+      ctx.restore();
+
+      // Crisp perspective layer name etched right along the front-left leading edge!
+      ctx.save();
+      ctx.font = `600 13px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.fillStyle = isLit > 0.35 ? palette.labelActive : palette.labelIdle;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(layer.edgeLabel, -PLATE_HW + 24, PLATE_HD - 14);
       ctx.restore();
     };
 
@@ -763,44 +862,37 @@ export function AgentLayerStack() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle atmospheric backdrop gradient
+      // Deep blueprint backdrop
       const bgGrad = ctx.createRadialGradient(
-        width * 0.45,
+        width * 0.5,
         height * 0.48,
         Math.min(width, height) * 0.08,
         width * 0.5,
         height * 0.5,
         Math.max(width, height) * 0.72,
       );
-      bgGrad.addColorStop(0, palette.stageBg);
-      bgGrad.addColorStop(1, palette.stageBgEdge);
+      bgGrad.addColorStop(0, palette.bgCenter);
+      bgGrad.addColorStop(1, palette.bgEdge);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Shift stack slightly left & up so floor grid + right label column breathe effortlessly
-      const scale = Math.min(width / 525, height / 480);
-      const cx = width * 0.46;
-      const cy = height * 0.48;
+      // Symmetrical centered framing with generous margins top & bottom
+      const scale = Math.min(width / 460, height / 520);
+      const cx = width * 0.5;
+      const cy = height * 0.49;
 
-      // Ambient radial glow under stack
-      const glowGrad = ctx.createRadialGradient(
-        cx,
-        cy - 10 * scale,
-        18 * scale,
-        cx,
-        cy,
-        240 * scale,
-      );
-      glowGrad.addColorStop(0, activeIdx !== null ? palette.glowActive : palette.glow);
+      // Ambient glow behind stack
+      const glowGrad = ctx.createRadialGradient(cx, cy, 24 * scale, cx, cy, 250 * scale);
+      glowGrad.addColorStop(0, palette.activeGlow);
       glowGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Smooth camera sway + pointer parallax
+      // Calm damped camera sway + subtle pointer parallax
       const sway = isReduced ? 0 : Math.sin(elapsed * CAM.swaySpeed) * CAM.swayAmp;
       const targetRot = CAM.baseRot + sway + pointerRef.current.nx * CAM.parallaxRot;
       const targetTilt = CAM.baseTilt + pointerRef.current.ny * CAM.parallaxTilt;
-      const camLerp = isReduced ? 1 : Math.min(1, dt * 6);
+      const camLerp = isReduced ? 1 : Math.min(1, dt * 5);
       camRef.current.rot += (targetRot - camRef.current.rot) * camLerp;
       camRef.current.tilt += (targetTilt - camRef.current.tilt) * camLerp;
 
@@ -815,7 +907,7 @@ export function AgentLayerStack() {
         const rx = pt.x * cosR - pt.y * sinR;
         const ry = pt.x * sinR + pt.y * cosR;
         const camZ = ry * cosT + pt.z * sinT;
-        const p = CAM.fov / Math.max(520, CAM.fov - camZ);
+        const p = CAM.fov / Math.max(700, CAM.fov - camZ);
         const syRaw = ry * sinT - pt.z * cosT;
         return {
           x: cx + rx * p * scale,
@@ -823,13 +915,13 @@ export function AgentLayerStack() {
         };
       };
 
-      // Update damped spring physics per plate
+      // Critically damped spring physics (zero wobble / bounce!)
       const targetZs = computeTargetZs(activeIdx);
       const plates = platesRef.current;
 
       for (let i = 0; i < plates.length; i++) {
         const pl = plates[i]!;
-        const tz = targetZs[i]! + (activeIdx === i ? 5 : 0);
+        const tz = targetZs[i]! + (activeIdx === i ? 4 : 0);
         const tf = activeIdx === i ? 1 : 0;
         const th = hovered === i ? 1 : 0;
 
@@ -841,18 +933,18 @@ export function AgentLayerStack() {
           pl.hover = th;
           pl.vh = 0;
         } else {
-          pl.vz += ((tz - pl.z) * 165 - pl.vz * 18) * dt;
+          pl.vz += ((tz - pl.z) * 180 - pl.vz * 28) * dt;
           pl.z += pl.vz * dt;
-          pl.vf += ((tf - pl.focus) * 185 - pl.vf * 20) * dt;
+          pl.vf += ((tf - pl.focus) * 190 - pl.vf * 29) * dt;
           pl.focus += pl.vf * dt;
-          pl.vh += ((th - pl.hover) * 195 - pl.vh * 21) * dt;
+          pl.vh += ((th - pl.hover) * 190 - pl.vh * 29) * dt;
           pl.hover += pl.vh * dt;
         }
       }
 
-      // 1. Perspective floor grid with radial fade (never clips abruptly at canvas edge)
+      // 1. Radially fading perspective floor grid
       const floorZ = plates[0]!.z - 46;
-      const gridHalf = 240;
+      const gridHalf = 280;
       const step = 40;
       const segs = 12;
 
@@ -864,9 +956,8 @@ export function AgentLayerStack() {
           const t1 = -gridHalf + (2 * gridHalf * (s + 1)) / segs;
           const tm = (t0 + t1) / 2;
 
-          // X-parallel line
           const dA = Math.hypot(g, tm) / gridHalf;
-          const alphaA = Math.max(0, 1 - dA * dA) * 0.24;
+          const alphaA = Math.max(0, 1 - dA * dA) * 0.22;
           if (alphaA > 0.01) {
             const p0 = project({ x: g, y: t0, z: floorZ });
             const p1 = project({ x: g, y: t1, z: floorZ });
@@ -877,9 +968,8 @@ export function AgentLayerStack() {
             ctx.stroke();
           }
 
-          // Y-parallel line
           const dB = Math.hypot(tm, g) / gridHalf;
-          const alphaB = Math.max(0, 1 - dB * dB) * 0.24;
+          const alphaB = Math.max(0, 1 - dB * dB) * 0.22;
           if (alphaB > 0.01) {
             const p0 = project({ x: t0, y: g, z: floorZ });
             const p1 = project({ x: t1, y: g, z: floorZ });
@@ -894,32 +984,32 @@ export function AgentLayerStack() {
       for (let gx = -gridHalf; gx <= gridHalf; gx += step) {
         for (let gy = -gridHalf; gy <= gridHalf; gy += step) {
           const d = Math.hypot(gx, gy) / gridHalf;
-          const alpha = Math.max(0, 1 - d * d) * 0.36;
+          const alpha = Math.max(0, 1 - d * d) * 0.34;
           if (alpha <= 0.02) continue;
           const p = project({ x: gx, y: gy, z: floorZ });
-          ctx.fillStyle = `rgba(${palette.gridDotRgb}, ${alpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${palette.gridRgb}, ${alpha.toFixed(3)})`;
           ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
         }
       }
 
-      // Soft multi-pass floor drop shadow
+      // Soft multi-pass shadow
       for (const s of [1.14, 1.04, 0.94]) {
         const sp = PLATE_POLY.map((pt) =>
           project({ x: pt.x * s, y: pt.y * s, z: floorZ + 0.5 }),
         );
         drawPolygonPath(ctx, sp);
-        ctx.fillStyle = palette.shadowColor;
+        ctx.fillStyle = palette.shadow;
         ctx.fill();
       }
       ctx.restore();
 
-      // Advance travelling light packets
+      // Advance light pulses
       const packets = packetsRef.current;
       if (!isReduced) {
         for (const pkt of packets) {
           const boost =
             activeIdx !== null && (pkt.from === activeIdx || pkt.to === activeIdx)
-              ? 1.65
+              ? 1.5
               : 1;
           pkt.t += pkt.speed * boost * dt;
           if (pkt.t >= 1) {
@@ -933,32 +1023,25 @@ export function AgentLayerStack() {
         }
       }
 
-      // Precompute right corners to place aligned vertical badge column cleanly
-      const plateMeta: Array<{
-        idx: number;
-        topPts: Pt2[];
-        rightPt: Pt2;
-        focus: number;
-      }> = [];
-      let maxRightX = 0;
+      const hitPolys: Array<{ idx: number; poly: Pt2[] }> = [];
 
-      // 2. Render plates bottom-to-top + inter-plate corner rails
+      // 2. Render plates bottom-to-top
       for (let i = 0; i < LAYERS.length; i++) {
         const layer = LAYERS[i]!;
         const pl = plates[i]!;
         const focus = Math.max(0, Math.min(1, pl.focus));
         const hover = Math.max(0, Math.min(1, pl.hover));
+        const isLit = Math.max(focus, hover * 0.5);
         const zTop = pl.z + PLATE_TH / 2;
         const zBot = pl.z - PLATE_TH / 2;
 
-        // Inter-plate corner vertical rails & glowing light pulses
+        // Inter-plate light rails & pinpoint contact flare (like InstaLanding image 4!)
         if (i > 0) {
           const prevZTop = plates[i - 1]!.z + PLATE_TH / 2;
           const railActive = activeIdx === i || activeIdx === i - 1;
           ctx.save();
           ctx.strokeStyle = railActive ? palette.railActive : palette.railIdle;
-          ctx.lineWidth = railActive ? 1.2 : 0.9;
-          ctx.setLineDash([3, 4]);
+          ctx.lineWidth = railActive ? 1.2 : 0.8;
           for (const port of PORTS) {
             const px = port.x * PLATE_HW;
             const py = port.y * PLATE_HD;
@@ -968,8 +1051,17 @@ export function AgentLayerStack() {
             ctx.moveTo(p0.x, p0.y);
             ctx.lineTo(p1.x, p1.y);
             ctx.stroke();
+
+            if (railActive) {
+              const flare = ctx.createRadialGradient(p1.x, p1.y, 1, p1.x, p1.y, 14 * scale);
+              flare.addColorStop(0, palette.portActiveGlow);
+              flare.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = flare;
+              ctx.beginPath();
+              ctx.arc(p1.x, p1.y, 14 * scale, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
-          ctx.setLineDash([]);
 
           for (const pkt of packets) {
             const segLo = Math.min(pkt.from, pkt.to);
@@ -984,24 +1076,23 @@ export function AgentLayerStack() {
             const pzTail =
               prevZTop +
               (zBot - prevZTop) *
-                Math.max(0, Math.min(1, ratio + (goingUp ? -0.26 : 0.26)));
+                Math.max(0, Math.min(1, ratio + (goingUp ? -0.32 : 0.32)));
             const head = project({ x: px, y: py, z: pz });
             const tail = project({ x: px, y: py, z: pzTail });
-            const color = pkt.hue === "pin" ? palette.packetPin : palette.packetAccent;
+            const col = pkt.hue === "pin" ? palette.pulsePin : palette.pulseAccent;
 
-            ctx.strokeStyle = color;
-            ctx.lineWidth = railActive ? 2.6 : 1.7;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = railActive ? 2.4 : 1.5;
             ctx.lineCap = "round";
-            ctx.globalAlpha = railActive ? 0.96 : 0.6;
+            ctx.globalAlpha = railActive ? 0.96 : 0.55;
             ctx.beginPath();
             ctx.moveTo(tail.x, tail.y);
             ctx.lineTo(head.x, head.y);
             ctx.stroke();
 
-            ctx.fillStyle = color;
-            ctx.globalAlpha = railActive ? 1 : 0.78;
+            ctx.fillStyle = col;
             ctx.beginPath();
-            ctx.arc(head.x, head.y, railActive ? 2.6 : 1.9, 0, Math.PI * 2);
+            ctx.arc(head.x, head.y, railActive ? 2.4 : 1.7, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
@@ -1010,49 +1101,41 @@ export function AgentLayerStack() {
         const topPts = PLATE_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zTop }));
         const botPts = PLATE_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zBot }));
 
-        // Bottom cap subtle base outline for ultra-solid slab feel
+        // Bottom cap base so rounded side strips stay seamlessly solid
         drawPolygonPath(ctx, botPts);
-        ctx.fillStyle = focus > 0.4 ? palette.sideRightActive : palette.sideRightIdle;
+        ctx.fillStyle = isLit > 0.35 ? palette.sideActDark : palette.sideIdleDark;
         ctx.fill();
 
-        // Camera-facing vertical side quads — TRUE outward normal for CCW XY polygon is (-dy, +dx)!
+        // Smooth curved side wall strips using continuous cosine shading
         for (let e = 0; e < PLATE_POLY.length; e++) {
           const eNext = (e + 1) % PLATE_POLY.length;
           const a = PLATE_POLY[e]!;
           const b = PLATE_POLY[eNext]!;
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const nx = -dy;
-          const ny = dx;
-          const rny = nx * sinR + ny * cosR;
+          const nx = -(b.y - a.y);
+          const ny = b.x - a.x;
+          const nLen = Math.hypot(nx, ny) || 1;
+          const unx = nx / nLen;
+          const uny = ny / nLen;
+          const rny = unx * sinR + uny * cosR;
           if (rny <= 0.001) continue;
-          const rnx = nx * cosR - ny * sinR;
+          const rnx = unx * cosR - uny * sinR;
+          // Continuous shading from left bright (-1) to right dark (+1)
+          const lightT = Math.max(0, Math.min(1, (1 - rnx) * 0.5));
+          const col =
+            isLit > 0.35
+              ? lerpHex(palette.sideActDark, palette.sideActLight, lightT)
+              : lerpHex(palette.sideIdleDark, palette.sideIdleLight, lightT);
 
           drawPolygonPath(ctx, [topPts[e]!, topPts[eNext]!, botPts[eNext]!, botPts[e]!]);
-          let sideFill: string;
-          if (focus > 0.4) {
-            sideFill =
-              rnx < -0.25
-                ? palette.sideLeftActive
-                : rnx > 0.25
-                  ? palette.sideRightActive
-                  : palette.sideFrontActive;
-          } else {
-            sideFill =
-              rnx < -0.25
-                ? palette.sideLeftIdle
-                : rnx > 0.25
-                  ? palette.sideRightIdle
-                  : palette.sideFrontIdle;
-          }
-          ctx.fillStyle = sideFill;
+          ctx.fillStyle = col;
           ctx.fill();
-          ctx.strokeStyle = palette.sideEdgeLine;
-          ctx.lineWidth = 0.75;
+          // Slight anti-alias seam stroke matching fill
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 0.6;
           ctx.stroke();
         }
 
-        // Top face with directional sheen gradient
+        // Top face (matte obsidian-navy glass so micro-artwork & label pop crisply!)
         const backCorner = project({ x: -PLATE_HW, y: -PLATE_HD, z: zTop });
         const frontCorner = project({ x: PLATE_HW, y: PLATE_HD, z: zTop });
         const topGrad = ctx.createLinearGradient(
@@ -1075,111 +1158,62 @@ export function AgentLayerStack() {
         drawPolygonPath(ctx, topPts);
         ctx.fillStyle = topGrad;
         ctx.fill();
-        ctx.strokeStyle = focus > 0.35 ? palette.rimActive : palette.rimIdle;
-        ctx.lineWidth = focus > 0.35 ? 1.8 : 1.1;
+        ctx.strokeStyle =
+          focus > 0.35
+            ? palette.rimActive
+            : hover > 0.35
+              ? palette.rimHover
+              : palette.rimIdle;
+        ctx.lineWidth = focus > 0.35 ? 1.85 : 1.05;
         ctx.stroke();
 
-        // Crisp front chamfer specular highlight along the lower leading rim
-        for (let e = 0; e < PLATE_POLY.length; e++) {
-          const eNext = (e + 1) % PLATE_POLY.length;
-          const a = PLATE_POLY[e]!;
-          const b = PLATE_POLY[eNext]!;
-          const nx = -(b.y - a.y);
-          const ny = b.x - a.x;
-          const rny = nx * sinR + ny * cosR;
-          if (rny > 0.45) {
-            ctx.beginPath();
-            ctx.moveTo(topPts[e]!.x, topPts[e]!.y);
-            ctx.lineTo(topPts[eNext]!.x, topPts[eNext]!.y);
-            ctx.strokeStyle = focus > 0.35 ? palette.rimSpecular : palette.rimIdle;
-            ctx.lineWidth = focus > 0.35 ? 2 : 1.25;
-            ctx.stroke();
+        // Highlight front leading rim softly on the active plate
+        if (focus > 0.35) {
+          ctx.save();
+          ctx.strokeStyle = palette.rimSpecular;
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = 0.72 * focus;
+          ctx.beginPath();
+          let started = false;
+          for (let e = 0; e < PLATE_POLY.length; e++) {
+            const eNext = (e + 1) % PLATE_POLY.length;
+            const a = PLATE_POLY[e]!;
+            const b = PLATE_POLY[eNext]!;
+            const nx = -(b.y - a.y);
+            const ny = b.x - a.x;
+            const rny = (nx * sinR + ny * cosR) / (Math.hypot(nx, ny) || 1);
+            if (rny > 0.35) {
+              if (!started) {
+                ctx.moveTo(topPts[e]!.x, topPts[e]!.y);
+                started = true;
+              }
+              ctx.lineTo(topPts[eNext]!.x, topPts[eNext]!.y);
+            }
           }
-        }
-
-        // Inner machined wafer frame
-        const innerPts = INNER_POLY.map((pt) => project({ x: pt.x, y: pt.y, z: zTop + 0.15 }));
-        drawPolygonPath(ctx, innerPts);
-        ctx.strokeStyle = focus > 0.35 ? palette.innerFrameActive : palette.innerFrameIdle;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Top procedural pattern
-        drawPattern(layer.pattern, zTop + 0.35, project, palette, focus, elapsed);
-
-        // Ringed corner port pads
-        for (const port of PORTS) {
-          const pp = project({
-            x: port.x * PLATE_HW,
-            y: port.y * PLATE_HD,
-            z: zTop + 0.45,
-          });
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y, focus > 0.35 ? 4.4 : 3.2, 0, Math.PI * 2);
-          ctx.strokeStyle = focus > 0.35 ? palette.portRingActive : palette.portRingIdle;
-          ctx.lineWidth = 1.2;
           ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y, focus > 0.35 ? 1.8 : 1.3, 0, Math.PI * 2);
-          ctx.fillStyle = focus > 0.35 ? palette.portCoreActive : palette.portCoreIdle;
-          ctx.fill();
+          ctx.restore();
         }
 
-        // Track rightmost projected rim vertex for non-overlapping label column
-        let rightPt = topPts[0]!;
-        for (let k = 1; k < topPts.length; k++) {
-          if (topPts[k]!.x > rightPt.x) rightPt = topPts[k]!;
-        }
-        if (rightPt.x > maxRightX) maxRightX = rightPt.x;
-        plateMeta.push({ idx: i, topPts, rightPt, focus });
-      }
-
-      // 3. Draw aligned vertical label column strictly to the right of every plate (zero overlap!)
-      const colX = Math.min(width - 42, maxRightX + 26 * scale);
-      ctx.save();
-      ctx.font = `600 ${Math.max(10, Math.round(11 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
-      ctx.textBaseline = "middle";
-      for (const meta of plateMeta) {
-        const layer = LAYERS[meta.idx]!;
-        const isAct = meta.focus > 0.35;
-        const ly = meta.rightPt.y;
-
-        ctx.strokeStyle = isAct ? palette.leaderActive : palette.leaderIdle;
-        ctx.lineWidth = isAct ? 1.35 : 0.9;
-        ctx.beginPath();
-        ctx.moveTo(meta.rightPt.x + 3, ly);
-        ctx.lineTo(colX - 6, ly);
-        ctx.stroke();
-
-        // Small anchor diamond at the plate edge
+        // Affine local-plane transform so ALL internal artwork, ports & layer names lie flat in true 3D perspective!
+        const p0 = project({ x: 0, y: 0, z: zTop + 0.25 });
+        const pX = project({ x: 1, y: 0, z: zTop + 0.25 });
+        const pY = project({ x: 0, y: 1, z: zTop + 0.25 });
         ctx.save();
-        ctx.translate(meta.rightPt.x + 2, ly);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = isAct ? palette.pin : palette.leaderIdle;
-        ctx.fillRect(-2, -2, 4, 4);
+        ctx.transform(
+          pX.x - p0.x,
+          pX.y - p0.y,
+          pY.x - p0.x,
+          pY.y - p0.y,
+          p0.x,
+          p0.y,
+        );
+        drawPlateSurfaceLocal(layer, palette, focus, hover, elapsed);
         ctx.restore();
 
-        if (isAct) {
-          const bw = 30 * scale;
-          const bh = 20 * scale;
-          ctx.fillStyle = palette.badgeBg;
-          ctx.strokeStyle = palette.badgeBorder;
-          ctx.lineWidth = 1.1;
-          ctx.fillRect(colX - 3, ly - bh / 2, bw, bh);
-          ctx.strokeRect(colX - 3, ly - bh / 2, bw, bh);
-          ctx.fillStyle = palette.badgeText;
-        } else {
-          ctx.fillStyle = palette.labelIdle;
-        }
-        ctx.fillText(layer.num, colX + 3, ly + 0.5);
+        hitPolys.push({ idx: i, poly: topPts });
       }
-      ctx.restore();
 
-      // Store reversed so top plates win pointer hit tests
-      hitPolysRef.current = plateMeta
-        .map((m) => ({ idx: m.idx, poly: m.topPts }))
-        .reverse();
+      hitPolysRef.current = hitPolys.reverse();
     };
 
     drawFrameRef.current = drawFrame;
@@ -1283,7 +1317,7 @@ export function AgentLayerStack() {
               <span
                 key={`${activeEntry.id}-${i}`}
                 className={`als-word ${tok.em ? "als-word--em" : ""}`}
-                style={{ animationDelay: `${Math.min(i * 26, 260)}ms` }}
+                style={{ animationDelay: `${Math.min(i * 22, 220)}ms` }}
               >
                 {tok.word}{" "}
               </span>
@@ -1306,15 +1340,15 @@ export function AgentLayerStack() {
           </div>
         </div>
 
-        <div className="als-list-head">
-          <span className="als-list-label">
-            {pinned
-              ? "PINNED · CLICK ACTIVE OR ESC"
-              : paused
-                ? "TOUR PAUSED"
-                : "AUTO TOUR · 4.6S"}
-          </span>
-          <div className="als-controls">
+        <div className="als-panel-bottom">
+          <div className="als-list-head">
+            <span className="als-list-label">
+              {pinned
+                ? "PINNED · CLICK OR ESC"
+                : paused
+                  ? "TOUR PAUSED"
+                  : "AUTO TOUR · 4.6S"}
+            </span>
             <button
               type="button"
               className="als-ctrl-btn"
@@ -1324,54 +1358,57 @@ export function AgentLayerStack() {
               {paused || pinned ? "Play" : "Pause"}
             </button>
           </div>
-        </div>
 
-        <div className="als-list" role="tablist" aria-label="Cortex architecture layers">
-          {LAYER_DISPLAY_ORDER.map((idx) => {
-            const layer = LAYERS[idx]!;
-            const isActive = visualActiveIdx === idx;
-            const showProgress =
-              !paused && !pinned && hoveredIdx === null && selectedIdx === idx;
-            return (
-              <button
-                key={layer.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`als-item ${isActive ? "als-item--active" : ""}`}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
-                onClick={() => selectLayer(idx, true)}
-              >
-                <span className="als-item-num">{layer.num}</span>
-                <span className="als-item-title">{layer.title}</span>
-                <span className="als-item-tag">{layer.tag}</span>
-                {showProgress && (
+          <div className="als-list" role="tablist" aria-label="Cortex architecture layers">
+            {LAYER_DISPLAY_ORDER.map((idx) => {
+              const layer = LAYERS[idx]!;
+              const isActive = visualActiveIdx === idx;
+              const showProgress =
+                !paused && !pinned && hoveredIdx === null && selectedIdx === idx;
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`als-item ${isActive ? "als-item--active" : ""}`}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                  onClick={() => selectLayer(idx, true)}
+                >
+                  <span className="als-item-num">{layer.num}</span>
+                  <span className="als-item-title">{layer.title}</span>
+                  <span className="als-item-tag">{layer.tag}</span>
+                  {showProgress && (
+                    <span
+                      className="als-item-progress"
+                      style={{ transform: `scaleX(${tourProgress})` }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="als-bars" aria-hidden="true">
+            {LAYERS.map((layer, idx) => {
+              const isActive = visualActiveIdx === idx;
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  className={`als-bar-btn ${isActive ? "als-bar-btn--active" : ""}`}
+                  onClick={() => selectLayer(idx, true)}
+                >
                   <span
-                    className="als-item-progress"
-                    style={{ transform: `scaleX(${tourProgress})` }}
-                    aria-hidden="true"
+                    className="als-bar-fill"
+                    style={{ width: isActive ? "100%" : "0%" }}
                   />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="als-bars" aria-hidden="true">
-          {LAYERS.map((layer, idx) => {
-            const isActive = visualActiveIdx === idx;
-            return (
-              <button
-                key={layer.id}
-                type="button"
-                className={`als-bar-btn ${isActive ? "als-bar-btn--active" : ""}`}
-                onClick={() => selectLayer(idx, true)}
-              >
-                <span className="als-bar-fill" style={{ width: isActive ? "100%" : "0%" }} />
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -1387,7 +1424,7 @@ export function AgentLayerStack() {
         <div className="als-stage-chrome">
           <span className="als-stage-hint">
             {hoveredIdx !== null
-              ? `Click to pin ${LAYERS[hoveredIdx]!.num}`
+              ? `Click to pin ${LAYERS[hoveredIdx]!.edgeLabel}`
               : "Move cursor · click plate"}
           </span>
           <button

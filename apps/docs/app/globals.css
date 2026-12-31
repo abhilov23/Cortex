@@ -1990,9 +1990,10 @@
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 0;
+  height: 616px;
   border-radius: var(--radius-card);
   border: 1px solid rgba(111, 168, 255, 0.3);
-  background: #081533;
+  background: #08142e;
   overflow: hidden;
   outline: none;
   box-shadow: 0 24px 60px -28px rgba(2, 6, 18, 0.72);
@@ -2011,12 +2012,14 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
-  padding: 28px 28px 24px;
+  gap: 16px;
+  height: 100%;
+  padding: 26px 26px 22px;
   background: rgba(11, 27, 65, 0.92);
   border-right: 1px solid rgba(111, 168, 255, 0.22);
   color: #f1f7ff;
   min-width: 0;
+  overflow: hidden;
 }
 
 .als-shell--light .als-panel {
@@ -2028,8 +2031,17 @@
 .als-panel-top {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  min-height: 248px;
+  gap: 12px;
+  height: 306px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.als-panel-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .als-meta-row {
@@ -2127,9 +2139,12 @@
 
 .als-emits {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   align-items: center;
+  height: 28px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .als-pkg-pill {
@@ -2140,6 +2155,7 @@
   border-radius: 2px;
   background: rgba(5, 98, 239, 0.24);
   border: 1px solid rgba(111, 168, 255, 0.42);
+  white-space: nowrap;
 }
 
 .als-shell--light .als-pkg-pill {
@@ -2156,6 +2172,7 @@
   background: rgba(7, 18, 46, 0.7);
   border: 1px dashed rgba(148, 184, 236, 0.35);
   color: #c1d0e5;
+  white-space: nowrap;
 }
 
 .als-shell--light .als-emit-chip {
@@ -2165,15 +2182,19 @@
 }
 
 .als-snippet {
-  padding: 10px 12px;
+  padding: 9px 12px;
   border-radius: 2px;
   background: #050c1d;
   border: 1px solid rgba(111, 168, 255, 0.24);
   font-family: var(--font-outlier);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: #7ee7c6;
-  overflow-x: auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .als-shell--light .als-snippet {
@@ -2355,8 +2376,9 @@
 
 .als-stage {
   position: relative;
-  min-height: 540px;
-  background: #08142e;
+  height: 100%;
+  min-height: 616px;
+  background: #050b1a;
   overflow: hidden;
 }
 
@@ -2419,20 +2441,24 @@
 @media (max-width: 900px) {
   .als-shell {
     grid-template-columns: 1fr;
+    height: auto;
   }
 
   .als-stage {
     order: -1;
-    min-height: 360px;
+    height: 390px;
+    min-height: 390px;
     border-bottom: 1px solid rgba(111, 168, 255, 0.22);
   }
 
   .als-panel {
+    height: auto;
     border-right: none;
     padding: 20px 18px;
   }
 
   .als-panel-top {
+    height: auto;
     min-height: 0;
   }
 
