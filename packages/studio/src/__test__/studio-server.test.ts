@@ -246,13 +246,35 @@ describe("Cortex Studio HTTP server", () => {
       ).json();
       expect(customExp.report.sampleCount).toBe(1);
 
-      // Export
+      // Export & Import
       const exported = await (
         await fetch(`${url}/api/export?namespace=demo&userId=user_1`)
       ).json();
       expect(exported.count).toBeGreaterThan(0);
       expect(Array.isArray(exported.memories)).toBe(true);
       expect(exported.memories.length).toBe(exported.count);
+
+      const imported = await (
+        await fetch(`${url}/api/import`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            memories: [
+              { id: "mem_imp_test_1", content: "Imported preference: Vim keys." },
+              { id: "mem_imp_test_1", content: "Duplicate should be skipped." },
+            ],
+          }),
+        })
+      ).json();
+      expect(imported.imported).toBe(1);
+      expect(imported.skipped).toBe(1);
+
+      // Connector ping (never exposes raw API keys)
+      const ping = await (
+        await fetch(`${url}/api/connectors/ping`, { method: "POST" })
+      ).json();
+      expect(ping.local.reachable).toBe(true);
+      expect(JSON.stringify(ping)).not.toContain("apiKey");
 
       // Delete & 404
       const del = await fetch(

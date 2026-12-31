@@ -14,21 +14,13 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check-types
-      - run: pnpm --filter @cortex/storage test
-      - run: pnpm --filter @cortex/memory test
-      - run: pnpm --filter @cortex/mcp test
-      - run: pnpm --filter @cortex/studio test
-      - run: pnpm --filter @cortex/adapter-supermemory test
-      - run: pnpm --filter @cortex/adapter-mem0 test
-      - run: pnpm --filter @cortex/adapter-providers test
-      - run: pnpm --filter @cortex/adapter-sqlite test
-      - run: pnpm --filter @cortex/adapter-postgres test
+      - run: pnpm build
+      - run: pnpm test
+      - run: node packages/studio/bin/cortex.mjs studio --help
       - run: pnpm --filter docs lint
-      - run: pnpm --filter docs build
-      - run: pnpm --filter web build

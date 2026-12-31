@@ -634,9 +634,58 @@ export class StudioService {
     return this.governance.exportMemories(scope);
   }
 
+  async importMemories(rawMemories: Array<Partial<Memory> & { content?: string }>) {
+    let imported = 0;
+    let skipped = 0;
+    for (const raw of rawMemories) {
+      if (!raw || typeof raw.content !== "string" || !raw.content.trim()) {
+        skipped += 1;
+        continue;
+      }
+      const now = new Date();
+      const id =
+        typeof raw.id === "string" && raw.id.trim()
+          ? raw.id.trim()
+          : `mem_imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const existing = await this.store.get(id);
+      if (existing) {
+        skipped += 1;
+        continue;
+      }
+      const memory: Memory = {
+        id,
+        content: raw.content.trim(),
+        type: raw.type ?? "semantic",
+        scope: raw.scope ?? {},
+        importance: typeof raw.importance === "number" ? raw.importance : 0.65,
+        confidence: typeof raw.confidence === "number" ? raw.confidence : 0.85,
+        metadata: raw.metadata ?? {},
+        status: raw.status ?? "active",
+        version: typeof raw.version === "number" ? raw.version : 1,
+        reinforcementCount:
+          typeof raw.reinforcementCount === "number" ? raw.reinforcementCount : 0,
+        createdAt: raw.createdAt ? new Date(raw.createdAt) : now,
+        updatedAt: raw.updatedAt ? new Date(raw.updatedAt) : now,
+        validFrom: raw.validFrom ? new Date(raw.validFrom) : now,
+        ...(raw.validUntil ? { validUntil: new Date(raw.validUntil) } : {}),
+        ...(raw.expiresAt ? { expiresAt: new Date(raw.expiresAt) } : {}),
+        ...(raw.provenance
+          ? { provenance: raw.provenance }
+          : { provenance: { source: "studio-import", createdBy: "studio" } }),
+        ...(raw.history ? { history: raw.history } : {}),
+        ...(raw.conflictsWith ? { conflictsWith: raw.conflictsWith } : {}),
+      };
+      await this.store.create(memory);
+      imported += 1;
+    }
+    return { imported, skipped };
+  }
+
   getConnectorsStatus() {
     const smKey = process.env.SUPERMEMORY_API_KEY?.trim();
     const m0Key = process.env.MEM0_API_KEY?.trim();
+    const openaiKey = process.env.OPENAI_API_KEY?.trim();
+    const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
     return {
       local: {
         configured: true,
@@ -654,6 +703,61 @@ export class StudioService {
         configured: Boolean(m0Key),
         envVar: "MEM0_API_KEY",
         baseUrl: process.env.MEM0_BASE_URL?.trim() || "https://api.mem0.ai/v1",
+      },
+      openai: {
+        configured: Boolean(openaiKey),
+        envVar: "OPENAI_API_KEY",
+        baseUrl: process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1",
+      },
+      anthropic: {
+        configured: Boolean(anthropicKey),
+        envVar: "ANTHROPIC_API_KEY",
+      },
+    };
+  }
+
+  async pingConnectors() {
+    const status = this.getConnectorsStatus();
+    const probe = async (configured: boolean, url: string) => {
+      if (!configured) {
+        return { configured: false, reachable: false, latencyMs: null as number | null, status: "unconfigured" };
+      }
+      const start = performance.now();
+      try {
+        const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(2500) });
+        return {
+          configured: true,
+          reachable: res.status > 0,
+          httpStatus: res.status,
+          latencyMs: Math.round((performance.now() - start) * 10) / 10,
+          status: res.status < 500 ? "ok" : "degraded",
+        };
+      } catch (err) {
+        return {
+          configured: true,
+          reachable: false,
+          latencyMs: Math.round((performance.now() - start) * 10) / 10,
+          status: err instanceof Error ? err.message : "unreachable",
+        };
+      }
+    };
+
+    const [supermemory, mem0, openai] = await Promise.all([
+      probe(status.supermemory.configured, status.supermemory.baseUrl),
+      probe(status.mem0.configured, status.mem0.baseUrl),
+      probe(status.openai.configured, status.openai.baseUrl),
+    ]);
+
+    return {
+      local: { configured: true, reachable: true, latencyMs: 0, status: "ok" },
+      supermemory,
+      mem0,
+      openai,
+      anthropic: {
+        configured: status.anthropic.configured,
+        reachable: status.anthropic.configured,
+        latencyMs: null,
+        status: status.anthropic.configured ? "configured" : "unconfigured",
       },
     };
   }

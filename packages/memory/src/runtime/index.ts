@@ -7,5 +7,12 @@ export type {
   BeforeTurnResult,
   CortexTurnRunnerOptions,
 } from "./turn-runner";
-export { createJsonlTraceSink, createWebhookTraceSink } from "./trace-sinks";
-export type { WebhookTraceSinkOptions } from "./trace-sinks";
+export {
+  createJsonlTraceSink,
+  createOtlpTraceSink,
+  createWebhookTraceSink,
+} from "./trace-sinks";
+export type {
+  OtlpTraceSinkOptions,
+  WebhookTraceSinkOptions,
+} from "./trace-sinks";

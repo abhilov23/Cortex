@@ -13,7 +13,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean --external @cortex/core --external @cortex/storage && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
+    "build": "tsup src/index.ts --format esm --clean --external @cortex/core --external @cortex/storage && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
   },

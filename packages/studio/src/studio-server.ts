@@ -140,12 +140,16 @@ export function createStudioServer(service: StudioService): Server {
         const snap = () => {
           const readSig = (fp: string) => {
             if (!fp || fp.startsWith("(")) return "";
-            try {
-              const s = statSync(fp);
-              return `${s.mtimeMs}:${s.size}`;
-            } catch {
-              return "";
+            let sig = "";
+            for (const suffix of ["", "-wal", "-shm"]) {
+              try {
+                const s = statSync(`${fp}${suffix}`);
+                sig += `${s.mtimeMs}:${s.size},`;
+              } catch {
+                // File or WAL sidecar may not exist yet.
+              }
             }
+            return sig;
           };
           return `${readSig(service.dataPath)}|${readSig(service.tracePath)}`;
         };
@@ -485,6 +489,27 @@ export function createStudioServer(service: StudioService): Server {
 
       if (method === "GET" && path === "/api/connectors") {
         sendJson(res, 200, service.getConnectorsStatus());
+        return;
+      }
+
+      if (method === "POST" && path === "/api/connectors/ping") {
+        sendJson(res, 200, await service.pingConnectors());
+        return;
+      }
+
+      if (method === "POST" && path === "/api/import") {
+        const body = await readJsonBody(req);
+        const list = Array.isArray(body.memories) ? body.memories : null;
+        if (!list) {
+          throw new BadRequestError("Field 'memories' must be an array.");
+        }
+        sendJson(
+          res,
+          200,
+          await service.importMemories(
+            list as Parameters<StudioService["importMemories"]>[0],
+          ),
+        );
         return;
       }
 

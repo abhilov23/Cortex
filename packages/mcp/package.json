@@ -17,7 +17,7 @@
     }
   },
   "scripts": {
-    "build": "tsup && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
+    "build": "tsup && tsc -p tsconfig.build.json",
     "start:stdio": "tsx src/bin/stdio.ts",
     "start:http": "tsx src/bin/http.ts",
     "test": "vitest run",

@@ -1108,6 +1108,8 @@ export function renderStudioHtml(): string {
 
     <div class="topbar-actions">
       <button class="btn sm" id="btn-seed">Seed demo</button>
+      <button class="btn sm" id="btn-import">Import JSON</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
       <button class="btn sm" id="btn-export">Export JSON</button>
       <button class="btn sm" id="btn-theme">Light</button>
       <button class="btn sm primary" id="btn-refresh">Refresh</button>
@@ -1145,6 +1147,10 @@ export function renderStudioHtml(): string {
     <button class="nav-btn" data-view="diagnostics">
       <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 16H3L12 3z"/><path d="M12 9v4M12 16h.01"/></svg><span>Diagnostics</span></span>
       <span class="nav-kbd">7</span>
+    </button>
+    <button class="nav-btn" data-view="connectors">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span>Connectors</span></span>
+      <span class="nav-kbd">8</span>
     </button>
 
     <div class="rail-foot">
@@ -1424,6 +1430,7 @@ export function renderStudioHtml(): string {
         </div>
         <div class="toolbar">
           <button class="btn sm active" id="btn-tr-mode-pipe">Pipelines &amp; Waterfall</button>
+          <button class="btn sm" id="btn-tr-mode-diff">Compare Runs</button>
           <button class="btn sm" id="btn-tr-mode-raw">Raw Trace Log</button>
           <button class="btn sm danger" id="btn-tr-clear">Clear Traces</button>
         </div>
@@ -1446,6 +1453,23 @@ export function renderStudioHtml(): string {
         <div id="req-detail" class="card card-bp">
           <div class="empty">Select a correlated request on the left to inspect its stage waterfall and raw span payloads.</div>
         </div>
+      </div>
+
+      <div id="tr-diff-view" style="display:none;flex-direction:column;gap:12px;">
+        <div class="card card-bp">
+          <div class="field-row">
+            <div class="field" style="flex:1;min-width:200px;">
+              <label for="diff-a">Run A (Baseline)</label>
+              <select class="select mono" id="diff-a"></select>
+            </div>
+            <div class="field" style="flex:1;min-width:200px;">
+              <label for="diff-b">Run B (Candidate)</label>
+              <select class="select mono" id="diff-b"></select>
+            </div>
+            <button class="btn primary" id="btn-diff-run">Compare</button>
+          </div>
+        </div>
+        <div id="diff-result"></div>
       </div>
 
       <div id="tr-raw-view" style="display:none;flex-direction:column;gap:10px;">
@@ -1544,6 +1568,31 @@ export function renderStudioHtml(): string {
           </div>
         </div>
         <div id="exp-result" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- CONNECTORS -->
+    <section class="view" id="view-connectors">
+      <div class="page-head">
+        <div>
+          <div class="page-kicker">08 &middot; Adapters</div>
+          <h1>Connectors</h1>
+          <p>Check local storage paths and optional cloud/provider adapters without exposing API keys.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm primary" id="btn-conn-ping">Ping Connectors</button>
+        </div>
+      </div>
+      <div class="card card-bp">
+        <div id="conn-grid" class="kpi-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title"><span class="card-dot"></span>Environment Variables</div></div>
+        <div class="small muted">Keys are read strictly from your local environment and never sent to Studio responses or persisted to disk.</div>
+        <pre class="pre-json" style="margin-top:8px;">SUPERMEMORY_API_KEY=...   # optional @cortex/adapter-supermemory
+MEM0_API_KEY=...          # optional @cortex/adapter-mem0
+OPENAI_API_KEY=...        # optional @cortex/adapter-providers
+ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       </div>
     </section>
   </main>
@@ -1726,6 +1775,7 @@ export function renderStudioHtml(): string {
     if (view === 'memories') loadMemories();
     if (view === 'formation') loadFormationHistory();
     if (view === 'requests') loadRequests();
+    if (view === 'connectors') loadConnectors();
   };
 
   // Theme
@@ -2620,17 +2670,127 @@ export function renderStudioHtml(): string {
 
   el('btn-tr-mode-pipe').onclick = function () {
     el('tr-pipe-view').style.display = 'grid';
+    el('tr-diff-view').style.display = 'none';
     el('tr-raw-view').style.display = 'none';
     el('btn-tr-mode-pipe').classList.add('active');
+    el('btn-tr-mode-diff').classList.remove('active');
     el('btn-tr-mode-raw').classList.remove('active');
     loadRequests();
   };
+  el('btn-tr-mode-diff').onclick = function () {
+    el('tr-pipe-view').style.display = 'none';
+    el('tr-diff-view').style.display = 'flex';
+    el('tr-raw-view').style.display = 'none';
+    el('btn-tr-mode-pipe').classList.remove('active');
+    el('btn-tr-mode-diff').classList.add('active');
+    el('btn-tr-mode-raw').classList.remove('active');
+    populateDiffSelectors();
+  };
   el('btn-tr-mode-raw').onclick = function () {
     el('tr-pipe-view').style.display = 'none';
+    el('tr-diff-view').style.display = 'none';
     el('tr-raw-view').style.display = 'flex';
-    el('btn-tr-mode-raw').classList.add('active');
     el('btn-tr-mode-pipe').classList.remove('active');
+    el('btn-tr-mode-diff').classList.remove('active');
+    el('btn-tr-mode-raw').classList.add('active');
     loadRawTraces();
+  };
+
+  function populateDiffSelectors() {
+    var opts = state.requests.map(function (r) {
+      return '<option value="' + esc(r.correlationId) + '">' + esc(r.correlationId) + ' (' + fmtNum(r.totalDurationMs, 1) + ' ms)</option>';
+    }).join('');
+    el('diff-a').innerHTML = opts;
+    el('diff-b').innerHTML = opts;
+    if (state.requests.length >= 2) el('diff-b').selectedIndex = 1;
+    if (state.requests.length >= 1) runDiff();
+    else el('diff-result').innerHTML = '<div class="empty">Record at least two correlated requests to compare runs.</div>';
+  }
+
+  function runDiff() {
+    var a = state.requests.find(function (r) { return r.correlationId === el('diff-a').value; });
+    var b = state.requests.find(function (r) { return r.correlationId === el('diff-b').value; });
+    if (!a || !b) {
+      el('diff-result').innerHTML = '<div class="empty">Select two valid runs.</div>';
+      return;
+    }
+    var dt = b.totalDurationMs - a.totalDurationMs;
+    var stageTotals = function (req) {
+      var map = {};
+      (req.stages || []).forEach(function (s) {
+        map[s.stage] = (map[s.stage] || 0) + (s.durationMs || 0);
+      });
+      return map;
+    };
+    var ma = stageTotals(a);
+    var mb = stageTotals(b);
+    var rows = ALL_STAGES.map(function (name) {
+      var va = ma[name] || 0;
+      var vb = mb[name] || 0;
+      var delta = vb - va;
+      var cls = delta > 0.5 ? 'b-amber' : delta < -0.5 ? 'b-green' : 'b-gray';
+      return '<tr><td><strong>' + esc(name) + '</strong></td>' +
+        '<td class="mono">' + fmtNum(va, 2) + ' ms</td>' +
+        '<td class="mono">' + fmtNum(vb, 2) + ' ms</td>' +
+        '<td><span class="badge ' + cls + '">' + (delta >= 0 ? '+' : '') + fmtNum(delta, 2) + ' ms</span></td></tr>';
+    }).join('');
+    el('diff-result').innerHTML =
+      '<div class="kpi-grid" style="margin-bottom:10px;">' +
+        kpi('Run A', fmtNum(a.totalDurationMs, 2) + ' ms', a.stages.length + ' span(s)', null, 'var(--accent-2)') +
+        kpi('Run B', fmtNum(b.totalDurationMs, 2) + ' ms', b.stages.length + ' span(s)', null, 'var(--cyan)') +
+        kpi('Delta (B - A)', (dt >= 0 ? '+' : '') + fmtNum(dt, 2) + ' ms', dt <= 0 ? 'Faster or equal' : 'Slower', dt <= 0 ? 'var(--green)' : 'var(--amber)', dt <= 0 ? 'var(--green)' : 'var(--amber)') +
+      '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Run A</th><th>Run B</th><th>Delta</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  el('btn-diff-run').onclick = runDiff;
+
+  async function loadConnectors(pingResults) {
+    try {
+      var data = await api('/api/connectors');
+      var list = ['local', 'supermemory', 'mem0', 'openai', 'anthropic'];
+      el('conn-grid').innerHTML = list.map(function (key) {
+        var cfg = data[key] || {};
+        var ping = pingResults ? pingResults[key] : null;
+        var st = cfg.configured ? 'b-green' : 'b-gray';
+        var stText = ping ? (ping.status + (ping.latencyMs != null ? ' · ' + ping.latencyMs + ' ms' : '')) : (cfg.configured ? 'configured' : 'unset');
+        var sub = key === 'local' ? (cfg.dataPath || 'local-first') : (cfg.envVar || '');
+        return '<div class="kpi" style="--kpi-accent:' + (cfg.configured ? 'var(--green)' : 'var(--border-strong)') + '">' +
+          '<div class="kpi-label">' + esc(key) + '</div>' +
+          '<div style="margin-top:6px;"><span class="badge ' + st + '">' + esc(stText) + '</span></div>' +
+          '<div class="kpi-sub mono small" style="margin-top:6px;word-break:break-all;">' + esc(sub) + '</div>' +
+          (cfg.baseUrl ? '<div class="small dim" style="margin-top:2px;">' + esc(cfg.baseUrl) + '</div>' : '') +
+        '</div>';
+      }).join('');
+    } catch (e) { toast('Connectors failed: ' + e.message, true); }
+  }
+  el('btn-conn-ping').onclick = async function () {
+    try {
+      var ping = await api('/api/connectors/ping', { method: 'POST' });
+      await loadConnectors(ping);
+      toast('Pinged connectors');
+    } catch (e) { toast(e.message, true); }
+  };
+
+  el('btn-import').onclick = function () { el('import-file').click(); };
+  el('import-file').onchange = async function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      var txt = await file.text();
+      var parsed = JSON.parse(txt);
+      var list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.memories) ? parsed.memories : null);
+      if (!list) throw new Error('Expected a JSON array or { memories: [...] } export bundle.');
+      var res = await api('/api/import', {
+        method: 'POST',
+        body: JSON.stringify({ memories: list })
+      });
+      toast('Imported ' + res.imported + ' memory(ies), skipped ' + res.skipped);
+      nav(state.view);
+    } catch (err) {
+      toast('Import failed: ' + err.message, true);
+    } finally {
+      e.target.value = '';
+    }
   };
   el('btn-raw-load').onclick = loadRawTraces;
   el('btn-tr-clear').onclick = async function () {
@@ -2676,6 +2836,7 @@ export function renderStudioHtml(): string {
     else if (e.key === '5') nav('context');
     else if (e.key === '6') nav('requests');
     else if (e.key === '7') nav('diagnostics');
+    else if (e.key === '8') nav('connectors');
   });
 
   // Boot + live SSE auto-refresh when local files change (e.g. from MCP agent calls)

@@ -16,7 +16,7 @@
     }
   },
   "scripts": {
-    "build": "tsup && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
+    "build": "tsup && tsc -p tsconfig.build.json",
     "studio": "tsx src/cli.ts studio",
     "test": "vitest run",
     "check-types": "tsc --noEmit"

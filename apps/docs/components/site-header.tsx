@@ -169,6 +169,12 @@ export function SiteHeader() {
             >
               Playground
             </Link>
+            <Link
+              href="/docs/playground#studio"
+              className="header-nav-link"
+            >
+              Studio
+            </Link>
           </nav>
 
           <div className="header-actions">

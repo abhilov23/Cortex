@@ -7,7 +7,7 @@
   "types": "./dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsup src/index.ts src/representation/index.ts src/formation/index.ts src/storage/index.ts src/providers/index.ts src/retrieval/index.ts src/context/index.ts src/observability/index.ts src/runtime/index.ts --format esm --clean && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
+    "build": "tsup src/index.ts src/representation/index.ts src/formation/index.ts src/storage/index.ts src/providers/index.ts src/retrieval/index.ts src/context/index.ts src/observability/index.ts src/runtime/index.ts --format esm --clean && tsc -p tsconfig.build.json",
     "check-types": "tsc --noEmit"
   },
   "publishConfig": {
