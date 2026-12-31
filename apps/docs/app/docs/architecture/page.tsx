@@ -91,12 +91,14 @@ export default function ArchitecturePage() {
                 </td>
               </tr>
               <tr>
-                <td>Tool server &amp; plugins</td>
+                <td>Local DevTools &amp; tool server</td>
                 <td>
-                  <code>packages/mcp</code>, <code>plugins/*</code>
+                  <code>packages/studio</code>, <code>packages/mcp</code>,{" "}
+                  <code>plugins/*</code>
                 </td>
                 <td>
-                  Shared MCP stdio and HTTP/OpenAPI 3.1 server plus Antigravity,
+                  Local-first Cortex Studio CLI/UI (<code>JsonFileTraceStore</code>),
+                  shared MCP stdio &amp; HTTP/OpenAPI 3.1 server, plus Antigravity,
                   Claude, and ChatGPT plugin bundles.
                 </td>
               </tr>

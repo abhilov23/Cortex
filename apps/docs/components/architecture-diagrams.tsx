@@ -7,96 +7,142 @@ interface ArchNode {
   label: string;
   subtitle: string;
   tag?: string;
+  chips?: string[];
   accent?: boolean;
 }
 
-const LAYERS: Array<{ tier: string; nodes: ArchNode[] }> = [
+const LAYERS: Array<{ step: string; tier: string; nodes: ArchNode[]; columns?: number }> = [
   {
+    step: "01",
     tier: "Applications & plugins",
+    columns: 3,
     nodes: [
       {
         id: "portal",
         label: "apps/playground",
-        subtitle: "Cortex Portal (7 views)",
+        subtitle: "Cortex Portal (7-view browser debugger)",
       },
       {
         id: "docs",
         label: "apps/docs",
-        subtitle: "Documentation site",
+        subtitle: "Docs site & interactive trace workbench",
       },
       {
         id: "plugins",
         label: "plugins/*",
-        subtitle: "Antigravity, Claude, ChatGPT",
+        subtitle: "Antigravity, Claude & ChatGPT bundles",
       },
     ],
   },
   {
-    tier: "Tool server",
+    step: "02",
+    tier: "Local DevTools & tool servers",
+    columns: 2,
     nodes: [
+      {
+        id: "studio",
+        label: "@cortex/studio",
+        subtitle: "Local-first DevTools UI, CLI & JsonFileTraceStore",
+        tag: "127.0.0.1:4400",
+      },
       {
         id: "mcp",
         label: "@cortex/mcp",
-        subtitle: "MCP stdio + HTTP OpenAPI 3.1 + JsonFileMemoryStore",
+        subtitle: "MCP stdio, HTTP OpenAPI 3.1 & JsonFileMemoryStore",
       },
     ],
   },
   {
+    step: "03",
     tier: "Engine implementations",
+    columns: 1,
     nodes: [
       {
         id: "memory",
         label: "@cortex/memory",
-        subtitle:
-          "Formation, Hybrid Retrieval, Reranking, Lifecycle, Consolidation, Decay, ContextEngine, Diagnosis, Evals",
+        subtitle: "Composable memory, retrieval, context, diagnosis & eval pipelines",
+        chips: [
+          "Formation",
+          "Hybrid Retrieval",
+          "Reranking",
+          "Lifecycle",
+          "Consolidation",
+          "Decay",
+          "ContextEngine",
+          "Failure Diagnosis",
+          "Evals & Experiments",
+        ],
       },
     ],
   },
   {
+    step: "04",
     tier: "Storage adapters",
+    columns: 1,
     nodes: [
       {
         id: "storage",
         label: "@cortex/storage",
-        subtitle: "InMemoryStore, InMemoryTraceStore, InMemoryVectorStore",
+        subtitle: "Default in-memory implementations behind @cortex/core contracts",
+        chips: ["InMemoryStore", "InMemoryTraceStore", "InMemoryVectorStore"],
       },
     ],
   },
   {
-    tier: "Contracts & SDK",
+    step: "05",
+    tier: "Contracts & SDK foundation",
+    columns: 1,
     nodes: [
       {
         id: "core",
         label: "@cortex/core",
-        subtitle:
-          "Cortex SDK, contracts, conflict detector, resilience, trace stats",
-        tag: "zero runtime deps",
+        subtitle: "Minimal SDK & replaceable interfaces with zero external dependencies",
+        tag: "ZERO RUNTIME DEPS",
         accent: true,
+        chips: ["Cortex SDK", "MemoryStore", "Retriever", "TraceStore", "Conflict Detector", "Resilience"],
       },
     ],
   },
 ];
 
-function DownConnector({ split = false }: { split?: boolean }) {
-  if (split) {
+function TierConnector({ fromCount, toCount }: { fromCount: number; toCount: number }) {
+  if (fromCount === 3 && toCount === 2) {
     return (
       <svg
         className="arch-arrows"
-        viewBox="0 0 600 36"
+        viewBox="0 0 600 44"
         preserveAspectRatio="none"
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M100 0V14C100 20 104 22 110 22H290C296 22 300 24 300 30V34"
-          className="arch-line arch-line--accent"
+          d="M100 0V18H500V0"
+          className="arch-line arch-line--dashed"
+          vectorEffect="non-scaling-stroke"
         />
-        <path d="M300 0V34" className="arch-line arch-line--accent" />
-        <path
-          d="M500 0V14C500 20 496 22 490 22H310C304 22 300 24 300 30V34"
-          className="arch-line arch-line--accent"
-        />
-        <path d="M295 29L300 35L305 29" className="arch-head" />
+        <path d="M300 0V18" className="arch-line arch-line--dashed" vectorEffect="non-scaling-stroke" />
+        <path d="M150 18V40" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
+        <path d="M450 18V40" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
+        <path d="M145 34L150 41L155 34" className="arch-head" vectorEffect="non-scaling-stroke" />
+        <path d="M445 34L450 41L455 34" className="arch-head" vectorEffect="non-scaling-stroke" />
+        <rect x="296.5" y="14.5" width="7" height="7" transform="rotate(45 300 18)" className="arch-pin" />
+      </svg>
+    );
+  }
+
+  if (fromCount === 2 && toCount === 1) {
+    return (
+      <svg
+        className="arch-arrows"
+        viewBox="0 0 600 40"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M150 0V18H450V0" className="arch-line arch-line--dashed" vectorEffect="non-scaling-stroke" />
+        <path d="M300 18V36" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
+        <path d="M295 30L300 37L305 30" className="arch-head" vectorEffect="non-scaling-stroke" />
+        <rect x="296.5" y="14.5" width="7" height="7" transform="rotate(45 300 18)" className="arch-pin" />
       </svg>
     );
   }
@@ -104,14 +150,13 @@ function DownConnector({ split = false }: { split?: boolean }) {
   return (
     <svg
       className="arch-arrows arch-arrows--single"
-      viewBox="0 0 400 28"
+      viewBox="0 0 120 34"
       fill="none"
       aria-hidden="true"
     >
-      <path d="M200 0V24" className="arch-line arch-line--accent" />
-      <path d="M195 19L200 25L205 19" className="arch-head" />
-      <path d="M110 0V10C110 14 114 16 120 16H194" className="arch-line arch-line--muted" />
-      <path d="M290 0V10C290 14 286 16 280 16H206" className="arch-line arch-line--muted" />
+      <path d="M60 0V30" className="arch-line arch-line--accent" vectorEffect="non-scaling-stroke" />
+      <path d="M55 24L60 31L65 24" className="arch-head" vectorEffect="non-scaling-stroke" />
+      <rect x="57" y="1" width="6" height="6" transform="rotate(45 60 4)" className="arch-pin" />
     </svg>
   );
 }
@@ -119,34 +164,68 @@ function DownConnector({ split = false }: { split?: boolean }) {
 export function PackageGraphDiagram() {
   return (
     <div className="arch-card" aria-label="Cortex acyclic package dependency diagram">
-      {LAYERS.map((layer, idx) => (
-        <div key={layer.tier} className="arch-tier-block">
-          <div className="arch-tier-label">{layer.tier}</div>
-          <div
-            className={`arch-node-row ${
-              layer.nodes.length > 1 ? "arch-node-row--multi" : ""
-            }`}
-          >
-            {layer.nodes.map((node) => (
-              <div
-                key={node.id}
-                className={`arch-node ${node.accent ? "arch-node--accent" : ""}`}
-              >
-                <div className="arch-node-top">
-                  <code className="arch-node-title">{node.label}</code>
-                  {node.tag ? (
-                    <span className="arch-node-tag">{node.tag}</span>
-                  ) : null}
-                </div>
-                <p className="arch-node-sub">{node.subtitle}</p>
+      <div className="arch-head-bar">
+        <span className="arch-kicker">ARCHITECTURE · ACYCLIC DEPENDENCY GRAPH</span>
+        <span className="arch-legend">
+          <span className="arch-legend-dot" /> Strictly downward imports
+        </span>
+      </div>
+
+      <div className="arch-body">
+        {LAYERS.map((layer, idx) => {
+          const next = LAYERS[idx + 1];
+          const cols = layer.columns ?? 1;
+          return (
+            <div key={layer.tier} className="arch-tier-block">
+              <div className="arch-tier-label">
+                <span className="arch-tier-num">{layer.step}</span>
+                <span>{layer.tier}</span>
               </div>
-            ))}
-          </div>
-          {idx < LAYERS.length - 1 ? (
-            <DownConnector split={idx === 0} />
-          ) : null}
-        </div>
-      ))}
+              <div
+                className={`arch-node-row ${
+                  cols === 3
+                    ? "arch-node-row--3"
+                    : cols === 2
+                      ? "arch-node-row--2"
+                      : ""
+                }`}
+              >
+                {layer.nodes.map((node) => (
+                  <div
+                    key={node.id}
+                    className={`arch-node ${node.accent ? "arch-node--accent" : ""}`}
+                  >
+                    <span className="arch-corner arch-corner--tl" aria-hidden="true" />
+                    <span className="arch-corner arch-corner--br" aria-hidden="true" />
+                    <div className="arch-node-top">
+                      <span className="arch-node-title">{node.label}</span>
+                      {node.tag ? (
+                        <span className="arch-node-tag">{node.tag}</span>
+                      ) : null}
+                    </div>
+                    <p className="arch-node-sub">{node.subtitle}</p>
+                    {node.chips && node.chips.length > 0 ? (
+                      <div className="arch-chip-row">
+                        {node.chips.map((chip) => (
+                          <span key={chip} className="arch-chip">
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+              {next ? (
+                <TierConnector
+                  fromCount={layer.nodes.length}
+                  toCount={next.nodes.length}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -212,46 +291,52 @@ export function ExecutionPipelinesDiagram() {
   const active = FLOWS.find((f) => f.id === activeId) ?? FLOWS[0]!;
 
   return (
-    <div className="arch-card">
+    <div className="arch-card arch-card--flow">
       <div className="flow-tabs" role="tablist" aria-label="Execution pipelines">
-        {FLOWS.map((flow) => (
-          <button
-            key={flow.id}
-            type="button"
-            role="tab"
-            aria-selected={flow.id === active.id}
-            className={`hero-code-tab ${
-              flow.id === active.id ? "hero-code-tab--active" : ""
-            }`}
-            onClick={() => setActiveId(flow.id)}
-          >
-            {flow.label}
-          </button>
-        ))}
-        <span className="flow-trace-badge">emits: {active.traceKind}</span>
+        <div className="flow-tab-group">
+          {FLOWS.map((flow) => (
+            <button
+              key={flow.id}
+              type="button"
+              role="tab"
+              aria-selected={flow.id === active.id}
+              className={`flow-tab ${flow.id === active.id ? "flow-tab--active" : ""}`}
+              onClick={() => setActiveId(flow.id)}
+            >
+              {flow.label}
+            </button>
+          ))}
+        </div>
+        <span className="flow-trace-badge">EMITS: {active.traceKind}</span>
       </div>
 
       <div className="flow-steps-track">
         {active.steps.map((step, index) => (
           <div key={step.title} className="flow-step-wrap">
             <div className="flow-step-card">
-              <span className="flow-step-num">0{index + 1}</span>
+              <div className="flow-step-head">
+                <span className="flow-step-num">0{index + 1}</span>
+                <span className="flow-step-pin" aria-hidden="true" />
+              </div>
               <strong className="flow-step-title">{step.title}</strong>
               <span className="flow-step-detail">{step.detail}</span>
             </div>
             {index < active.steps.length - 1 ? (
               <svg
-                className="pipeline-connector"
-                viewBox="0 0 24 12"
+                className="flow-arrow"
+                viewBox="0 0 28 12"
                 fill="none"
                 aria-hidden="true"
               >
                 <path
-                  d="M0 6H20M16 2L21 6L16 10"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  d="M0 6H22"
+                  className="arch-line arch-line--accent"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d="M18 2L23 6L18 10"
+                  className="arch-head"
+                  vectorEffect="non-scaling-stroke"
                 />
               </svg>
             ) : null}

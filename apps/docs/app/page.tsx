@@ -229,7 +229,7 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">Four packages, one acyclic graph</h2>
+            <h2 className="section-title">Five packages, one acyclic graph</h2>
             <p className="section-desc">
               Every layer depends strictly downward with zero circular imports.
             </p>
@@ -302,6 +302,25 @@ export default function HomePage() {
                   <td>
                     Shared persistent tool server backing the Antigravity,
                     Claude, and ChatGPT plugins.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>@cortex/studio</code>
+                  </td>
+                  <td>
+                    <code>cortex studio</code> CLI, HTTP UI &amp;{" "}
+                    <code>JsonFileTraceStore</code>
+                  </td>
+                  <td>
+                    <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}
+                    <code>@cortex/memory</code>, <code>@cortex/mcp</code>
+                  </td>
+                  <td>
+                    Local-first, account-free DevTools UI at{" "}
+                    <code>127.0.0.1:4400</code> for memories, timelines,
+                    correlated request pipelines, diagnosis, evals, and
+                    experiments.
                   </td>
                 </tr>
               </tbody>
