@@ -1996,7 +1996,7 @@
   --dither-2: #8ab8ff;
   --dither-3: #428cff;
   --dither-4: #0562ef;
-  --dither-word-top: #8cb9ff;
+  --dither-word-top: #74a9ff;
   --dither-word-bot: #d6e6ff;
 }
 
@@ -2160,6 +2160,8 @@
 
 .dither-wordmark {
   width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
   height: auto;
   display: block;
 }
