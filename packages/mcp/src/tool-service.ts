@@ -6,6 +6,8 @@ import {
   type MemoryStore,
   type MemoryType,
   type RetrievalStrategy,
+  type TraceRecordKind,
+  type TraceStore,
 } from "@cortex/core";
 import {
   BasicContextBuilder,
@@ -17,6 +19,7 @@ import {
 } from "@cortex/memory";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
 import { JsonFileMemoryStore } from "./json-file-store";
+import { JsonFileTraceStore } from "./json-file-trace-store";
 
 export interface CortexToolDefinition {
   name: string;
@@ -142,6 +145,33 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
       },
     },
   },
+  {
+    name: "cortex_get_traces",
+    description:
+      "Query structured observability traces recorded across formation, storage, lifecycle, retrieval, context, and model calls.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: {
+          type: "string",
+          enum: [
+            "formation",
+            "retrieval",
+            "context",
+            "lifecycle",
+            "storage",
+            "consolidation",
+            "decay",
+            "model_call",
+          ],
+        },
+        correlationId: { type: "string" },
+        namespace: { type: "string" },
+        userId: { type: "string" },
+        limit: { type: "number", default: 50 },
+      },
+    },
+  },
 ];
 
 function extractScope(args: Record<string, unknown>): MemoryScope {
@@ -163,13 +193,15 @@ function extractScope(args: Record<string, unknown>): MemoryScope {
 
 export interface CortexToolServiceOptions {
   dataPath?: string;
+  tracePath?: string;
   store?: MemoryStore;
+  traceStore?: TraceStore;
   redact?: boolean;
 }
 
 export class CortexToolService {
   readonly store: MemoryStore;
-  readonly traceStore = new InMemoryTraceStore();
+  readonly traceStore: TraceStore;
   readonly embedder = new CachedEmbedder(new LocalHashEmbedder(128));
   readonly retriever: HybridRetriever;
   readonly contextBuilder: BasicContextBuilder;
@@ -181,6 +213,11 @@ export class CortexToolService {
       (options.dataPath
         ? new JsonFileMemoryStore(options.dataPath)
         : new InMemoryStore());
+    this.traceStore =
+      options.traceStore ??
+      (options.tracePath
+        ? new JsonFileTraceStore(options.tracePath)
+        : new InMemoryTraceStore());
     this.retriever = new HybridRetriever({
       store: this.store,
       embedder: this.embedder,
@@ -321,6 +358,23 @@ export class CortexToolService {
               ? rawArgs.modelOutput
               : undefined,
         });
+      }
+
+      case "cortex_get_traces": {
+        const traces = await this.traceStore.list({
+          kind:
+            typeof rawArgs.kind === "string"
+              ? (rawArgs.kind as TraceRecordKind)
+              : undefined,
+          correlationId:
+            typeof rawArgs.correlationId === "string"
+              ? rawArgs.correlationId
+              : undefined,
+          namespace: scope.namespace,
+          userId: scope.userId,
+          limit: typeof rawArgs.limit === "number" ? rawArgs.limit : 50,
+        });
+        return { count: traces.length, traces };
       }
 
       default:

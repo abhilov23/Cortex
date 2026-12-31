@@ -19,8 +19,9 @@ describe("@cortex/mcp server and plugins", () => {
     const dir = mkdtempSync(join(tmpdir(), "cortex-mcp-"));
     tempDirs.push(dir);
     const dataPath = join(dir, "memories.json");
+    const tracePath = join(dir, "traces.json");
 
-    const service = new CortexToolService({ dataPath });
+    const service = new CortexToolService({ dataPath, tracePath });
 
     const init = await handleMcpRequest(service, {
       jsonrpc: "2.0",
@@ -59,8 +60,14 @@ describe("@cortex/mcp server and plugins", () => {
     expect(remembered.memories).toHaveLength(1);
     const memId = remembered.memories[0]!.id;
 
-    // Reload from disk to confirm persistence across restarts
-    const reloaded = new CortexToolService({ dataPath });
+    // Reload from disk to confirm memory AND trace persistence across restarts
+    const reloaded = new CortexToolService({ dataPath, tracePath });
+    const persistedTraces = (await reloaded.callTool("cortex_get_traces", {
+      userId: "u1",
+      limit: 20,
+    })) as { count: number; traces: Array<{ kind: string }> };
+    expect(persistedTraces.count).toBeGreaterThanOrEqual(2);
+    expect(persistedTraces.traces.some((t) => t.kind === "formation")).toBe(true);
     const recallResp = await handleMcpRequest(reloaded, {
       jsonrpc: "2.0",
       id: 4,

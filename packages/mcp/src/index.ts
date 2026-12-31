@@ -1,4 +1,5 @@
 export { JsonFileMemoryStore } from "./json-file-store";
+export { JsonFileTraceStore } from "./json-file-trace-store";
 export {
   CORTEX_TOOL_DEFINITIONS,
   CortexToolService,

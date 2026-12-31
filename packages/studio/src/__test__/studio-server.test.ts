@@ -201,11 +201,39 @@ describe("Cortex Studio HTTP server", () => {
       expect(evals.total).toBe(14);
       expect(evals.passed).toBeGreaterThan(0);
 
-      // Experiments
+      // Connectors status (never exposes raw API keys)
+      const connectors = await (await fetch(`${url}/api/connectors`)).json();
+      expect(connectors.local.configured).toBe(true);
+      expect(typeof connectors.supermemory.configured).toBe("boolean");
+      expect(typeof connectors.mem0.configured).toBe("boolean");
+      expect(JSON.stringify(connectors)).not.toContain("apiKey");
+
+      // Experiments (built-in + custom dataset)
       const exp = await (
         await fetch(`${url}/api/experiments`, { method: "POST" })
       ).json();
       expect(exp.report.variants.length).toBe(3);
+
+      const customExp = await (
+        await fetch(`${url}/api/experiments`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Custom check",
+            dataset: [
+              {
+                id: "c1",
+                observations: ["I use Postgres for billing."],
+                query: "billing database",
+                expectedTerms: ["postgres"],
+                k: 1,
+                tokenBudget: 40,
+              },
+            ],
+          }),
+        })
+      ).json();
+      expect(customExp.report.sampleCount).toBe(1);
 
       // Export
       const exported = await (

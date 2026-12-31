@@ -444,7 +444,24 @@ export function createStudioServer(service: StudioService): Server {
         return;
       }
 
+      if (method === "GET" && path === "/api/connectors") {
+        sendJson(res, 200, service.getConnectorsStatus());
+        return;
+      }
+
       if (method === "POST" && path === "/api/experiments") {
+        const body = await readJsonBody(req);
+        if (Array.isArray(body.dataset) && body.dataset.length > 0) {
+          sendJson(
+            res,
+            200,
+            await service.runCustomExperiment(
+              asString(body.name) ?? "Custom Studio Experiment",
+              body.dataset as Parameters<StudioService["runCustomExperiment"]>[1],
+            ),
+          );
+          return;
+        }
         sendJson(res, 200, await service.runExperimentSuite());
         return;
       }

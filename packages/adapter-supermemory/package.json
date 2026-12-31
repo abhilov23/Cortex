@@ -1,0 +1,21 @@
+{
+  "name": "@cortex/adapter-supermemory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "check-types": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cortex/core": "workspace:*",
+    "@cortex/memory": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.4.1",
+    "vitest": "^5.1.2"
+  }
+}

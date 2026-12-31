@@ -38,6 +38,7 @@ import {
   type ContextEngineItem,
   type DecayPolicy,
   type EvalConfig,
+  type ExperimentSample,
 } from "@cortex/memory";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
 import { JsonFileTraceStore } from "./json-file-trace-store";
@@ -631,5 +632,42 @@ export class StudioService {
 
   async exportAll(scope: MemoryScope = {}) {
     return this.governance.exportMemories(scope);
+  }
+
+  getConnectorsStatus() {
+    const smKey = process.env.SUPERMEMORY_API_KEY?.trim();
+    const m0Key = process.env.MEM0_API_KEY?.trim();
+    return {
+      local: {
+        configured: true,
+        mode: "local-first",
+        dataPath: this.dataPath,
+        tracePath: this.tracePath,
+      },
+      supermemory: {
+        configured: Boolean(smKey),
+        envVar: "SUPERMEMORY_API_KEY",
+        baseUrl: process.env.SUPERMEMORY_BASE_URL?.trim() || "https://api.supermemory.ai",
+        defaultNamespace: process.env.SUPERMEMORY_NAMESPACE?.trim() || "default",
+      },
+      mem0: {
+        configured: Boolean(m0Key),
+        envVar: "MEM0_API_KEY",
+        baseUrl: process.env.MEM0_BASE_URL?.trim() || "https://api.mem0.ai/v1",
+      },
+    };
+  }
+
+  async runCustomExperiment(name: string, dataset: ExperimentSample[]) {
+    const report = await runExperiment({
+      name: name.trim() || "Custom Studio Experiment",
+      dataset,
+      variants: DEFAULT_EXPERIMENT_VARIANTS,
+    });
+    const base = report.variants[0];
+    const cand = report.variants[report.variants.length - 1];
+    const regression =
+      base && cand ? checkRegression(base.mrr, cand.mrr, "MRR", 0.05) : null;
+    return { report, regression };
   }
 }

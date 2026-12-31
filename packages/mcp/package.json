@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start:stdio": "tsx src/bin/stdio.ts",
+    "start:http": "tsx src/bin/http.ts",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
   },

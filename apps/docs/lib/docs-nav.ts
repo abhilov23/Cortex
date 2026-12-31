@@ -62,6 +62,11 @@ export const DOC_NAV: NavGroup[] = [
         description: "Swap in custom formers, stores, and retrievers without coupling.",
       },
       {
+        title: "MCP, Middleware & Adapters",
+        href: "/docs/mcp",
+        description: "Live MCP-to-Studio traces, Supermemory/Mem0 adapters, turn runner, and sinks.",
+      },
+      {
         title: "Studio, Portal & Roadmap",
         href: "/docs/playground",
         description: "Launch Cortex Studio (npx cortex studio), run the Portal, inspect traces and evals.",
@@ -231,6 +236,13 @@ export const SEARCH_INDEX: SearchEntry[] = [
     href: "/docs/guides/custom-former#retriever",
     keywords: "vector embedding hybrid reranker custom Retriever",
     excerpt: "Plug in semantic or hybrid retrieval while emitting the same RetrievalTrace contract.",
+  },
+  {
+    title: "MCP Server & External Adapters",
+    section: "Guides & tooling",
+    href: "/docs/mcp",
+    keywords: "mcp stdio openapi cortex_get_traces supermemory mem0 middleware turn runner jsonl webhook sink",
+    excerpt: "Share live MCP traces with Studio, plug in Supermemory/Mem0, and correlate LLM turns.",
   },
   {
     title: "Cortex Studio (local DevTools)",

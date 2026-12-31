@@ -12,7 +12,10 @@ const CORTEX_TYPES = `export interface CortexOptions {
   store: MemoryStore;
   former: MemoryFormer;
   retriever: Retriever;
+  embedder?: EmbeddingProvider;
   traceStore?: TraceStore;
+  redactor?: (text: string) => string;
+  defaultTtlMs?: number;
   idGenerator?: () => string;
   now?: () => Date;
 }
@@ -26,8 +29,8 @@ export type RecallResult = RetrievalResult;
 
 export class Cortex {
   constructor(options: CortexOptions);
-  remember(input: MemoryInput): Promise<RememberResult>;
-  recall(query: RetrievalQuery): Promise<RetrievalResult>;
+  remember(input: MemoryInput): Promise<RememberResult>; // supports correlationId, idempotencyKey, ttlMs
+  recall(query: RetrievalQuery): Promise<RetrievalResult>; // supports strategy, asOf
   forget(memoryId: string): Promise<boolean>;
 }`;
 
@@ -110,7 +113,8 @@ export interface MemoryStore {
 }
 
 export type TraceRecordKind =
-  | "formation" | "retrieval" | "context" | "lifecycle" | "storage";
+  | "formation" | "retrieval" | "context" | "lifecycle"
+  | "storage" | "consolidation" | "decay" | "model_call";
 
 export interface TraceRecord<TKind extends TraceRecordKind = TraceRecordKind, TPayload = unknown> {
   id: string;
@@ -118,15 +122,23 @@ export interface TraceRecord<TKind extends TraceRecordKind = TraceRecordKind, TP
   timestamp: Date;
   durationMs: number;
   summary: string;
+  correlationId?: string;
   scope?: MemoryScope;
+  error?: string;
   payload: TPayload;
+}
+
+export interface TraceSink {
+  onTrace(record: TraceRecord): void | Promise<void>;
 }
 
 export interface TraceStore {
   record(entry: TraceRecord): Promise<TraceRecord>;
-  list(filter?: { kind?: TraceRecordKind; userId?: string; limit?: number }): Promise<TraceRecord[]>;
+  list(filter?: TraceFilter): Promise<TraceRecord[]>;
   clear(): Promise<void>;
-}`;
+}
+
+export function aggregateTraceStats(records: TraceRecord[]): TraceStats;`;
 
 const RETRIEVAL_TYPES = `export interface RetrievalCandidateTrace {
   memoryId: string;
@@ -198,27 +210,53 @@ export interface ContextResult {
 const MEMORY_PACKAGE_TYPES = `// Formation & Retrieval
 export class BasicMemoryFormer implements MemoryFormer { ... }
 export class BasicRetriever implements Retriever { ... }
-export function lexicalScore(query: string, content: string): number;
-export function recencyScore(createdAt: Date, now?: Date): number;
+export class HybridRetriever implements Retriever { ... } // hybrid | semantic | lexical + asOf + reranking
+export class LocalHashEmbedder implements EmbeddingProvider { ... }
+export class CachedEmbedder implements EmbeddingProvider { ... }
 
-// Lifecycle
+// Lifecycle, Consolidation & Decay
 export class MemoryLifecycle {
-  constructor(options: { store: MemoryStore; traceStore?: TraceStore; now?: () => Date });
   update(id: string, nextContent: string, reason?: string): Promise<Memory | null>;
   archive(id: string, reason?: string): Promise<Memory | null>;
   supersede(oldId: string, newId: string, reason?: string): Promise<{ superseded: Memory; replacement: Memory } | null>;
+  resolveConflict(keepId: string, otherId: string, mode: ConflictResolutionMode, reason?: string): Promise<...>;
+  listConflicts(scope: MemoryScope): Promise<ConflictPair[]>;
 }
+export class MemoryConsolidator { consolidate(scope: MemoryScope, opts?): Promise<ConsolidationReport>; }
+export class MemoryDecayEngine { evaluate(scope: MemoryScope, policy: DecayPolicy): Promise<DecayReport>; apply(...): Promise<DecayReport>; }
 
-// Context Engineering
+// Context Engineering & Diagnosis
 export function estimateTokens(text: string): number;
-export class BasicContextBuilder implements ContextBuilder {
-  constructor(options: { store: MemoryStore; retriever: Retriever; traceStore?: TraceStore; now?: () => Date });
-  build(request: ContextRequest): Promise<ContextResult>;
-}
+export class BasicContextBuilder implements ContextBuilder { ... }
+export class ContextEngine { assemble(request: ContextEngineRequest): Promise<ContextEngineResult>; }
+export function diagnosePipelineFailure(request: DiagnosisRequest): Promise<DiagnosisReport>;
 
-// Evals
-export const DEFAULT_EVAL_CASES: EvalCase[];
-export function runEvalSuite(cases?: EvalCase[]): Promise<EvalSuiteResult>;`;
+// Governance, Queue, Middleware & Trace Sinks
+export class MemoryGovernance { exportMemories(scope); purgeExpired(scope); purgeScope(scope); }
+export class AsyncMemoryQueue { enqueue(input); flush(): Promise<AsyncQueueFlushResult>; }
+export function createCortexTurnRunner(options: CortexTurnRunnerOptions);
+export function createJsonlTraceSink(writeLine?);
+export function createWebhookTraceSink(options: WebhookTraceSinkOptions);
+
+// Evals & Experiments
+export const DEFAULT_EVAL_CASES: EvalCase[]; // 14 cases
+export function runEvalSuite(cases: EvalCase[], config: EvalConfig): Promise<EvalSuiteResult>;
+export function compareEvalSuites(baseline, candidate): EvalComparison;
+export function runExperiment(params): Promise<ExperimentReport>;
+export function checkRegression(baselineValue, candidateValue, metric, maxAllowedDrop?): RegressionCheck;
+
+// Resilience (@cortex/core)
+export class CortexError / CortexConfigError / CortexTimeoutError / CortexProviderError;
+export function withTimeout<T>(promise, timeoutMs, label): Promise<T>;
+export function withRetry<T>(operation, options?): Promise<T>;
+export function safeParseJson<T>(raw: string);
+export function redactSensitiveText(text: string): string;
+
+// MCP, Studio & External Adapters
+// @cortex/mcp: JsonFileMemoryStore, JsonFileTraceStore, CortexToolService, startMcpStdioServer, createCortexHttpServer
+// @cortex/studio: StudioService, createStudioServer, startStudioServer, renderStudioHtml
+// @cortex/adapter-supermemory: SupermemoryClient, SupermemoryStore, SupermemoryRetriever, SupermemoryContextSource
+// @cortex/adapter-mem0: Mem0Client, Mem0Store, Mem0Retriever`;
 
 export default function ApiReferencePage() {
   return (

@@ -1117,6 +1117,10 @@ export function renderStudioHtml(): string {
             <span class="muted">Compares Lexical Baseline vs Semantic Only vs Hybrid + Rerank + Compress with MRR regression gate.</span>
             <button class="btn primary" id="btn-exp-run">Run A/B Experiment</button>
           </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="exp-dataset">Optional Custom Dataset JSON (array of ExperimentSample)</label>
+            <textarea class="textarea" id="exp-dataset" style="min-height:68px;" placeholder='[{"id":"custom-1","observations":["I use Postgres for billing."],"query":"billing database","expectedTerms":["postgres"],"k":1,"tokenBudget":40}]'></textarea>
+          </div>
         </div>
         <div id="exp-result" style="margin-top:12px;"></div>
       </div>
@@ -1307,10 +1311,16 @@ export function renderStudioHtml(): string {
       el('ov-dist').innerHTML = distHtml || '<div class="muted">No memories yet.</div>';
       el('ov-cache-stat').textContent = 'hits ' + (ec.hits || 0) + ' / misses ' + (ec.misses || 0);
 
+      var conn = await api('/api/connectors');
       el('ov-storage').innerHTML =
         '<div class="kv-k">Mode</div><div>' + esc(data.mode) + ' (account-free)</div>' +
         '<div class="kv-k">Memory File</div><div class="mono small">' + esc(data.dataPath) + '</div>' +
         '<div class="kv-k">Trace File</div><div class="mono small">' + esc(data.tracePath) + '</div>' +
+        '<div class="kv-k">Connectors</div><div>' +
+          '<span class="badge b-green" style="margin-right:4px;">local:active</span>' +
+          '<span class="badge ' + (conn.supermemory.configured ? 'b-green' : 'b-gray') + '" style="margin-right:4px;">supermemory:' + (conn.supermemory.configured ? 'ready' : 'unset') + '</span>' +
+          '<span class="badge ' + (conn.mem0.configured ? 'b-green' : 'b-gray') + '">mem0:' + (conn.mem0.configured ? 'ready' : 'unset') + '</span>' +
+        '</div>' +
         '<div class="kv-k">Trace Kinds</div><div>' +
           Object.keys(ts.byKind || {}).map(function (k) {
             return '<span class="badge b-gray" style="margin-right:4px;">' + esc(k) + ':' + ts.byKind[k] + '</span>';
@@ -1978,7 +1988,18 @@ export function renderStudioHtml(): string {
 
   async function runExperiments() {
     try {
-      var data = await api('/api/experiments', { method: 'POST' });
+      var rawDs = el('exp-dataset') ? el('exp-dataset').value.trim() : '';
+      var payload = {};
+      if (rawDs) {
+        var parsed = JSON.parse(rawDs);
+        if (!Array.isArray(parsed)) throw new Error('Custom dataset must be a JSON array.');
+        payload.dataset = parsed;
+        payload.name = 'Custom Studio Dataset';
+      }
+      var data = await api('/api/experiments', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
       var rep = data.report;
       var reg = data.regression;
       el('exp-result').innerHTML =
