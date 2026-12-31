@@ -199,8 +199,8 @@ export default function HomePage() {
               </h2>
             </div>
             <p className="section-desc section-desc--light">
-              Select any layer in the isometric stack or pipeline bar to inspect
-              its contract, emitted signals, and usage snippet.
+              Hover, click, or arrow-key through the 3D exploded stack to watch
+              traces travel between layers and inspect each contract live.
             </p>
           </div>
           <AgentLayerStack />
