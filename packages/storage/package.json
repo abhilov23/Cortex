@@ -3,7 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@cortex/core": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
