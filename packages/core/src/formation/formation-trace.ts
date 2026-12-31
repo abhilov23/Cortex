@@ -1,0 +1,24 @@
+import type { MemoryMetadata, MemoryType } from "../representation";
+
+export type FormationDecision = "store" | "skip";
+
+export interface FormationCandidateTrace {
+  content: string;
+  type?: MemoryType;
+  importance?: number;
+  confidence?: number;
+  decision: FormationDecision;
+  reason: string;
+  memoryId?: string;
+  duplicateOfMemoryId?: string;
+  metadata?: MemoryMetadata;
+}
+
+export interface FormationTrace {
+  input: string;
+  candidateCount: number;
+  acceptedCount: number;
+  skippedCount: number;
+  candidates: FormationCandidateTrace[];
+  durationMs: number;
+}

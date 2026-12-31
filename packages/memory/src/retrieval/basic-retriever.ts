@@ -35,8 +35,9 @@ export class BasicRetriever implements Retriever {
     const selectedIds = new Set(selected.map(({ memory }) => memory.id));
 
     const traces: RetrievalCandidateTrace[] = scored.map(
-      ({ memory, trace }) => ({
+      ({ memory, trace }, index) => ({
         ...trace,
+        rank: index + 1,
         selected: selectedIds.has(memory.id),
         reason: selectedIds.has(memory.id)
           ? "Selected within retrieval limit."
@@ -69,6 +70,8 @@ export class BasicRetriever implements Retriever {
 
       trace: {
         memoryId: memory.id,
+        content: memory.content,
+        memoryType: memory.type,
         relevanceScore: relevance,
         importanceScore: importance,
         recencyScore: recency,

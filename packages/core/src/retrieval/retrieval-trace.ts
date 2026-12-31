@@ -1,5 +1,10 @@
+import type { MemoryType } from "../representation";
+
 export interface RetrievalCandidateTrace {
   memoryId: string;
+  content?: string;
+  memoryType?: MemoryType;
+  rank?: number;
 
   relevanceScore: number;
   importanceScore: number;

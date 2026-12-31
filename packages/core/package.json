@@ -3,9 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./representation": "./src/representation/index.ts",
-    "./retrieval": "./src/retrieval/index.ts"
+    "./formation": "./src/formation/index.ts",
+    "./storage": "./src/storage/index.ts",
+    "./retrieval": "./src/retrieval/index.ts",
+    "./runtime": "./src/runtime/index.ts"
   }
 }

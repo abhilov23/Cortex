@@ -213,4 +213,94 @@ describe("BasicRetriever", () => {
     expect(rejected?.selected).toBe(false);
     expect(rejected?.reason).toBe("Excluded by retrieval limit.");
   });
+
+  it("should include content, memoryType, rank, and durationMs in trace", async () => {
+    await store.create(
+      createMemory({
+        id: "mem_first",
+        content: "User prefers TypeScript for backend development.",
+        type: "semantic",
+      }),
+    );
+
+    await store.create(
+      createMemory({
+        id: "mem_second",
+        content: "User likes coffee in the morning.",
+        type: "episodic",
+      }),
+    );
+
+    const result = await retriever.retrieve({
+      query: "TypeScript backend",
+      scope: {
+        userId: "user_1",
+      },
+      limit: 1,
+    });
+
+    expect(result.trace.durationMs).toBeGreaterThanOrEqual(0);
+    expect(result.trace.candidates[0]).toMatchObject({
+      memoryId: "mem_first",
+      content: "User prefers TypeScript for backend development.",
+      memoryType: "semantic",
+      rank: 1,
+      selected: true,
+    });
+    expect(result.trace.candidates[1]).toMatchObject({
+      memoryId: "mem_second",
+      content: "User likes coffee in the morning.",
+      memoryType: "episodic",
+      rank: 2,
+      selected: false,
+    });
+  });
+
+  it("should factor importance and recency into ranking when relevance ties", async () => {
+    const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
+    const recentDate = new Date();
+
+    await store.create(
+      createMemory({
+        id: "low_score",
+        content: "User prefers TypeScript for backend APIs.",
+        importance: 0.2,
+        createdAt: oldDate,
+      }),
+    );
+
+    await store.create(
+      createMemory({
+        id: "high_score",
+        content: "User prefers TypeScript for backend APIs.",
+        importance: 0.95,
+        createdAt: recentDate,
+      }),
+    );
+
+    const result = await retriever.retrieve({
+      query: "TypeScript backend",
+      scope: { userId: "user_1" },
+    });
+
+    expect(result.memories[0]?.id).toBe("high_score");
+    expect(result.trace.candidates[0]?.finalScore).toBeGreaterThan(
+      result.trace.candidates[1]?.finalScore ?? 0,
+    );
+  });
+
+  it("should return no memories when limit is 0", async () => {
+    await store.create(createMemory({ id: "mem_1" }));
+
+    const result = await retriever.retrieve({
+      query: "TypeScript",
+      scope: { userId: "user_1" },
+      limit: 0,
+    });
+
+    expect(result.memories).toHaveLength(0);
+    expect(result.trace.candidateCount).toBe(1);
+    expect(result.trace.selectedCount).toBe(0);
+    expect(result.trace.candidates[0]?.selected).toBe(false);
+  });
 });

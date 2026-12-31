@@ -1,102 +1,250 @@
-import Image, { type ImageProps } from "next/image";
-import { Button } from "@repo/ui/button";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { AsciiField } from "../components/ascii-field";
+import { CommandChip } from "../components/command-chip";
+import { TraceWorkbench } from "../components/trace-workbench";
+import { DOC_NAV } from "../lib/docs-nav";
 
-type Props = Omit<ImageProps, "src"> & {
-  srcLight: string;
-  srcDark: string;
-};
+const HERO_SNIPPET = `import { Cortex } from "@cortex/core";
+import { InMemoryStore } from "@cortex/storage";
+import { BasicMemoryFormer, BasicRetriever } from "@cortex/memory";
 
-const ThemeImage = (props: Props) => {
-  const { srcLight, srcDark, ...rest } = props;
+const store = new InMemoryStore();
+const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  retriever: new BasicRetriever(store),
+});
 
+const saved = await cortex.remember({
+  content: "I primarily use TypeScript for backend development.",
+  scope: { userId: "user_1" },
+});
+
+const found = await cortex.recall({
+  query: "What language does the user use for backend?",
+  scope: { userId: "user_1" },
+  limit: 5,
+});`;
+
+const DOC_CARDS = DOC_NAV.flatMap((group) => group.items).filter(
+  (item) => item.href !== "/",
+);
+
+export default function HomePage() {
   return (
     <>
-      <Image {...rest} src={srcLight} className="imgLight" />
-      <Image {...rest} src={srcDark} className="imgDark" />
-    </>
-  );
-};
+      <section className="hero">
+        <div className="hero-fallback-grid" aria-hidden="true" />
+        <AsciiField />
+        <div className="container hero-inner">
+          <div className="hero-copy">
+            <h1 className="hero-title">Memory you can inspect.</h1>
+            <p className="hero-lead">
+              TypeScript memory runtime returning structured traces for every
+              formation and retrieval decision.
+            </p>
+            <div className="hero-actions">
+              <Link href="/docs/quickstart" className="key key--primary">
+                Read the quickstart
+              </Link>
+              <Link href="/docs/api" className="key">
+                API reference
+              </Link>
+            </div>
+            <CommandChip command="pnpm add @cortex/core @cortex/storage @cortex/memory" />
+          </div>
 
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <ThemeImage
-          className={styles.logo}
-          srcLight="turborepo-dark.svg"
-          srcDark="turborepo-light.svg"
-          alt="Turborepo logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>apps/docs/app/page.tsx</code>
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new/clone?demo-description=Learn+to+implement+a+monorepo+with+a+two+Next.js+sites+that+has+installed+three+local+packages.&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F4K8ZISWAzJ8X1504ca0zmC%2F0b21a1c6246add355e55816278ef54bc%2FBasic.png&demo-title=Monorepo+with+Turborepo&demo-url=https%3A%2F%2Fexamples-basic-web.vercel.sh%2F&from=templates&project-name=Monorepo+with+Turborepo&repository-name=monorepo-turborepo&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fturborepo%2Ftree%2Fmain%2Fexamples%2Fbasic&root-directory=apps%2Fdocs&skippable-integrations=1&teamSlug=vercel&utm_source=create-turbo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://turborepo.dev/docs?utm_source"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+          <div className="hero-aside">
+            <div className="graphite-bar">
+              <span className="graphite-filename">runtime.ts</span>
+              <span>TypeScript</span>
+            </div>
+            <pre className="graphite-pre">
+              <code>{HERO_SNIPPET}</code>
+            </pre>
+          </div>
         </div>
-        <Button appName="docs" className={styles.secondary}>
-          Open alert
-        </Button>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://vercel.com/templates?search=turborepo&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://turborepo.dev?utm_source=create-turbo"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to turborepo.dev →
-        </a>
-      </footer>
-    </div>
+      </section>
+
+      <section className="section section--paper-2">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">Every decision leaves a trace</h2>
+            <p className="section-desc">
+              Edit the message or query below to run the real Cortex runtime in
+              your browser and inspect both FormationTrace and RetrievalTrace.
+            </p>
+          </div>
+          <TraceWorkbench />
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">Three packages, one clear boundary</h2>
+            <p className="section-desc">
+              Dependencies flow strictly downward with zero circular imports.
+            </p>
+          </div>
+
+          <div className="table-wrap">
+            <table className="api-table">
+              <thead>
+                <tr>
+                  <th>Package</th>
+                  <th>Exports</th>
+                  <th>Depends on</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="is-highlighted">
+                  <td>
+                    <code>@cortex/core</code>
+                  </td>
+                  <td>
+                    <code>Cortex</code>, contracts, trace types
+                  </td>
+                  <td>None</td>
+                  <td>
+                    Public SDK plus representation, formation, storage, and
+                    retrieval interfaces.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>@cortex/storage</code>
+                  </td>
+                  <td>
+                    <code>InMemoryStore</code>, storage types
+                  </td>
+                  <td>
+                    <code>@cortex/core</code>
+                  </td>
+                  <td>
+                    Reference in-memory adapter and re-exported storage
+                    contracts.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>@cortex/memory</code>
+                  </td>
+                  <td>
+                    <code>BasicMemoryFormer</code>, <code>BasicRetriever</code>
+                  </td>
+                  <td>
+                    <code>@cortex/core</code>, <code>@cortex/storage</code>
+                  </td>
+                  <td>
+                    Deterministic rule-based formation, lexical and recency
+                    scoring, and ranked retrieval.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>apps/playground</code>
+                  </td>
+                  <td>Inspector web app</td>
+                  <td>All three packages</td>
+                  <td>
+                    Browser tool to form memories, inspect scope state, and
+                    debug retrieval traces.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section--paper-2">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">Public SDK surface</h2>
+            <p className="section-desc">
+              The runtime coordinates injected abstractions without coupling to
+              a database or LLM provider.
+            </p>
+          </div>
+
+          <div className="flow-grid">
+            <div className="flow-item">
+              <h3 className="flow-item-title">Formation &amp; storage</h3>
+              <code className="flow-item-pkg">cortex.remember(input)</code>
+              <p className="flow-item-copy">
+                Extracts candidates, filters duplicates inside the exact scope,
+                persists accepted memories, and returns FormationTrace.
+              </p>
+            </div>
+            <div className="flow-item">
+              <h3 className="flow-item-title">Retrieval &amp; ranking</h3>
+              <code className="flow-item-pkg">cortex.recall(query)</code>
+              <p className="flow-item-copy">
+                Scores scoped candidates on relevance, importance, and recency,
+                applies the limit, and returns RetrievalTrace.
+              </p>
+            </div>
+            <div className="flow-item">
+              <h3 className="flow-item-title">Explicit deletion</h3>
+              <code className="flow-item-pkg">cortex.forget(id)</code>
+              <p className="flow-item-copy">
+                Removes a memory record through the configured MemoryStore
+                contract and reports whether it existed.
+              </p>
+            </div>
+            <div className="flow-item">
+              <h3 className="flow-item-title">Swappable engines</h3>
+              <code className="flow-item-pkg">MemoryFormer</code>
+              <p className="flow-item-copy">
+                Replace BasicMemoryFormer, InMemoryStore, or BasicRetriever with
+                custom or LLM-backed implementations.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">Documentation index</h2>
+            <p className="section-desc">
+              Guides, architecture notes, and complete TypeScript references.
+            </p>
+          </div>
+
+          <div className="index-grid">
+            {DOC_CARDS.map((item) => (
+              <Link key={item.href} href={item.href} className="index-link">
+                <span className="index-link-title">{item.title}</span>
+                <span className="index-link-desc">{item.description}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="close-band">
+        <div className="container close-inner">
+          <div>
+            <h2>Start with a working slice</h2>
+            <p className="section-desc">
+              Run the quickstart in Node or inspect live traces in the local
+              playground.
+            </p>
+          </div>
+          <div className="hero-actions">
+            <Link href="/docs/quickstart" className="key key--primary">
+              Open quickstart
+            </Link>
+            <Link href="/docs/playground" className="key">
+              Playground guide
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
