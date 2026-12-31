@@ -261,6 +261,7 @@ export class Cortex {
             version: nextVersion,
           },
           input.scope,
+          input.correlationId,
         );
 
         finalTraceCandidates.push({
@@ -366,6 +367,7 @@ export class Cortex {
           reason: `Created ${stored.type} memory v1.`,
         },
         stored.scope,
+        input.correlationId,
       );
 
       for (const conflict of conflicts) {
@@ -409,6 +411,7 @@ export class Cortex {
             relatedMemoryId: stored.id,
           },
           input.scope,
+          input.correlationId,
         );
       }
 

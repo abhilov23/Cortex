@@ -1,0 +1,635 @@
+import {
+  aggregateTraceStats,
+  Cortex,
+  redactSensitiveText,
+  type FormationTrace,
+  type Memory,
+  type MemoryScope,
+  type MemoryStatus,
+  type MemoryStore,
+  type MemoryType,
+  type ModelCallTracePayload,
+  type RetrievalStrategy,
+  type RetrievalTrace,
+  type TraceFilter,
+  type TraceRecord,
+  type TraceStore,
+} from "@cortex/core";
+import { JsonFileMemoryStore } from "@cortex/mcp";
+import {
+  BasicContextBuilder,
+  BasicMemoryFormer,
+  CachedEmbedder,
+  checkRegression,
+  ContextEngine,
+  DEFAULT_EVAL_CASES,
+  DEFAULT_EXPERIMENT_DATASET,
+  DEFAULT_EXPERIMENT_VARIANTS,
+  diagnosePipelineFailure,
+  HybridRetriever,
+  LocalHashEmbedder,
+  MemoryConsolidator,
+  MemoryDecayEngine,
+  MemoryGovernance,
+  MemoryLifecycle,
+  runEvalSuite,
+  runExperiment,
+  type ConflictResolutionMode,
+  type ContextEngineItem,
+  type DecayPolicy,
+  type EvalConfig,
+} from "@cortex/memory";
+import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { JsonFileTraceStore } from "./json-file-trace-store";
+
+export interface StudioServiceOptions {
+  dataPath?: string;
+  tracePath?: string;
+  store?: MemoryStore;
+  traceStore?: TraceStore;
+  redact?: boolean;
+}
+
+export interface RequestPipelineTrace {
+  correlationId: string;
+  startedAt: string;
+  totalDurationMs: number;
+  hasError: boolean;
+  scope?: MemoryScope;
+  stages: Array<{
+    stage: string;
+    kind: TraceRecord["kind"];
+    timestamp: string;
+    durationMs: number;
+    summary: string;
+    error?: string;
+    payload: unknown;
+  }>;
+}
+
+const STAGE_ORDER: Record<TraceRecord["kind"], string> = {
+  formation: "Formation",
+  storage: "Storage",
+  lifecycle: "Lifecycle",
+  consolidation: "Lifecycle",
+  decay: "Lifecycle",
+  retrieval: "Retrieval & Ranking",
+  context: "Context",
+  model_call: "Model",
+};
+
+const STAGE_RANK: Record<string, number> = {
+  Formation: 1,
+  Storage: 2,
+  Lifecycle: 3,
+  "Retrieval & Ranking": 4,
+  Context: 5,
+  Model: 6,
+};
+
+export class StudioService {
+  readonly dataPath: string;
+  readonly tracePath: string;
+  readonly store: MemoryStore;
+  readonly traceStore: TraceStore;
+  readonly embedder: CachedEmbedder;
+  readonly retriever: HybridRetriever;
+  readonly lifecycle: MemoryLifecycle;
+  readonly consolidator: MemoryConsolidator;
+  readonly decayEngine: MemoryDecayEngine;
+  readonly governance: MemoryGovernance;
+  readonly contextBuilder: BasicContextBuilder;
+  readonly contextEngine: ContextEngine;
+  readonly cortex: Cortex;
+
+  constructor(options: StudioServiceOptions = {}) {
+    this.dataPath = options.dataPath ?? "(in-memory)";
+    this.tracePath = options.tracePath ?? "(in-memory)";
+    this.store =
+      options.store ??
+      (options.dataPath
+        ? new JsonFileMemoryStore(options.dataPath)
+        : new InMemoryStore());
+    this.traceStore =
+      options.traceStore ??
+      (options.tracePath
+        ? new JsonFileTraceStore(options.tracePath)
+        : new InMemoryTraceStore());
+    this.embedder = new CachedEmbedder(new LocalHashEmbedder(128));
+    this.retriever = new HybridRetriever({
+      store: this.store,
+      embedder: this.embedder,
+    });
+    this.lifecycle = new MemoryLifecycle({
+      store: this.store,
+      traceStore: this.traceStore,
+    });
+    this.consolidator = new MemoryConsolidator({
+      store: this.store,
+      embedder: this.embedder,
+      traceStore: this.traceStore,
+    });
+    this.decayEngine = new MemoryDecayEngine({
+      store: this.store,
+      traceStore: this.traceStore,
+    });
+    this.governance = new MemoryGovernance({
+      store: this.store,
+      traceStore: this.traceStore,
+    });
+    this.contextBuilder = new BasicContextBuilder({
+      store: this.store,
+      retriever: this.retriever,
+      embedder: this.embedder,
+    });
+    this.contextEngine = new ContextEngine({
+      embedder: this.embedder,
+      traceStore: this.traceStore,
+    });
+    this.cortex = new Cortex({
+      store: this.store,
+      former: new BasicMemoryFormer(),
+      retriever: this.retriever,
+      embedder: this.embedder,
+      traceStore: this.traceStore,
+      ...(options.redact !== false ? { redactor: redactSensitiveText } : {}),
+    });
+  }
+
+  async getOverview(scope: MemoryScope = {}) {
+    const memories = await this.store.list({
+      namespace: scope.namespace,
+      userId: scope.userId,
+      agentId: scope.agentId,
+      sessionId: scope.sessionId,
+    });
+    const traces = await this.traceStore.list({ limit: 500 });
+    const conflicts = await this.lifecycle.listConflicts(scope);
+    const stats = aggregateTraceStats(traces);
+
+    const byStatus: Record<string, number> = {
+      active: 0,
+      superseded: 0,
+      archived: 0,
+      expired: 0,
+    };
+    const byType: Record<string, number> = {};
+    for (const mem of memories) {
+      const status = mem.status ?? "active";
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
+      byType[mem.type] = (byType[mem.type] ?? 0) + 1;
+    }
+
+    return {
+      mode: "local-first",
+      dataPath: this.dataPath,
+      tracePath: this.tracePath,
+      totalMemories: memories.length,
+      byStatus,
+      byType,
+      openConflicts: conflicts.length,
+      traceStats: stats,
+      embedderCache: this.embedder.getStats(),
+      recentRequests: (await this.listRequestPipelines(5)).slice(0, 5),
+    };
+  }
+
+  async listMemories(params: {
+    namespace?: string;
+    userId?: string;
+    agentId?: string;
+    sessionId?: string;
+    type?: MemoryType;
+    status?: MemoryStatus;
+    source?: string;
+    q?: string;
+    conflictsOnly?: boolean;
+  }): Promise<{ count: number; memories: Memory[] }> {
+    const raw = await this.store.list({
+      namespace: params.namespace || undefined,
+      userId: params.userId || undefined,
+      agentId: params.agentId || undefined,
+      sessionId: params.sessionId || undefined,
+      type: params.type || undefined,
+      status: params.status || undefined,
+      source: params.source || undefined,
+    });
+
+    const query = (params.q ?? "").trim().toLowerCase();
+    const filtered = raw
+      .filter((m) => {
+        if (params.conflictsOnly && !(m.conflictsWith?.length ?? 0)) {
+          return false;
+        }
+        if (query) {
+          const hay = `${m.id} ${m.content} ${m.provenance.source} ${JSON.stringify(m.metadata ?? {})}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+
+    return { count: filtered.length, memories: filtered };
+  }
+
+  async getMemoryDetail(id: string) {
+    const memory = await this.store.get(id);
+    if (!memory) return null;
+
+    const allTraces = await this.traceStore.list({ limit: 300 });
+    const relatedTraces = allTraces.filter((tr) =>
+      JSON.stringify(tr.payload).includes(id),
+    );
+    return { memory, relatedTraces };
+  }
+
+  async remember(params: {
+    content: string;
+    scope: MemoryScope;
+    source?: string;
+    correlationId?: string;
+    idempotencyKey?: string;
+    ttlMs?: number;
+  }) {
+    return this.cortex.remember({
+      content: params.content,
+      scope: params.scope,
+      source: params.source ?? "studio",
+      correlationId: params.correlationId ?? `req_${Date.now()}`,
+      idempotencyKey: params.idempotencyKey,
+      ttlMs: params.ttlMs,
+    });
+  }
+
+  async updateMemory(id: string, content: string, reason?: string) {
+    return this.lifecycle.update(id, content, reason ?? "Edited in Cortex Studio.");
+  }
+
+  async archiveMemory(id: string, reason?: string) {
+    return this.lifecycle.archive(id, reason ?? "Archived in Cortex Studio.");
+  }
+
+  async supersedeMemory(oldId: string, newId: string, reason?: string) {
+    return this.lifecycle.supersede(
+      oldId,
+      newId,
+      reason ?? "Superseded in Cortex Studio.",
+    );
+  }
+
+  async resolveConflict(
+    keepId: string,
+    otherId: string,
+    mode: ConflictResolutionMode,
+    reason?: string,
+  ) {
+    return this.lifecycle.resolveConflict(keepId, otherId, mode, reason);
+  }
+
+  async forgetMemory(id: string) {
+    return { memoryId: id, deleted: await this.cortex.forget(id) };
+  }
+
+  async consolidate(
+    scope: MemoryScope,
+    options: { similarityThreshold?: number; dryRun?: boolean },
+  ) {
+    return this.consolidator.consolidate(scope, options);
+  }
+
+  async decay(
+    scope: MemoryScope,
+    policy: DecayPolicy,
+    dryRun: boolean,
+  ) {
+    return dryRun
+      ? this.decayEngine.evaluate(scope, policy)
+      : this.decayEngine.apply(scope, policy);
+  }
+
+  async recall(params: {
+    query: string;
+    scope: MemoryScope;
+    limit?: number;
+    strategy?: RetrievalStrategy;
+    asOf?: string;
+    correlationId?: string;
+  }) {
+    const asOfDate = params.asOf ? new Date(params.asOf) : undefined;
+    const validAsOf =
+      asOfDate && !Number.isNaN(asOfDate.getTime()) ? asOfDate : undefined;
+
+    const result = params.correlationId
+      ? await this.retriever.retrieve({
+          query: params.query,
+          scope: params.scope,
+          limit: params.limit ?? 5,
+          strategy: params.strategy ?? "hybrid",
+          ...(validAsOf ? { asOf: validAsOf } : {}),
+        })
+      : await this.cortex.recall({
+          query: params.query,
+          scope: params.scope,
+          limit: params.limit ?? 5,
+          strategy: params.strategy ?? "hybrid",
+          ...(validAsOf ? { asOf: validAsOf } : {}),
+        });
+
+    // Record a single correlated retrieval trace when correlationId is provided
+    if (params.correlationId) {
+      await this.traceStore.record({
+        id: `tr_ret_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        kind: "retrieval",
+        timestamp: new Date(),
+        durationMs: result.trace.durationMs,
+        correlationId: params.correlationId,
+        summary: `Recalled ${result.trace.selectedCount}/${result.trace.candidateCount} (${result.trace.strategy ?? "hybrid"}) for "${params.query}".`,
+        scope: { ...params.scope },
+        payload: result.trace,
+      });
+    }
+
+    return result;
+  }
+
+  async buildContext(params: {
+    query: string;
+    scope: MemoryScope;
+    tokenBudget: number;
+    maxMemories?: number;
+    strategy?: RetrievalStrategy;
+    deduplicate?: boolean;
+    compress?: boolean;
+    systemPrompt?: string;
+    ragSnippet?: string;
+    toolSnippet?: string;
+    correlationId?: string;
+  }) {
+    const correlationId = params.correlationId ?? `ctx_${Date.now()}`;
+    const recalled = await this.retriever.retrieve({
+      query: params.query,
+      scope: params.scope,
+      limit: params.maxMemories ?? 5,
+      strategy: params.strategy ?? "hybrid",
+    });
+
+    const items: ContextEngineItem[] = [];
+    if (params.systemPrompt?.trim()) {
+      items.push({
+        id: "sys_prompt",
+        sourceKind: "system",
+        label: "System Instructions",
+        content: params.systemPrompt.trim(),
+        priority: 100,
+      });
+    }
+
+    for (const candidate of recalled.trace.candidates) {
+      if (!candidate.selected) continue;
+      items.push({
+        id: candidate.memoryId,
+        sourceKind: "memory",
+        label: `Memory (${candidate.memoryType ?? "semantic"})`,
+        content: candidate.content ?? candidate.memoryId,
+        priority: 80,
+        score: candidate.finalScore,
+      });
+    }
+
+    if (params.ragSnippet?.trim()) {
+      items.push({
+        id: "rag_chunk",
+        sourceKind: "rag",
+        label: "Knowledge / RAG",
+        content: params.ragSnippet.trim(),
+        priority: 65,
+        score: 0.72,
+      });
+    }
+
+    if (params.toolSnippet?.trim()) {
+      items.push({
+        id: "tool_out",
+        sourceKind: "tool_result",
+        label: "Tool Result",
+        content: params.toolSnippet.trim(),
+        priority: 55,
+      });
+    }
+
+    const assembled = await this.contextEngine.assemble({
+      query: params.query,
+      scope: params.scope,
+      correlationId,
+      tokenBudget: params.tokenBudget,
+      deduplicate: params.deduplicate ?? true,
+      compress: params.compress ?? true,
+      staticItems: items,
+    });
+
+    // Also compute classic 4-stage memory funnel for easy visualization
+    const funnel = await this.contextBuilder.build({
+      query: params.query,
+      scope: params.scope,
+      tokenBudget: params.tokenBudget,
+      maxMemories: params.maxMemories ?? 5,
+      strategy: params.strategy ?? "hybrid",
+      deduplicate: params.deduplicate ?? true,
+      compress: params.compress ?? true,
+    });
+
+    return {
+      assembled,
+      retrieval: recalled.trace,
+      funnel: funnel.trace,
+    };
+  }
+
+  async listTraces(filter: TraceFilter = {}) {
+    return this.traceStore.list(filter);
+  }
+
+  async clearTraces() {
+    await this.traceStore.clear();
+    return { cleared: true };
+  }
+
+  async listRequestPipelines(limit = 30): Promise<RequestPipelineTrace[]> {
+    const traces = await this.traceStore.list({ limit: 500 });
+    const grouped = new Map<string, TraceRecord[]>();
+
+    for (const tr of traces) {
+      const key = tr.correlationId ?? tr.id;
+      const list = grouped.get(key) ?? [];
+      list.push(tr);
+      grouped.set(key, list);
+    }
+
+    const pipelines: RequestPipelineTrace[] = [];
+    for (const [correlationId, records] of grouped.entries()) {
+      const sorted = [...records].sort((a, b) => {
+        const ra = STAGE_RANK[STAGE_ORDER[a.kind]] ?? 9;
+        const rb = STAGE_RANK[STAGE_ORDER[b.kind]] ?? 9;
+        if (ra !== rb) return ra - rb;
+        return a.timestamp.getTime() - b.timestamp.getTime();
+      });
+
+      const earliest = sorted.reduce(
+        (min, r) => (r.timestamp.getTime() < min.getTime() ? r.timestamp : min),
+        sorted[0]!.timestamp,
+      );
+
+      pipelines.push({
+        correlationId,
+        startedAt: earliest.toISOString(),
+        totalDurationMs: sorted.reduce((sum, r) => sum + r.durationMs, 0),
+        hasError: sorted.some((r) => Boolean(r.error)),
+        scope: sorted[0]?.scope,
+        stages: sorted.map((r) => ({
+          stage: STAGE_ORDER[r.kind],
+          kind: r.kind,
+          timestamp: r.timestamp.toISOString(),
+          durationMs: r.durationMs,
+          summary: r.summary,
+          ...(r.error ? { error: r.error } : {}),
+          payload: r.payload,
+        })),
+      });
+    }
+
+    pipelines.sort(
+      (a, b) =>
+        new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+    );
+    return pipelines.slice(0, limit);
+  }
+
+  async diagnose(params: {
+    query: string;
+    expectedTerm: string;
+    scope: MemoryScope;
+    limit?: number;
+    tokenBudget?: number;
+    modelOutput?: string;
+  }) {
+    const traces = await this.traceStore.list({ limit: 100 });
+    const latestFormation = traces.find((t) => t.kind === "formation")
+      ?.payload as FormationTrace | undefined;
+    const latestRetrieval = (
+      await this.retriever.retrieve({
+        query: params.query,
+        scope: params.scope,
+        limit: params.limit ?? 5,
+      })
+    ).trace as RetrievalTrace;
+    const ctx = await this.contextBuilder.build({
+      query: params.query,
+      scope: params.scope,
+      tokenBudget: params.tokenBudget ?? 80,
+      maxMemories: params.limit ?? 5,
+    });
+
+    return diagnosePipelineFailure({
+      query: params.query,
+      expectedTerm: params.expectedTerm,
+      scope: params.scope,
+      store: this.store,
+      retriever: this.retriever,
+      limit: params.limit ?? 5,
+      formationTrace: latestFormation,
+      retrievalTrace: latestRetrieval,
+      contextTrace: ctx.trace,
+      modelOutput: params.modelOutput,
+    });
+  }
+
+  async runEval(config: EvalConfig) {
+    return runEvalSuite(DEFAULT_EVAL_CASES, config);
+  }
+
+  async runExperimentSuite() {
+    const report = await runExperiment({
+      name: "Lexical vs Semantic vs Hybrid+Rerank+Compress",
+      dataset: DEFAULT_EXPERIMENT_DATASET,
+      variants: DEFAULT_EXPERIMENT_VARIANTS,
+    });
+    const base = report.variants[0];
+    const cand = report.variants[report.variants.length - 1];
+    const regression =
+      base && cand ? checkRegression(base.mrr, cand.mrr, "MRR", 0.05) : null;
+    return { report, regression };
+  }
+
+  async seedDemo(scope: MemoryScope = { namespace: "demo", userId: "user_1" }) {
+    const corrId = `demo_${Date.now()}`;
+    const samples = [
+      "Hi there! I primarily use TypeScript for backend API development. What do you think?",
+      "We use TypeScript for backend service development.",
+      "I prefer npm.",
+      "I prefer pnpm.",
+      "i prefer pnpm",
+      "Always run automated tests and typechecks before deploying production services.",
+      "Yesterday the staging deploy failed because of a missing environment variable.",
+      "My name is Maya and I work on the Cortex memory runtime.",
+      "Contact me at maya@example.com for reviews.",
+    ];
+
+    for (const content of samples) {
+      await this.remember({
+        content,
+        scope,
+        source: "studio-seed",
+        correlationId: corrId,
+      });
+    }
+
+    const recalled = await this.recall({
+      query: "server programming stack",
+      scope,
+      limit: 4,
+      strategy: "hybrid",
+      correlationId: corrId,
+    });
+
+    const ctx = await this.buildContext({
+      query: "server programming stack",
+      scope,
+      tokenBudget: 96,
+      maxMemories: 4,
+      systemPrompt: "You are a concise TypeScript engineering assistant.",
+      ragSnippet: "Cortex stores memories locally with zero cloud dependency.",
+      correlationId: corrId,
+    });
+
+    const modelPayload: ModelCallTracePayload = {
+      provider: "local-demo",
+      model: "demo-chat-model",
+      promptTokens: ctx.assembled.trace.tokensUsed,
+      completionTokens: 24,
+      costUsd: ((ctx.assembled.trace.tokensUsed + 24) / 1000) * 0.002,
+      latencyMs: 94,
+      status: "ok",
+    };
+
+    await this.traceStore.record({
+      id: `tr_mc_${Date.now()}`,
+      kind: "model_call",
+      timestamp: new Date(),
+      durationMs: 94,
+      correlationId: corrId,
+      summary: `Model response (${modelPayload.promptTokens}+24 tok, $${modelPayload.costUsd?.toFixed(5)}).`,
+      scope: { ...scope },
+      payload: modelPayload,
+    });
+
+    return {
+      seeded: samples.length,
+      correlationId: corrId,
+      recalledCount: recalled.memories.length,
+    };
+  }
+
+  async exportAll(scope: MemoryScope = {}) {
+    return this.governance.exportMemories(scope);
+  }
+}

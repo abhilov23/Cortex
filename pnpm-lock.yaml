@@ -190,6 +190,28 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.4.1)(vite@8.4.6(@types/node@26.4.1))
 
+  packages/studio:
+    dependencies:
+      '@cortex/core':
+        specifier: workspace:*
+        version: link:../core
+      '@cortex/mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      '@cortex/memory':
+        specifier: workspace:*
+        version: link:../memory
+      '@cortex/storage':
+        specifier: workspace:*
+        version: link:../storage
+    devDependencies:
+      '@types/node':
+        specifier: 26.4.1
+        version: 26.4.1
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.4.1)(vite@8.4.6(@types/node@26.4.1))
+
   packages/typescript-config: {}
 
   packages/ui:

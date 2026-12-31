@@ -8,15 +8,22 @@ export const metadata: Metadata = {
     "Launch the Cortex Portal and explore debugging, failure diagnosis, context engine, privacy governance, evals, and experiments.",
 };
 
-const RUN_ALL = `# Start the Cortex Portal (set port 3002 if 3000 is busy)
+const RUN_ALL = `# Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
+npx cortex studio --seed
+# or directly inside this monorepo:
+pnpm --filter @cortex/studio studio -- --seed
+
+# Start the Cortex Portal (set port 3002 if 3000 is busy)
 pnpm --filter web exec next dev --port 3002
 
 # Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Run all unit, integration, reliability, diagnostic, and eval tests
+# Run all unit, integration, reliability, diagnostic, studio, and eval tests
 pnpm --filter @cortex/storage test
 pnpm --filter @cortex/memory test
+pnpm --filter @cortex/mcp test
+pnpm --filter @cortex/studio test
 pnpm check-types`;
 
 export default function PlaygroundPage() {
@@ -28,6 +35,48 @@ export default function PlaygroundPage() {
       <section className="docs-section" id="run">
         <h2>Running locally</h2>
         <CodeBlock filename="terminal" code={RUN_ALL} />
+      </section>
+
+      <section className="docs-section" id="studio">
+        <h2>Cortex Studio (local-first DevTools)</h2>
+        <p>
+          <code>@cortex/studio</code> ships a zero-account, local-only web
+          interface bound to <code>127.0.0.1:4400</code> backed by{" "}
+          <code>JsonFileMemoryStore</code> and{" "}
+          <code>JsonFileTraceStore</code> (<code>.cortex-memory.json</code>{" "}
+          and <code>.cortex-traces.json</code>). Sensitive memories never
+          leave your machine.
+        </p>
+        <ul>
+          <li>
+            <strong>Memory Explorer, Details &amp; Timeline:</strong> search and
+            filter by scope, status, type, source, and conflicts; inspect
+            provenance, diffs, related traces; update, archive, supersede,
+            resolve conflicts, consolidate, decay, or forget records inline.
+          </li>
+          <li>
+            <strong>Formation Inspector:</strong> run <code>remember()</code>{" "}
+            and inspect store/skip decisions, duplicate reinforcement, conflict
+            links, confidence, and importance.
+          </li>
+          <li>
+            <strong>Retrieval &amp; Context Inspectors:</strong> compare{" "}
+            <code>hybrid</code>, <code>semantic</code>, and <code>lexical</code>{" "}
+            scores with pre/post rerank deltas, and trace{" "}
+            <code>available &rarr; retrieved &rarr; selected &rarr; compressed &rarr; injected</code>{" "}
+            plus exact token usage and dropped reasons.
+          </li>
+          <li>
+            <strong>Request Traces:</strong> click through correlated pipeline
+            stages (<code>Formation &rarr; Storage &rarr; Lifecycle &rarr; Retrieval &amp; Ranking &rarr; Context &rarr; Model</code>)
+            or browse the raw filterable trace log.
+          </li>
+          <li>
+            <strong>Diagnostics, Evals &amp; Experiments:</strong> diagnose
+            which of the 7 stages failed, run 14 regression cases, and compare
+            strategies with MRR regression gates.
+          </li>
+        </ul>
       </section>
 
       <section className="docs-section" id="panels">

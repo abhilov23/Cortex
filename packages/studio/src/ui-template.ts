@@ -1,0 +1,2110 @@
+export function renderStudioHtml(): string {
+  return `<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cortex Studio — Local Memory &amp; Context DevTools</title>
+<style>
+  :root {
+    --bg: #0c1017;
+    --bg-rail: #10151f;
+    --bg-panel: #131924;
+    --bg-elev: #182030;
+    --bg-code: #0a0e14;
+    --bg-hover: rgba(148, 163, 184, 0.08);
+    --border: #232d3f;
+    --border-strong: #324058;
+    --text: #e6edf7;
+    --text-muted: #93a2b8;
+    --text-dim: #66758d;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-text: #7fb3ff;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.15);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6, 182, 212, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --font-sans: "IBM Plex Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", ui-monospace, Consolas, monospace;
+    --radius: 6px;
+    --radius-sm: 4px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --bg-rail: #ffffff;
+    --bg-panel: #ffffff;
+    --bg-elev: #f1f5f9;
+    --bg-code: #0f172a;
+    --bg-hover: rgba(15, 23, 42, 0.045);
+    --border: #dbe2ec;
+    --border-strong: #b8c4d6;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --accent-text: #1d4ed8;
+    --green: #15803d;
+    --green-soft: rgba(21, 128, 61, 0.1);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.12);
+    --red: #b91c1c;
+    --red-soft: rgba(185, 28, 28, 0.1);
+    --cyan: #0e7490;
+    --cyan-soft: rgba(14, 116, 144, 0.1);
+    --purple: #6d28d9;
+    --purple-soft: rgba(109, 40, 217, 0.1);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  .app {
+    display: grid;
+    grid-template-rows: 48px minmax(0, 1fr);
+    grid-template-columns: 204px minmax(0, 1fr);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 14px;
+    background: var(--bg-rail);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 650;
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    display: grid;
+    place-items: center;
+    color: var(--accent-text);
+  }
+
+  .pill-local {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+  }
+
+  .scope-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    max-width: 480px;
+    margin: 0 8px;
+  }
+
+  .scope-bar label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .scope-bar input {
+    width: 108px;
+    padding: 4px 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rail {
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 10px 8px;
+    gap: 2px;
+    overflow-y: auto;
+  }
+
+  .rail-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding: 8px 8px 4px;
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .nav-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--accent-text);
+  }
+
+  .nav-kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+
+  .rail-foot {
+    margin-top: auto;
+    padding: 10px 8px 4px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .main {
+    overflow-y: auto;
+    padding: 16px 18px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .view { display: none; flex-direction: column; gap: 14px; min-height: 0; }
+  .view.active { display: flex; }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .page-head h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .page-head p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: var(--text-dim); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--red);
+  }
+  .btn.sm { padding: 3px 7px; font-size: 11.5px; }
+
+  .input, .select, .textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 8px;
+    outline: none;
+  }
+  .input:focus, .select:focus, .textarea:focus, .scope-bar input:focus {
+    border-color: var(--accent);
+  }
+  .textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 68px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+  }
+
+  .kpi {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+
+  .kpi-value {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-sub {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .split-explorer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .split-requests {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-panel);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elev);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover { background: var(--bg-hover); }
+  tbody tr.selected { background: var(--accent-soft); }
+
+  .mono { font-family: var(--font-mono); }
+  .muted { color: var(--text-muted); }
+  .dim { color: var(--text-dim); }
+  .small { font-size: 11px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-blue { background: var(--accent-soft); color: var(--accent-text); border-color: rgba(59,130,246,0.28); }
+  .b-green { background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,0.28); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+  .b-red { background: var(--red-soft); color: var(--red); border-color: rgba(239,68,68,0.32); }
+  .b-cyan { background: var(--cyan-soft); color: var(--cyan); border-color: rgba(6,182,212,0.28); }
+  .b-purple { background: var(--purple-soft); color: var(--purple); border-color: rgba(167,139,250,0.28); }
+  .b-gray { background: var(--bg-elev); color: var(--text-muted); border-color: var(--border); }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .tab {
+    padding: 6px 10px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent-text);
+    border-bottom-color: var(--accent);
+  }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    margin: 4px 0;
+  }
+
+  .bar-track {
+    height: 7px;
+    border-radius: 3px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .bar-fill.green { background: var(--green); }
+  .bar-fill.amber { background: var(--amber); }
+  .bar-fill.cyan { background: var(--cyan); }
+  .bar-fill.purple { background: var(--purple); }
+  .bar-fill.red { background: var(--red); }
+
+  .timeline {
+    position: relative;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: var(--border-strong);
+  }
+  .tl-item {
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .tl-dot {
+    position: absolute;
+    left: -15.5px;
+    top: 12px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg-panel);
+  }
+  .tl-dot.red { background: var(--red); }
+  .tl-dot.amber { background: var(--amber); }
+  .tl-dot.green { background: var(--green); }
+
+  .funnel {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .funnel-step {
+    flex: 1;
+    min-width: 96px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .funnel-step .num {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .funnel-arrow {
+    align-self: center;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .stage-node {
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    min-width: 112px;
+    text-align: left;
+  }
+  .stage-node:hover { border-color: var(--border-strong); }
+  .stage-node.active { border-color: var(--accent); background: var(--accent-soft); }
+  .stage-node.dimmed { opacity: 0.48; cursor: default; }
+  .stage-node.err { border-color: var(--red); background: var(--red-soft); }
+
+  .pre-json {
+    margin: 6px 0 0;
+    padding: 10px;
+    background: var(--bg-code);
+    color: #dbeafe;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    max-height: 360px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  details summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-text);
+    user-select: none;
+    margin-top: 6px;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 10px;
+    font-size: 12px;
+  }
+  .kv-k { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; }
+
+  .req-item {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .req-item:hover { background: var(--bg-hover); }
+  .req-item.active { background: var(--accent-soft); }
+  .req-item:last-child { border-bottom: none; }
+
+  .empty {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .check-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    z-index: 90;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.err { border-color: var(--red); color: var(--red); }
+
+  .diag-step {
+    display: grid;
+    grid-template-columns: 90px 72px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+  .diag-step:last-child { border-bottom: none; }
+
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 168px minmax(0, 1fr); }
+    .split-explorer, .split-requests, .grid-2 { grid-template-columns: 1fr; }
+    .scope-bar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+          <path d="M8 5v6M5 8h6" />
+        </svg>
+      </div>
+      <span>Cortex Studio</span>
+      <span class="pill-local">LOCAL-FIRST</span>
+    </div>
+
+    <div class="scope-bar" title="Active scope filter for Explorer, Lab, Context, and Diagnostics">
+      <label for="g-ns">ns</label>
+      <input id="g-ns" placeholder="all" />
+      <label for="g-user">user</label>
+      <input id="g-user" placeholder="all" />
+      <label for="g-agent">agent</label>
+      <input id="g-agent" placeholder="all" />
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn sm" id="btn-seed">Seed demo</button>
+      <button class="btn sm" id="btn-export">Export JSON</button>
+      <button class="btn sm" id="btn-theme">Light</button>
+      <button class="btn sm primary" id="btn-refresh">Refresh</button>
+    </div>
+  </header>
+
+  <aside class="rail">
+    <div class="rail-label">Inspect</div>
+    <button class="nav-btn active" data-view="overview"><span>Overview</span><span class="nav-kbd">1</span></button>
+    <button class="nav-btn" data-view="memories"><span>Memories</span><span class="nav-kbd">2</span></button>
+    <button class="nav-btn" data-view="formation"><span>Formation</span><span class="nav-kbd">3</span></button>
+    <button class="nav-btn" data-view="retrieval"><span>Retrieval</span><span class="nav-kbd">4</span></button>
+    <button class="nav-btn" data-view="context"><span>Context</span><span class="nav-kbd">5</span></button>
+
+    <div class="rail-label">Trace &amp; Verify</div>
+    <button class="nav-btn" data-view="requests"><span>Request Traces</span><span class="nav-kbd">6</span></button>
+    <button class="nav-btn" data-view="diagnostics"><span>Diagnostics</span><span class="nav-kbd">7</span></button>
+
+    <div class="rail-foot">
+      <div><strong>100% local &amp; account-free</strong></div>
+      <div id="rail-paths" class="mono small" style="margin-top:4px;word-break:break-all;">Loading storage...</div>
+      <div style="margin-top:6px;">Keys: <span class="nav-kbd">/</span> search &middot; <span class="nav-kbd">Esc</span> close</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="page-head">
+        <div>
+          <h1>Overview</h1>
+          <p>Live local state of stored memories, conflicts, traces, latency, and correlated request pipelines.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm" onclick="nav('memories')">Open Explorer</button>
+          <button class="btn sm primary" onclick="nav('retrieval')">Test Recall</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="ov-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Memory Status &amp; Type Distribution</div>
+            <span class="mono small dim" id="ov-cache-stat"></span>
+          </div>
+          <div id="ov-dist"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Local Storage &amp; Privacy</div>
+            <span class="badge b-green">127.0.0.1 only</span>
+          </div>
+          <div id="ov-storage" class="kv"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Recent Correlated Requests</div>
+          <button class="btn sm" onclick="nav('requests')">View all pipelines</button>
+        </div>
+        <div id="ov-requests"></div>
+      </div>
+    </section>
+
+    <!-- MEMORIES -->
+    <section class="view" id="view-memories">
+      <div class="page-head">
+        <div>
+          <h1>Memory Explorer</h1>
+          <p>Browse, search, inspect provenance &amp; timelines, resolve conflicts, consolidate, decay, or forget records.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm" id="btn-consolidate-dry">Consolidate (dry)</button>
+          <button class="btn sm" id="btn-consolidate-run">Consolidate (apply)</button>
+          <button class="btn sm" id="btn-decay-dry">Decay (dry)</button>
+          <button class="btn sm" id="btn-decay-run">Decay (apply)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input class="input" id="mem-search" placeholder="Search content, ID, source, metadata (/) ..." style="min-width:240px;flex:1;" />
+          <select class="select" id="mem-status">
+            <option value="">All statuses</option>
+            <option value="active">active</option>
+            <option value="superseded">superseded</option>
+            <option value="archived">archived</option>
+            <option value="expired">expired</option>
+          </select>
+          <select class="select" id="mem-type">
+            <option value="">All types</option>
+            <option value="semantic">semantic</option>
+            <option value="episodic">episodic</option>
+            <option value="procedural">procedural</option>
+            <option value="preference">preference</option>
+            <option value="fact">fact</option>
+          </select>
+          <input class="input" id="mem-source" placeholder="source" style="width:110px;" />
+          <label class="check-line"><input type="checkbox" id="mem-conflicts" /> Conflicts only</label>
+          <button class="btn sm primary" id="btn-mem-filter">Apply</button>
+        </div>
+      </div>
+
+      <div id="mem-maint-out" style="display:none;" class="card"></div>
+
+      <div class="split-explorer">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Content / ID</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Imp</th>
+                <th>Conf</th>
+                <th>Reinf</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="mem-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card" id="mem-detail">
+          <div class="empty">Select any memory row to inspect details, provenance, conflicts, lifecycle timeline, and related traces.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORMATION -->
+    <section class="view" id="view-formation">
+      <div class="page-head">
+        <div>
+          <h1>Formation Inspector</h1>
+          <p>Submit raw interactions, run <code>remember()</code>, and inspect every store, skip, duplicate reinforcement, or conflict decision.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label for="form-input">Raw interaction / message</label>
+          <textarea class="textarea" id="form-input" placeholder="e.g. Hi there! I primarily use TypeScript for backend API development."></textarea>
+        </div>
+        <div class="field-row" style="margin-top:8px;">
+          <div class="field">
+            <label for="form-source">Source</label>
+            <input class="input" id="form-source" value="studio" style="width:120px;" />
+          </div>
+          <div class="field">
+            <label for="form-corr">Correlation ID</label>
+            <input class="input mono" id="form-corr" placeholder="auto" style="width:150px;" />
+          </div>
+          <div class="field">
+            <label for="form-idem">Idempotency Key</label>
+            <input class="input mono" id="form-idem" placeholder="optional" style="width:140px;" />
+          </div>
+          <div class="field">
+            <label for="form-ttl">TTL (ms)</label>
+            <input class="input mono" id="form-ttl" placeholder="optional" type="number" style="width:105px;" />
+          </div>
+          <button class="btn primary" id="btn-form-run">Run remember()</button>
+        </div>
+      </div>
+
+      <div id="form-result"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Recent Formation Traces</div>
+          <button class="btn sm" id="btn-form-history">Reload</button>
+        </div>
+        <div id="form-history"></div>
+      </div>
+    </section>
+
+    <!-- RETRIEVAL -->
+    <section class="view" id="view-retrieval">
+      <div class="page-head">
+        <div>
+          <h1>Retrieval Playground &amp; Inspector</h1>
+          <p>Inspect lexical, semantic, importance, recency, reinforcement, strength, reranking deltas, and rejection reasons.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field-row">
+          <div class="field" style="flex:1;min-width:220px;">
+            <label for="ret-query">Query</label>
+            <input class="input" id="ret-query" value="server programming stack" />
+          </div>
+          <div class="field">
+            <label for="ret-strategy">Strategy</label>
+            <select class="select" id="ret-strategy">
+              <option value="hybrid">hybrid</option>
+              <option value="semantic">semantic</option>
+              <option value="lexical">lexical</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ret-limit">Limit</label>
+            <input class="input mono" id="ret-limit" type="number" value="5" min="1" max="50" style="width:72px;" />
+          </div>
+          <div class="field">
+            <label for="ret-asof">Temporal asOf (ISO)</label>
+            <input class="input mono" id="ret-asof" placeholder="now" style="width:180px;" />
+          </div>
+          <div class="field">
+            <label for="ret-corr">Correlation ID</label>
+            <input class="input mono" id="ret-corr" placeholder="optional" style="width:140px;" />
+          </div>
+          <button class="btn primary" id="btn-ret-run">Run recall()</button>
+        </div>
+      </div>
+
+      <div id="ret-result"></div>
+    </section>
+
+    <!-- CONTEXT -->
+    <section class="view" id="view-context">
+      <div class="page-head">
+        <div>
+          <h1>Context Inspector</h1>
+          <p>Trace <code>available &rarr; retrieved &rarr; selected &rarr; compressed &rarr; injected</code> and inspect exact tokens sent to the model.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field-row">
+          <div class="field" style="flex:1;min-width:200px;">
+            <label for="ctx-query">Query</label>
+            <input class="input" id="ctx-query" value="server programming stack" />
+          </div>
+          <div class="field">
+            <label for="ctx-budget">Token Budget</label>
+            <input class="input mono" id="ctx-budget" type="number" value="96" min="10" style="width:92px;" />
+          </div>
+          <div class="field">
+            <label for="ctx-max">Max Memories</label>
+            <input class="input mono" id="ctx-max" type="number" value="5" min="1" style="width:92px;" />
+          </div>
+          <div class="field">
+            <label for="ctx-strategy">Strategy</label>
+            <select class="select" id="ctx-strategy">
+              <option value="hybrid">hybrid</option>
+              <option value="semantic">semantic</option>
+              <option value="lexical">lexical</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ctx-corr">Correlation ID</label>
+            <input class="input mono" id="ctx-corr" placeholder="auto" style="width:130px;" />
+          </div>
+          <label class="check-line"><input type="checkbox" id="ctx-dedup" checked /> Dedup</label>
+          <label class="check-line"><input type="checkbox" id="ctx-compress" checked /> Compress</label>
+          <button class="btn primary" id="btn-ctx-run">Assemble</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div class="field">
+            <label for="ctx-sys">System Instructions</label>
+            <textarea class="textarea" id="ctx-sys" style="min-height:52px;">You are a concise TypeScript engineering assistant.</textarea>
+          </div>
+          <div class="field">
+            <label for="ctx-rag">Knowledge / RAG Snippet</label>
+            <textarea class="textarea" id="ctx-rag" style="min-height:52px;">Cortex stores memories locally with zero cloud dependency.</textarea>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label for="ctx-tool">Tool Result Snippet (optional)</label>
+          <input class="input mono" id="ctx-tool" placeholder="e.g. git status: clean" />
+        </div>
+      </div>
+
+      <div id="ctx-result"></div>
+    </section>
+
+    <!-- REQUEST TRACES -->
+    <section class="view" id="view-requests">
+      <div class="page-head">
+        <div>
+          <h1>Request Traces</h1>
+          <p>Correlated end-to-end execution across Formation, Storage, Lifecycle, Retrieval &amp; Ranking, Context, and Model.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm active" id="btn-tr-mode-pipe">Pipelines</button>
+          <button class="btn sm" id="btn-tr-mode-raw">Raw Trace Log</button>
+          <button class="btn sm danger" id="btn-tr-clear">Clear Traces</button>
+        </div>
+      </div>
+
+      <div id="tr-pipe-view" class="split-requests">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:8px 10px;border-bottom:1px solid var(--border);font-weight:600;font-size:12px;">Correlated Requests</div>
+          <div id="req-list" style="max-height:540px;overflow-y:auto;"></div>
+        </div>
+        <div id="req-detail" class="card">
+          <div class="empty">Select a correlated request on the left to inspect every pipeline stage.</div>
+        </div>
+      </div>
+
+      <div id="tr-raw-view" style="display:none;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="toolbar">
+            <select class="select" id="raw-kind">
+              <option value="">All kinds</option>
+              <option value="formation">formation</option>
+              <option value="storage">storage</option>
+              <option value="lifecycle">lifecycle</option>
+              <option value="consolidation">consolidation</option>
+              <option value="decay">decay</option>
+              <option value="retrieval">retrieval</option>
+              <option value="context">context</option>
+              <option value="model_call">model_call</option>
+            </select>
+            <input class="input mono" id="raw-corr" placeholder="correlationId filter" style="width:200px;" />
+            <button class="btn sm primary" id="btn-raw-load">Filter</button>
+          </div>
+        </div>
+        <div id="raw-list"></div>
+      </div>
+    </section>
+
+    <!-- DIAGNOSTICS -->
+    <section class="view" id="view-diagnostics">
+      <div class="page-head">
+        <div>
+          <h1>Diagnostics, Evals &amp; Experiments</h1>
+          <p>Pinpoint which pipeline stage dropped an expected memory, run regression checks, and compare retrieval strategies.</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-dtab="diag">Failure Diagnosis</button>
+        <button class="tab" data-dtab="evals">Eval Suite (14 cases)</button>
+        <button class="tab" data-dtab="exp">A/B Experiments</button>
+      </div>
+
+      <div id="dtab-diag">
+        <div class="card">
+          <div class="field-row">
+            <div class="field" style="flex:1;min-width:190px;">
+              <label for="dg-query">Query</label>
+              <input class="input" id="dg-query" value="server programming stack" />
+            </div>
+            <div class="field" style="width:180px;">
+              <label for="dg-term">Expected Term</label>
+              <input class="input" id="dg-term" value="typescript" />
+            </div>
+            <div class="field">
+              <label for="dg-limit">Limit</label>
+              <input class="input mono" id="dg-limit" type="number" value="5" style="width:72px;" />
+            </div>
+            <div class="field">
+              <label for="dg-budget">Budget</label>
+              <input class="input mono" id="dg-budget" type="number" value="80" style="width:76px;" />
+            </div>
+            <button class="btn primary" id="btn-dg-run">Diagnose</button>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label for="dg-model">Optional Model Output (to check Stage 7 model grounding)</label>
+            <textarea class="textarea" id="dg-model" style="min-height:48px;" placeholder="Paste actual assistant answer here..."></textarea>
+          </div>
+        </div>
+        <div id="dg-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="dtab-evals" style="display:none;">
+        <div class="card">
+          <div class="toolbar">
+            <select class="select" id="ev-strategy">
+              <option value="hybrid">hybrid</option>
+              <option value="semantic">semantic</option>
+              <option value="lexical">lexical</option>
+            </select>
+            <label class="check-line"><input type="checkbox" id="ev-rerank" checked /> Reranking</label>
+            <label class="check-line"><input type="checkbox" id="ev-dedup" checked /> Deduplicate</label>
+            <label class="check-line"><input type="checkbox" id="ev-compress" /> Compress</label>
+            <button class="btn primary" id="btn-ev-run">Run Eval Suite</button>
+          </div>
+        </div>
+        <div id="ev-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="dtab-exp" style="display:none;">
+        <div class="card">
+          <div class="toolbar">
+            <span class="muted">Compares Lexical Baseline vs Semantic Only vs Hybrid + Rerank + Compress with MRR regression gate.</span>
+            <button class="btn primary" id="btn-exp-run">Run A/B Experiment</button>
+          </div>
+        </div>
+        <div id="exp-result" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var ALL_STAGES = ['Formation', 'Storage', 'Lifecycle', 'Retrieval & Ranking', 'Context', 'Model'];
+  var state = {
+    view: 'overview',
+    selectedMemId: null,
+    memTab: 'details',
+    selectedReqId: null,
+    selectedStageIdx: 0,
+    requests: [],
+    memories: []
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toast(msg, isErr) {
+    var t = el('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(function () { t.className = 'toast'; }, 2800);
+  }
+
+  function getScope() {
+    var s = {};
+    var ns = el('g-ns').value.trim();
+    var u = el('g-user').value.trim();
+    var a = el('g-agent').value.trim();
+    if (ns) s.namespace = ns;
+    if (u) s.userId = u;
+    if (a) s.agentId = a;
+    return s;
+  }
+
+  function scopeQs(extra) {
+    var p = new URLSearchParams();
+    var s = getScope();
+    Object.keys(s).forEach(function (k) { p.set(k, s[k]); });
+    if (extra) {
+      Object.keys(extra).forEach(function (k) {
+        if (extra[k] !== undefined && extra[k] !== '' && extra[k] !== false) {
+          p.set(k, String(extra[k]));
+        }
+      });
+    }
+    var str = p.toString();
+    return str ? '?' + str : '';
+  }
+
+  async function api(url, opts) {
+    var res = await fetch(url, Object.assign({
+      headers: { 'content-type': 'application/json' }
+    }, opts || {}));
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+
+  function fmtDate(d) {
+    if (!d) return '—';
+    try { return new Date(d).toLocaleString(); } catch (e) { return String(d); }
+  }
+
+  function fmtNum(n, dec) {
+    if (typeof n !== 'number' || isNaN(n)) return '—';
+    return n.toFixed(dec == null ? 2 : dec);
+  }
+
+  function statusBadge(st) {
+    var cls = st === 'active' ? 'b-green'
+      : st === 'superseded' ? 'b-amber'
+      : st === 'archived' ? 'b-gray'
+      : st === 'expired' ? 'b-red' : 'b-blue';
+    return '<span class="badge ' + cls + '">' + esc(st || 'active') + '</span>';
+  }
+
+  function bar(label, val, max, colorCls, valText) {
+    var pct = Math.max(0, Math.min(100, ((val || 0) / (max || 1)) * 100));
+    return '<div class="score-row">' +
+      '<span class="muted mono">' + esc(label) + '</span>' +
+      '<div class="bar-track"><div class="bar-fill ' + (colorCls || '') + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<span class="mono" style="text-align:right;">' + esc(valText != null ? valText : fmtNum(val, 2)) + '</span>' +
+      '</div>';
+  }
+
+  function jsonBlock(obj, label) {
+    return '<details><summary>' + esc(label || 'Expand raw JSON') + '</summary><pre class="pre-json">' +
+      esc(JSON.stringify(obj, null, 2)) + '</pre></details>';
+  }
+
+  function copyText(txt, label) {
+    if (!navigator.clipboard) { toast('Clipboard unavailable', true); return; }
+    navigator.clipboard.writeText(txt).then(function () {
+      toast('Copied ' + (label || 'text'));
+    }).catch(function () {
+      toast('Copy failed', true);
+    });
+  }
+
+  window.copyRaw = function (idx) {
+    var m = state.memories[idx];
+    if (m) copyText(JSON.stringify(m, null, 2), 'memory JSON');
+  };
+
+  window.copyPrompt = function () {
+    var p = el('ctx-prompt-pre');
+    if (p) copyText(p.textContent || '', 'assembled prompt');
+  };
+
+  window.nav = function (view) {
+    state.view = view;
+    document.querySelectorAll('.view').forEach(function (v) {
+      v.classList.toggle('active', v.id === 'view-' + view);
+    });
+    document.querySelectorAll('.nav-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.view === view);
+    });
+    if (view === 'overview') loadOverview();
+    if (view === 'memories') loadMemories();
+    if (view === 'formation') loadFormationHistory();
+    if (view === 'requests') loadRequests();
+  };
+
+  // Theme
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    el('btn-theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
+    try { localStorage.setItem('cortex_studio_theme', theme); } catch (e) {}
+  }
+  try {
+    var savedTheme = localStorage.getItem('cortex_studio_theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') applyTheme(savedTheme);
+  } catch (e) {}
+  el('btn-theme').onclick = function () {
+    var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  };
+
+  // OVERVIEW
+  async function loadOverview() {
+    try {
+      var data = await api('/api/overview' + scopeQs());
+      el('rail-paths').textContent = 'mem: ' + data.dataPath + '\\ntrace: ' + data.tracePath;
+      var ts = data.traceStats || {};
+      var ec = data.embedderCache || {};
+      var totalLookups = (ec.hits || 0) + (ec.misses || 0);
+      var hitRate = totalLookups > 0 ? Math.round((ec.hits / totalLookups) * 100) + '%' : '—';
+
+      el('ov-kpis').innerHTML =
+        kpi('Memories', data.totalMemories, (data.byStatus.active || 0) + ' active') +
+        kpi('Open Conflicts', data.openConflicts, data.openConflicts > 0 ? 'Needs review' : 'Clean', data.openConflicts > 0 ? 'var(--amber)' : 'var(--green)') +
+        kpi('Traces', ts.totalCount || 0, (ts.errorCount || 0) + ' error(s)', (ts.errorCount || 0) > 0 ? 'var(--red)' : null) +
+        kpi('Avg / p95 ms', fmtNum(ts.avgDurationMs || 0, 1) + ' / ' + fmtNum(ts.p95DurationMs || 0, 1), 'Recorded operations') +
+        kpi('Tokens Used', ts.totalTokens || 0, 'Est. $' + fmtNum(ts.totalCostUsd || 0, 5)) +
+        kpi('Cache Hit Rate', hitRate, (ec.size || 0) + ' cached vectors');
+
+      var maxSt = Math.max(1, data.totalMemories);
+      var distHtml = '';
+      Object.keys(data.byStatus || {}).forEach(function (k) {
+        var c = k === 'active' ? 'green' : k === 'superseded' ? 'amber' : k === 'expired' ? 'red' : '';
+        distHtml += bar(k, data.byStatus[k], maxSt, c, data.byStatus[k]);
+      });
+      var types = Object.keys(data.byType || {});
+      if (types.length) {
+        distHtml += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">' +
+          types.map(function (t) {
+            return '<span class="badge b-blue">' + esc(t) + ': ' + data.byType[t] + '</span>';
+          }).join('') + '</div>';
+      }
+      el('ov-dist').innerHTML = distHtml || '<div class="muted">No memories yet.</div>';
+      el('ov-cache-stat').textContent = 'hits ' + (ec.hits || 0) + ' / misses ' + (ec.misses || 0);
+
+      el('ov-storage').innerHTML =
+        '<div class="kv-k">Mode</div><div>' + esc(data.mode) + ' (account-free)</div>' +
+        '<div class="kv-k">Memory File</div><div class="mono small">' + esc(data.dataPath) + '</div>' +
+        '<div class="kv-k">Trace File</div><div class="mono small">' + esc(data.tracePath) + '</div>' +
+        '<div class="kv-k">Trace Kinds</div><div>' +
+          Object.keys(ts.byKind || {}).map(function (k) {
+            return '<span class="badge b-gray" style="margin-right:4px;">' + esc(k) + ':' + ts.byKind[k] + '</span>';
+          }).join('') +
+        '</div>';
+
+      var reqs = data.recentRequests || [];
+      if (!reqs.length) {
+        el('ov-requests').innerHTML = '<div class="empty">No correlated requests recorded yet. Click <strong>Seed demo</strong> to generate a full end-to-end pipeline trace.</div>';
+      } else {
+        el('ov-requests').innerHTML = '<table><thead><tr><th>Correlation ID</th><th>Stages</th><th>Latency</th><th>Started</th></tr></thead><tbody>' +
+          reqs.map(function (r) {
+            return '<tr class="clickable" onclick="openRequest(\\'' + esc(r.correlationId) + '\\')">' +
+              '<td class="mono">' + esc(r.correlationId) + (r.hasError ? ' <span class="badge b-red">ERR</span>' : '') + '</td>' +
+              '<td>' + r.stages.map(function (s) { return '<span class="badge b-blue" style="margin-right:4px;">' + esc(s.stage) + '</span>'; }).join('') + '</td>' +
+              '<td class="mono">' + fmtNum(r.totalDurationMs, 2) + ' ms</td>' +
+              '<td class="small muted">' + esc(fmtDate(r.startedAt)) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }
+    } catch (e) {
+      toast('Overview failed: ' + e.message, true);
+    }
+  }
+
+  function kpi(label, val, sub, color) {
+    return '<div class="kpi"><div class="kpi-label">' + esc(label) + '</div>' +
+      '<div class="kpi-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + esc(val) + '</div>' +
+      '<div class="kpi-sub">' + esc(sub) + '</div></div>';
+  }
+
+  window.openRequest = function (cid) {
+    state.selectedReqId = cid;
+    nav('requests');
+  };
+
+  // MEMORIES
+  async function loadMemories() {
+    try {
+      var qs = scopeQs({
+        q: el('mem-search').value.trim(),
+        status: el('mem-status').value,
+        type: el('mem-type').value,
+        source: el('mem-source').value.trim(),
+        conflictsOnly: el('mem-conflicts').checked ? 'true' : ''
+      });
+      var data = await api('/api/memories' + qs);
+      state.memories = data.memories || [];
+      if (!state.memories.length) {
+        el('mem-tbody').innerHTML = '<tr><td colspan="7"><div class="empty" style="border:none;">No memories match the current filter.</div></td></tr>';
+        return;
+      }
+      el('mem-tbody').innerHTML = state.memories.map(function (m) {
+        var sel = m.id === state.selectedMemId ? ' selected' : '';
+        var confBadge = (m.conflictsWith && m.conflictsWith.length)
+          ? ' <span class="badge b-amber">CONFLICT (' + m.conflictsWith.length + ')</span>' : '';
+        return '<tr class="clickable' + sel + '" data-mid="' + esc(m.id) + '">' +
+          '<td><div>' + esc(m.content) + confBadge + '</div><div class="mono small dim">' + esc(m.id) + ' &middot; v' + (m.version || 1) + ' &middot; ' + esc((m.provenance && m.provenance.source) || '') + '</div></td>' +
+          '<td><span class="badge b-cyan">' + esc(m.type) + '</span></td>' +
+          '<td>' + statusBadge(m.status) + '</td>' +
+          '<td class="mono">' + fmtNum(m.importance, 2) + '</td>' +
+          '<td class="mono">' + fmtNum(m.confidence, 2) + '</td>' +
+          '<td class="mono">' + (m.reinforcementCount || 0) + '</td>' +
+          '<td class="small muted">' + esc(new Date(m.updatedAt).toLocaleDateString()) + '</td>' +
+          '</tr>';
+      }).join('');
+      el('mem-tbody').querySelectorAll('tr[data-mid]').forEach(function (tr) {
+        tr.onclick = function () { selectMemory(tr.getAttribute('data-mid')); };
+      });
+      if (state.selectedMemId) {
+        selectMemory(state.selectedMemId, true);
+      }
+    } catch (e) {
+      toast('Load memories failed: ' + e.message, true);
+    }
+  }
+
+  async function selectMemory(id, silent) {
+    state.selectedMemId = id;
+    el('mem-tbody').querySelectorAll('tr[data-mid]').forEach(function (tr) {
+      tr.classList.toggle('selected', tr.getAttribute('data-mid') === id);
+    });
+    try {
+      var detail = await api('/api/memories/' + encodeURIComponent(id));
+      renderMemoryDetail(detail.memory, detail.relatedTraces || []);
+    } catch (e) {
+      if (!silent) toast('Memory detail error: ' + e.message, true);
+      el('mem-detail').innerHTML = '<div class="empty">Memory no longer exists.</div>';
+    }
+  }
+
+  function renderMemoryDetail(m, traces) {
+    var idx = state.memories.findIndex(function (x) { return x.id === m.id; });
+    var tabsHtml = '<div class="tabs">' +
+      ['details', 'timeline', 'traces', 'json'].map(function (t) {
+        return '<button class="tab' + (state.memTab === t ? ' active' : '') + '" data-mtab="' + t + '">' +
+          (t === 'details' ? 'Details' : t === 'timeline' ? 'Timeline (' + (m.history || []).length + ')' : t === 'traces' ? 'Traces (' + traces.length + ')' : 'JSON') +
+          '</button>';
+      }).join('') + '</div>';
+
+    var body = '';
+    if (state.memTab === 'details') {
+      var conflictsHtml = '';
+      if (m.conflictsWith && m.conflictsWith.length) {
+        conflictsHtml = '<div style="margin-top:10px;padding:8px;border:1px solid rgba(245,158,11,0.38);background:var(--amber-soft);border-radius:4px;">' +
+          '<div style="font-weight:600;color:var(--amber);margin-bottom:6px;">Active Conflicts</div>' +
+          m.conflictsWith.map(function (cid) {
+            return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">' +
+              '<span class="mono small">' + esc(cid) + '</span>' +
+              '<span class="toolbar">' +
+                '<button class="btn sm" onclick="resolveConflict(\\'' + esc(m.id) + '\\',\\'' + esc(cid) + '\\',\\'supersede\\')">Keep this</button>' +
+                '<button class="btn sm" onclick="resolveConflict(\\'' + esc(m.id) + '\\',\\'' + esc(cid) + '\\',\\'archive-other\\')">Archive other</button>' +
+                '<button class="btn sm" onclick="resolveConflict(\\'' + esc(m.id) + '\\',\\'' + esc(cid) + '\\',\\'keep-both\\')">Keep both</button>' +
+              '</span></div>';
+          }).join('') + '</div>';
+      }
+
+      body = '<div style="font-size:13.5px;font-weight:500;margin-bottom:8px;">' + esc(m.content) + '</div>' +
+        '<div class="toolbar" style="margin-bottom:10px;">' +
+          statusBadge(m.status) +
+          '<span class="badge b-cyan">' + esc(m.type) + '</span>' +
+          '<span class="badge b-gray">v' + (m.version || 1) + '</span>' +
+          '<span class="badge b-purple">strength ' + fmtNum(m.strength == null ? 1 : m.strength, 2) + '</span>' +
+          (m.redacted ? '<span class="badge b-red">redacted</span>' : '') +
+        '</div>' +
+        '<div class="kv">' +
+          '<div class="kv-k">ID</div><div class="mono small">' + esc(m.id) + '</div>' +
+          '<div class="kv-k">Scope</div><div class="mono small">' + esc(JSON.stringify(m.scope || {})) + '</div>' +
+          '<div class="kv-k">Provenance</div><div class="small">' + esc(JSON.stringify(m.provenance || {})) + '</div>' +
+          '<div class="kv-k">Created</div><div class="small">' + esc(fmtDate(m.createdAt)) + '</div>' +
+          '<div class="kv-k">Updated</div><div class="small">' + esc(fmtDate(m.updatedAt)) + '</div>' +
+          '<div class="kv-k">Valid From</div><div class="small">' + esc(fmtDate(m.validFrom)) + '</div>' +
+          (m.validUntil ? '<div class="kv-k">Valid Until</div><div class="small">' + esc(fmtDate(m.validUntil)) + '</div>' : '') +
+          (m.expiresAt ? '<div class="kv-k">TTL Expires</div><div class="small">' + esc(fmtDate(m.expiresAt)) + '</div>' : '') +
+          (m.supersedes ? '<div class="kv-k">Supersedes</div><div class="mono small">' + esc(m.supersedes) + '</div>' : '') +
+          (m.supersededBy ? '<div class="kv-k">Superseded By</div><div class="mono small">' + esc(m.supersededBy) + '</div>' : '') +
+        '</div>' +
+        conflictsHtml +
+        '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">' +
+          '<div class="field"><label for="edit-content">Update content (creates v' + ((m.version || 1) + 1) + ')</label>' +
+          '<textarea class="textarea" id="edit-content" style="min-height:54px;">' + esc(m.content) + '</textarea></div>' +
+          '<div class="toolbar" style="margin-top:8px;">' +
+            '<button class="btn sm primary" onclick="updateMem(\\'' + esc(m.id) + '\\')">Save Update</button>' +
+            '<button class="btn sm" onclick="archiveMem(\\'' + esc(m.id) + '\\')">Archive</button>' +
+            '<button class="btn sm danger" onclick="forgetMem(\\'' + esc(m.id) + '\\')">Forget</button>' +
+          '</div>' +
+          '<div class="toolbar" style="margin-top:8px;">' +
+            '<input class="input mono" id="sup-target" placeholder="Replacement memory ID" style="flex:1;" />' +
+            '<button class="btn sm" onclick="supersedeMem(\\'' + esc(m.id) + '\\')">Mark Superseded</button>' +
+          '</div>' +
+        '</div>';
+    } else if (state.memTab === 'timeline') {
+      var hist = m.history || [];
+      if (!hist.length) {
+        body = '<div class="empty">No history entries recorded.</div>';
+      } else {
+        body = '<div class="timeline">' + hist.map(function (h) {
+          var dc = h.event === 'conflicted' ? 'amber' : (h.event === 'superseded' || h.event === 'archived') ? 'red' : h.event === 'resolved' || h.event === 'created' ? 'green' : '';
+          return '<div class="tl-item"><span class="tl-dot ' + dc + '"></span>' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;">' +
+              '<span><span class="badge b-blue">' + esc(h.event) + '</span> <span class="mono small dim">v' + (h.version || 1) + '</span></span>' +
+              '<span class="small muted">' + esc(fmtDate(h.at)) + '</span>' +
+            '</div>' +
+            '<div style="margin-top:4px;">' + esc(h.reason) + '</div>' +
+            (h.previousContent ? '<div class="small mono" style="color:var(--red);margin-top:3px;">- ' + esc(h.previousContent) + '</div>' : '') +
+            (h.nextContent ? '<div class="small mono" style="color:var(--green);margin-top:2px;">+ ' + esc(h.nextContent) + '</div>' : '') +
+            (h.relatedMemoryId ? '<div class="small mono muted" style="margin-top:3px;">related: ' + esc(h.relatedMemoryId) + '</div>' : '') +
+          '</div>';
+        }).join('') + '</div>';
+      }
+    } else if (state.memTab === 'traces') {
+      if (!traces.length) {
+        body = '<div class="empty">No persisted traces reference this memory ID yet.</div>';
+      } else {
+        body = traces.map(function (t) {
+          return '<div style="border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:8px;">' +
+            '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+              '<span><span class="badge b-purple">' + esc(t.kind) + '</span> <span class="mono small dim">' + esc(t.correlationId || t.id) + '</span></span>' +
+              '<span class="small mono muted">' + fmtNum(t.durationMs, 2) + ' ms</span>' +
+            '</div>' +
+            '<div class="small" style="margin-top:4px;">' + esc(t.summary) + '</div>' +
+            jsonBlock(t.payload, 'Payload JSON') +
+          '</div>';
+        }).join('');
+      }
+    } else {
+      body = '<div class="toolbar" style="margin-bottom:6px;"><button class="btn sm" onclick="copyRaw(' + idx + ')">Copy JSON</button></div>' +
+        '<pre class="pre-json">' + esc(JSON.stringify(m, null, 2)) + '</pre>';
+    }
+
+    el('mem-detail').innerHTML = tabsHtml + body;
+    el('mem-detail').querySelectorAll('button[data-mtab]').forEach(function (b) {
+      b.onclick = function () {
+        state.memTab = b.getAttribute('data-mtab');
+        renderMemoryDetail(m, traces);
+      };
+    });
+  }
+
+  window.updateMem = async function (id) {
+    try {
+      await api('/api/memories/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        body: JSON.stringify({ content: el('edit-content').value })
+      });
+      toast('Memory updated');
+      loadMemories();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  window.archiveMem = async function (id) {
+    try {
+      await api('/api/memories/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'archive' })
+      });
+      toast('Memory archived');
+      loadMemories();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  window.forgetMem = async function (id) {
+    try {
+      await api('/api/memories/' + encodeURIComponent(id), { method: 'DELETE' });
+      state.selectedMemId = null;
+      el('mem-detail').innerHTML = '<div class="empty">Memory forgotten and removed from storage.</div>';
+      toast('Memory deleted');
+      loadMemories();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  window.supersedeMem = async function (oldId) {
+    var newId = el('sup-target').value.trim();
+    if (!newId) { toast('Enter replacement memory ID', true); return; }
+    try {
+      await api('/api/lifecycle/supersede', {
+        method: 'POST',
+        body: JSON.stringify({ oldId: oldId, newId: newId })
+      });
+      toast('Superseded ' + oldId);
+      loadMemories();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  window.resolveConflict = async function (keepId, otherId, mode) {
+    try {
+      await api('/api/lifecycle/resolve-conflict', {
+        method: 'POST',
+        body: JSON.stringify({ keepId: keepId, otherId: otherId, mode: mode })
+      });
+      toast('Conflict resolved (' + mode + ')');
+      loadMemories();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  async function runMaint(kind, dryRun) {
+    try {
+      var res = await api('/api/lifecycle/' + kind, {
+        method: 'POST',
+        body: JSON.stringify({ scope: getScope(), dryRun: dryRun })
+      });
+      var box = el('mem-maint-out');
+      box.style.display = 'block';
+      box.innerHTML = '<div class="card-head"><div class="card-title">' + esc(kind.toUpperCase()) + ' (' + (dryRun ? 'Dry Run Preview' : 'Applied') + ')</div>' +
+        '<button class="btn sm" onclick="document.getElementById(\\'mem-maint-out\\').style.display=\\'none\\'">Dismiss</button></div>' +
+        '<pre class="pre-json">' + esc(JSON.stringify(res, null, 2)) + '</pre>';
+      if (!dryRun) loadMemories();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // FORMATION
+  async function runFormation() {
+    var content = el('form-input').value.trim();
+    if (!content) { toast('Enter an interaction message', true); return; }
+    try {
+      var ttlVal = el('form-ttl').value ? Number(el('form-ttl').value) : undefined;
+      var res = await api('/api/memories', {
+        method: 'POST',
+        body: JSON.stringify({
+          content: content,
+          scope: getScope(),
+          source: el('form-source').value.trim() || 'studio',
+          correlationId: el('form-corr').value.trim() || undefined,
+          idempotencyKey: el('form-idem').value.trim() || undefined,
+          ttlMs: ttlVal
+        })
+      });
+      renderFormationTrace(res.trace, el('form-result'));
+      toast('Formed ' + res.trace.acceptedCount + ' / skipped ' + res.trace.skippedCount);
+      loadFormationHistory();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function renderFormationTrace(tr, target) {
+    var cands = tr.candidates || [];
+    target.innerHTML = '<div class="card">' +
+      '<div class="card-head">' +
+        '<div class="card-title">FormationTrace &middot; ' + cands.length + ' candidate(s)</div>' +
+        '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span>' +
+      '</div>' +
+      '<div class="small muted" style="margin-bottom:8px;">Input: <span class="mono">' + esc(tr.input) + '</span></div>' +
+      '<div class="toolbar" style="margin-bottom:10px;">' +
+        '<span class="badge b-green">accepted ' + tr.acceptedCount + '</span>' +
+        '<span class="badge b-gray">skipped ' + tr.skippedCount + '</span>' +
+      '</div>' +
+      cands.map(function (c) {
+        var bCls = c.decision === 'store' ? 'b-green' : (c.lifecycleEvent === 'reinforced' ? 'b-cyan' : 'b-gray');
+        return '<div style="border:1px solid var(--border);border-radius:4px;padding:9px;margin-bottom:8px;background:var(--bg);">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span style="font-weight:500;">' + esc(c.content) + '</span>' +
+            '<span class="toolbar">' +
+              '<span class="badge ' + bCls + '">' + esc(c.decision.toUpperCase()) + '</span>' +
+              (c.lifecycleEvent ? '<span class="badge b-purple">' + esc(c.lifecycleEvent) + '</span>' : '') +
+              (c.type ? '<span class="badge b-blue">' + esc(c.type) + '</span>' : '') +
+            '</span>' +
+          '</div>' +
+          '<div class="small muted" style="margin-top:4px;">Reason: ' + esc(c.reason) + '</div>' +
+          (c.importance != null ? bar('importance', c.importance, 1, 'amber') : '') +
+          (c.confidence != null ? bar('confidence', c.confidence, 1, 'cyan') : '') +
+          (c.memoryId ? '<div class="mono small dim" style="margin-top:4px;">memoryId: ' + esc(c.memoryId) + '</div>' : '') +
+          (c.duplicateOfMemoryId ? '<div class="mono small dim" style="margin-top:2px;">duplicateOf: ' + esc(c.duplicateOfMemoryId) + '</div>' : '') +
+          (c.conflictWithMemoryIds && c.conflictWithMemoryIds.length ? '<div class="mono small" style="color:var(--amber);margin-top:2px;">conflicts: ' + esc(c.conflictWithMemoryIds.join(', ')) + '</div>' : '') +
+        '</div>';
+      }).join('') +
+      jsonBlock(tr, 'Full FormationTrace JSON') +
+    '</div>';
+  }
+
+  async function loadFormationHistory() {
+    try {
+      var res = await api('/api/traces?kind=formation&limit=15');
+      var list = res.traces || [];
+      if (!list.length) {
+        el('form-history').innerHTML = '<div class="empty">No formation traces persisted yet.</div>';
+        return;
+      }
+      el('form-history').innerHTML = list.map(function (t) {
+        return '<div style="border-bottom:1px solid var(--border);padding:7px 0;">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;">' +
+            '<span>' + esc(t.summary) + ' <span class="mono small dim">' + esc(t.correlationId || '') + '</span></span>' +
+            '<span class="small muted">' + esc(fmtDate(t.timestamp)) + '</span>' +
+          '</div>' +
+          jsonBlock(t.payload, 'Inspect trace') +
+        '</div>';
+      }).join('');
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // RETRIEVAL
+  async function runRecall() {
+    var query = el('ret-query').value.trim();
+    if (!query) { toast('Enter a query', true); return; }
+    try {
+      var res = await api('/api/recall', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: query,
+          scope: getScope(),
+          strategy: el('ret-strategy').value,
+          limit: Number(el('ret-limit').value) || 5,
+          asOf: el('ret-asof').value.trim() || undefined,
+          correlationId: el('ret-corr').value.trim() || undefined
+        })
+      });
+      var tr = res.trace;
+      var st = tr.stageSummary || { total: tr.candidateCount, temporallyValid: tr.candidateCount, active: tr.candidateCount, selected: tr.selectedCount };
+      var funnel = '<div class="funnel" style="margin-bottom:12px;">' +
+        fStep('Total', st.total) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Temp. Valid', st.temporallyValid) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Active', st.active) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Selected', st.selected) + '</div>';
+
+      var cards = (tr.candidates || []).map(function (c) {
+        var delta = (c.preRerankRank != null && c.rank != null) ? (c.preRerankRank - c.rank) : 0;
+        var deltaBadge = delta > 0 ? '<span class="badge b-green">&uarr; +' + delta + ' from #' + c.preRerankRank + '</span>'
+          : delta < 0 ? '<span class="badge b-amber">&darr; ' + delta + ' from #' + c.preRerankRank + '</span>' : '';
+        return '<div class="card" style="margin-bottom:10px;border-left:3px solid ' + (c.selected ? 'var(--green)' : 'var(--border-strong)') + ';">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+            '<div><span class="mono" style="font-weight:700;margin-right:6px;">#' + (c.rank || '—') + '</span>' +
+              '<span style="font-weight:500;">' + esc(c.content || c.memoryId) + '</span></div>' +
+            '<div class="toolbar">' +
+              (c.selected ? '<span class="badge b-green">SELECTED</span>' : '<span class="badge b-gray">REJECTED</span>') +
+              deltaBadge +
+              '<span class="mono badge b-blue">final ' + fmtNum(c.finalScore, 3) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="small muted" style="margin-bottom:6px;">' + esc(c.reason || '') + ' &middot; <span class="mono">' + esc(c.memoryId) + '</span>' +
+            (c.status ? ' &middot; ' + statusBadge(c.status) : '') + '</div>' +
+          '<div class="grid-2">' +
+            '<div>' +
+              bar('semantic', c.semanticScore || 0, 1, 'cyan') +
+              bar('lexical', c.relevanceScore || 0, 1, '') +
+              bar('importance', c.importanceScore || 0, 1, 'amber') +
+              bar('recency', c.recencyScore || 0, 1, 'green') +
+            '</div>' +
+            '<div>' +
+              bar('confidence', c.confidenceScore || 0, 1, 'purple') +
+              bar('reinforcement', c.reinforcementScore || 0, 1, 'cyan') +
+              bar('strength', c.strengthScore == null ? 1 : c.strengthScore, 1, 'green') +
+              bar('rerank Δ', Math.abs(c.rerankAdjustment || 0), 0.3, (c.rerankAdjustment || 0) < 0 ? 'red' : 'green', ((c.rerankAdjustment || 0) >= 0 ? '+' : '') + fmtNum(c.rerankAdjustment || 0, 3)) +
+            '</div>' +
+          '</div>' +
+          (c.rerankReasons && c.rerankReasons.length ? '<div class="small mono dim" style="margin-top:5px;">rerank: ' + esc(c.rerankReasons.join(' | ')) + '</div>' : '') +
+        '</div>';
+      }).join('');
+
+      el('ret-result').innerHTML = '<div class="card" style="margin-bottom:10px;">' +
+        '<div class="card-head"><div class="card-title">RetrievalTrace (' + esc(tr.strategy || 'hybrid') + ')</div>' +
+          '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span></div>' +
+        funnel +
+        jsonBlock(tr, 'Full RetrievalTrace JSON') +
+      '</div>' + (cards || '<div class="empty">No candidate memories matched this scope.</div>');
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function fStep(label, val) {
+    return '<div class="funnel-step"><div class="kpi-label">' + esc(label) + '</div><div class="num">' + esc(val) + '</div></div>';
+  }
+
+  // CONTEXT
+  async function runContext() {
+    var query = el('ctx-query').value.trim();
+    if (!query) { toast('Enter a query', true); return; }
+    try {
+      var res = await api('/api/context', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: query,
+          scope: getScope(),
+          tokenBudget: Number(el('ctx-budget').value) || 96,
+          maxMemories: Number(el('ctx-max').value) || 5,
+          strategy: el('ctx-strategy').value,
+          deduplicate: el('ctx-dedup').checked,
+          compress: el('ctx-compress').checked,
+          systemPrompt: el('ctx-sys').value,
+          ragSnippet: el('ctx-rag').value,
+          toolSnippet: el('ctx-tool').value,
+          correlationId: el('ctx-corr').value.trim() || undefined
+        })
+      });
+      var fn = res.funnel;
+      var ce = res.assembled.trace;
+      var funnel = '<div class="funnel">' +
+        fStep('Available', fn.availableCount) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Retrieved', fn.retrievedCount) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Selected', fn.selectedCount) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Compressed', ce.compressedCount) + '<div class="funnel-arrow">&rarr;</div>' +
+        fStep('Injected', ce.includedCount) + '</div>';
+
+      var itemsHtml = (ce.items || []).map(function (it) {
+        return '<div style="border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-bottom:7px;background:var(--bg);border-left:3px solid ' + (it.included ? 'var(--green)' : 'var(--red)') + ';">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span class="toolbar"><span class="badge b-cyan">' + esc(it.sourceKind) + '</span><strong>' + esc(it.label) + '</strong></span>' +
+            '<span class="toolbar">' +
+              (it.included ? '<span class="badge b-green">INCLUDED</span>' : '<span class="badge b-red">DROPPED</span>') +
+              (it.compressed ? '<span class="badge b-amber">COMPRESSED</span>' : '') +
+              (it.duplicateOfId ? '<span class="badge b-purple">DUP</span>' : '') +
+              '<span class="mono small">' + it.originalTokens + ' &rarr; ' + it.tokens + ' tok</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="small muted" style="margin-top:4px;">' + esc(it.reason) + '</div>' +
+          '<div class="small mono" style="margin-top:4px;">' + esc(it.renderedContent) + '</div>' +
+          (it.compressed ? jsonBlock({ original: it.originalContent, compressed: it.renderedContent }, 'Compare before/after') : '') +
+        '</div>';
+      }).join('');
+
+      el('ctx-result').innerHTML =
+        '<div class="card" style="margin-bottom:10px;">' +
+          '<div class="card-head"><div class="card-title">Context Funnel &amp; Token Budget</div>' +
+            '<span class="mono small">' + ce.tokensUsed + ' / ' + ce.tokenBudget + ' tok used &middot; saved ' + ce.tokensSaved + ' tok &middot; deduped ' + ce.deduplicatedCount + '</span></div>' +
+          funnel +
+          '<div style="margin-top:10px;">' + bar('Budget utilization', ce.tokensUsed, ce.tokenBudget, ce.tokensUsed > ce.tokenBudget ? 'red' : 'green', Math.round((ce.tokensUsed / Math.max(1, ce.tokenBudget)) * 100) + '%') + '</div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="card"><div class="card-head"><div class="card-title">Final Model Prompt</div><button class="btn sm" onclick="copyPrompt()">Copy</button></div>' +
+            '<pre class="pre-json" id="ctx-prompt-pre">' + esc(res.assembled.prompt || '(empty prompt)') + '</pre>' +
+            jsonBlock(ce, 'ContextEngineTrace JSON') + '</div>' +
+          '<div class="card"><div class="card-head"><div class="card-title">Per-Item Decisions (' + ce.totalItems + ')</div></div>' + itemsHtml + '</div>' +
+        '</div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // REQUEST TRACES
+  async function loadRequests() {
+    try {
+      var res = await api('/api/requests?limit=40');
+      state.requests = res.requests || [];
+      if (!state.requests.length) {
+        el('req-list').innerHTML = '<div class="empty" style="border:none;">No traces recorded yet.</div>';
+        el('req-detail').innerHTML = '<div class="empty">Run remember(), recall(), Context Assemble, or Seed Demo to inspect a full request pipeline.</div>';
+        return;
+      }
+      if (!state.selectedReqId || !state.requests.some(function (r) { return r.correlationId === state.selectedReqId; })) {
+        state.selectedReqId = state.requests[0].correlationId;
+        state.selectedStageIdx = 0;
+      }
+      el('req-list').innerHTML = state.requests.map(function (r) {
+        var act = r.correlationId === state.selectedReqId ? ' active' : '';
+        return '<div class="req-item' + act + '" data-rid="' + esc(r.correlationId) + '">' +
+          '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+            '<span class="mono small" style="font-weight:600;">' + esc(r.correlationId) + '</span>' +
+            '<span class="mono small dim">' + fmtNum(r.totalDurationMs, 1) + 'ms</span>' +
+          '</div>' +
+          '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">' +
+            r.stages.map(function (s) { return '<span class="badge ' + (s.error ? 'b-red' : 'b-gray') + '">' + esc(s.stage) + '</span>'; }).join('') +
+          '</div>' +
+          '<div class="small dim" style="margin-top:3px;">' + esc(fmtDate(r.startedAt)) + '</div>' +
+        '</div>';
+      }).join('');
+      el('req-list').querySelectorAll('[data-rid]').forEach(function (node) {
+        node.onclick = function () {
+          state.selectedReqId = node.getAttribute('data-rid');
+          state.selectedStageIdx = 0;
+          loadRequests();
+        };
+      });
+      var selected = state.requests.find(function (r) { return r.correlationId === state.selectedReqId; });
+      if (selected) renderRequestDetail(selected);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function renderRequestDetail(req) {
+    var stagesByName = {};
+    req.stages.forEach(function (s, idx) {
+      if (!stagesByName[s.stage]) stagesByName[s.stage] = [];
+      stagesByName[s.stage].push({ s: s, idx: idx });
+    });
+    var activeStage = req.stages[state.selectedStageIdx] || req.stages[0];
+
+    var pipeHtml = '<div class="pipeline">' + ALL_STAGES.map(function (name, i) {
+      var hits = stagesByName[name] || [];
+      var hasErr = hits.some(function (h) { return Boolean(h.s.error); });
+      var isAct = activeStage && activeStage.stage === name;
+      var cls = 'stage-node' + (hits.length === 0 ? ' dimmed' : '') + (isAct ? ' active' : '') + (hasErr ? ' err' : '');
+      var totalMs = hits.reduce(function (sum, h) { return sum + (h.s.durationMs || 0); }, 0);
+      return (i > 0 ? '<span class="funnel-arrow">&rarr;</span>' : '') +
+        '<button class="' + cls + '" data-stage-name="' + esc(name) + '"' + (hits.length === 0 ? ' disabled' : '') + '>' +
+          '<div style="font-weight:600;font-size:12px;">' + esc(name) + '</div>' +
+          '<div class="mono small dim">' + (hits.length ? hits.length + ' evt &middot; ' + fmtNum(totalMs, 1) + 'ms' : 'skipped') + '</div>' +
+        '</button>';
+    }).join('') + '</div>';
+
+    var stageEvents = req.stages.map(function (s, idx) {
+      return '<div style="border:1px solid ' + (idx === state.selectedStageIdx ? 'var(--accent)' : 'var(--border)') + ';border-radius:4px;padding:9px;margin-top:8px;background:var(--bg);cursor:pointer;" data-sidx="' + idx + '">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span class="toolbar"><span class="badge b-blue">' + esc(s.stage) + '</span><span class="badge b-purple">' + esc(s.kind) + '</span>' +
+          (s.error ? '<span class="badge b-red">ERROR</span>' : '') + '</span>' +
+          '<span class="mono small muted">' + fmtNum(s.durationMs, 2) + ' ms &middot; ' + esc(new Date(s.timestamp).toLocaleTimeString()) + '</span>' +
+        '</div>' +
+        '<div style="margin-top:4px;">' + esc(s.summary) + '</div>' +
+        (s.error ? '<div class="small" style="color:var(--red);margin-top:3px;">' + esc(s.error) + '</div>' : '') +
+        (idx === state.selectedStageIdx ? '<pre class="pre-json" style="margin-top:8px;">' + esc(JSON.stringify(s.payload, null, 2)) + '</pre>' : '') +
+      '</div>';
+    }).join('');
+
+    el('req-detail').innerHTML =
+      '<div class="card-head"><div><div class="card-title mono">' + esc(req.correlationId) + '</div>' +
+        '<div class="small muted">' + req.stages.length + ' event(s) &middot; total ' + fmtNum(req.totalDurationMs, 2) + ' ms &middot; scope ' + esc(JSON.stringify(req.scope || {})) + '</div></div>' +
+        (req.hasError ? '<span class="badge b-red">HAS ERROR</span>' : '<span class="badge b-green">OK</span>') +
+      '</div>' +
+      pipeHtml +
+      '<div style="margin-top:12px;">' + stageEvents + '</div>';
+
+    el('req-detail').querySelectorAll('button[data-stage-name]').forEach(function (b) {
+      b.onclick = function () {
+        var name = b.getAttribute('data-stage-name');
+        var first = req.stages.findIndex(function (s) { return s.stage === name; });
+        if (first >= 0) { state.selectedStageIdx = first; renderRequestDetail(req); }
+      };
+    });
+    el('req-detail').querySelectorAll('[data-sidx]').forEach(function (box) {
+      box.onclick = function () {
+        state.selectedStageIdx = Number(box.getAttribute('data-sidx'));
+        renderRequestDetail(req);
+      };
+    });
+  }
+
+  async function loadRawTraces() {
+    try {
+      var kind = el('raw-kind').value;
+      var corr = el('raw-corr').value.trim();
+      var p = new URLSearchParams();
+      if (kind) p.set('kind', kind);
+      if (corr) p.set('correlationId', corr);
+      var res = await api('/api/traces?' + p.toString());
+      var list = res.traces || [];
+      if (!list.length) {
+        el('raw-list').innerHTML = '<div class="empty">No matching raw traces.</div>';
+        return;
+      }
+      el('raw-list').innerHTML = list.map(function (t) {
+        return '<div class="card" style="margin-bottom:8px;">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span class="toolbar"><span class="badge b-purple">' + esc(t.kind) + '</span><span class="mono small dim">' + esc(t.correlationId || t.id) + '</span></span>' +
+            '<span class="mono small muted">' + fmtNum(t.durationMs, 2) + ' ms &middot; ' + esc(fmtDate(t.timestamp)) + '</span>' +
+          '</div>' +
+          '<div style="margin-top:4px;">' + esc(t.summary) + '</div>' +
+          jsonBlock(t.payload, 'Payload JSON') +
+        '</div>';
+      }).join('');
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // DIAGNOSTICS
+  async function runDiagnose() {
+    try {
+      var res = await api('/api/diagnose', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: el('dg-query').value.trim(),
+          expectedTerm: el('dg-term').value.trim(),
+          scope: getScope(),
+          limit: Number(el('dg-limit').value) || 5,
+          tokenBudget: Number(el('dg-budget').value) || 80,
+          modelOutput: el('dg-model').value.trim() || undefined
+        })
+      });
+      var ok = res.failedStage === 'none';
+      el('dg-result').innerHTML = '<div class="card">' +
+        '<div class="card-head"><div class="card-title">' + (ok ? 'All inspected stages passed' : 'Root cause stage: ' + esc(res.failedStage.toUpperCase())) + '</div>' +
+          '<span class="badge ' + (ok ? 'b-green' : 'b-red') + '">' + esc(res.failedStage) + '</span></div>' +
+        '<div style="margin-bottom:10px;">' + esc(res.summary) + '</div>' +
+        '<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden;">' +
+          (res.checks || []).map(function (c) {
+            var bc = c.status === 'pass' ? 'b-green' : c.status === 'fail' ? 'b-red' : 'b-gray';
+            return '<div class="diag-step"><span class="mono small" style="font-weight:600;">' + esc(c.stage) + '</span>' +
+              '<span><span class="badge ' + bc + '">' + esc(c.status.toUpperCase()) + '</span></span>' +
+              '<span class="small">' + esc(c.evidence) + '</span></div>';
+          }).join('') +
+        '</div>' +
+        (res.suggestions && res.suggestions.length ? '<ul class="small" style="margin:10px 0 0;padding-left:18px;color:var(--text-muted);">' +
+          res.suggestions.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') +
+        (res.matchedMemory ? jsonBlock(res.matchedMemory, 'Matched Memory JSON') : '') +
+      '</div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function runEvals() {
+    try {
+      var res = await api('/api/evals', {
+        method: 'POST',
+        body: JSON.stringify({
+          strategy: el('ev-strategy').value,
+          enableReranking: el('ev-rerank').checked,
+          deduplicate: el('ev-dedup').checked,
+          compress: el('ev-compress').checked
+        })
+      });
+      el('ev-result').innerHTML =
+        '<div class="kpi-grid" style="margin-bottom:10px;">' +
+          kpi('Passed', res.passed + ' / ' + res.total, Math.round(res.passRate * 100) + '% pass rate', res.passed === res.total ? 'var(--green)' : 'var(--amber)') +
+          kpi('Failed', res.failed, res.config ? res.config.label : '', res.failed > 0 ? 'var(--red)' : 'var(--green)') +
+          kpi('Total Latency', fmtNum(res.durationMs, 1) + ' ms', 'Across ' + res.total + ' cases') +
+        '</div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Case</th><th>Category</th><th>Result</th><th>Expected</th><th>Actual</th></tr></thead><tbody>' +
+        (res.results || []).map(function (r) {
+          return '<tr><td><div style="font-weight:500;">' + esc(r.name || r.id) + '</div><div class="mono small dim">' + esc(r.id) + '</div></td>' +
+            '<td><span class="badge b-gray">' + esc(r.category || 'core') + '</span></td>' +
+            '<td><span class="badge ' + (r.passed ? 'b-green' : 'b-red') + '">' + (r.passed ? 'PASS' : 'FAIL') + '</span></td>' +
+            '<td class="small mono">' + esc(r.expected || '') + '</td>' +
+            '<td class="small mono">' + esc(r.actual || '') + (r.detail ? '<div class="dim">' + esc(r.detail) + '</div>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function runExperiments() {
+    try {
+      var data = await api('/api/experiments', { method: 'POST' });
+      var rep = data.report;
+      var reg = data.regression;
+      el('exp-result').innerHTML =
+        (reg ? '<div class="card" style="margin-bottom:10px;border-color:' + (reg.passed ? 'var(--green)' : 'var(--red)') + ';">' +
+          '<span class="badge ' + (reg.passed ? 'b-green' : 'b-red') + '" style="margin-right:8px;">' + (reg.passed ? 'REGRESSION CHECK PASSED' : 'REGRESSION DETECTED') + '</span>' +
+          '<span>' + esc(reg.reason) + '</span></div>' : '') +
+        '<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Strategy</th><th>P@K</th><th>R@K</th><th>MRR</th><th>Ctx Recall</th><th>Ctx Util</th><th>Tokens</th><th>Saved</th><th>Est. Cost</th><th>Latency</th></tr></thead><tbody>' +
+        rep.variants.map(function (v) {
+          var win = v.variant.id === rep.winnerId;
+          return '<tr><td><strong>' + esc(v.variant.label) + '</strong>' + (win ? ' <span class="badge b-green">WINNER</span>' : '') + '</td>' +
+            '<td class="mono small">' + esc(v.variant.strategy) + '</td>' +
+            '<td class="mono">' + fmtNum(v.precisionAtK, 2) + '</td>' +
+            '<td class="mono">' + fmtNum(v.recallAtK, 2) + '</td>' +
+            '<td class="mono"><strong>' + fmtNum(v.mrr, 2) + '</strong></td>' +
+            '<td class="mono">' + fmtNum(v.contextRecall, 2) + '</td>' +
+            '<td class="mono">' + Math.round(v.contextUtilization * 100) + '%</td>' +
+            '<td class="mono">' + v.totalTokensUsed + '</td>' +
+            '<td class="mono">' + v.totalTokensSaved + '</td>' +
+            '<td class="mono">$' + fmtNum(v.estimatedCostUsd, 5) + '</td>' +
+            '<td class="mono">' + fmtNum(v.avgLatencyMs, 2) + ' ms</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // Event bindings
+  document.querySelectorAll('.nav-btn').forEach(function (b) {
+    b.onclick = function () { nav(b.dataset.view); };
+  });
+  el('btn-refresh').onclick = function () { nav(state.view); };
+  el('btn-seed').onclick = async function () {
+    try {
+      var s = getScope();
+      var res = await api('/api/seed', { method: 'POST', body: JSON.stringify({ scope: s }) });
+      toast('Seeded ' + res.seeded + ' interactions (' + res.correlationId + ')');
+      nav(state.view);
+    } catch (e) { toast(e.message, true); }
+  };
+  el('btn-export').onclick = async function () {
+    try {
+      var data = await api('/api/export' + scopeQs());
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cortex-export.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('Exported memories JSON');
+    } catch (e) { toast(e.message, true); }
+  };
+
+  el('btn-mem-filter').onclick = loadMemories;
+  el('mem-search').onkeydown = function (e) { if (e.key === 'Enter') loadMemories(); };
+  el('btn-consolidate-dry').onclick = function () { runMaint('consolidate', true); };
+  el('btn-consolidate-run').onclick = function () { runMaint('consolidate', false); };
+  el('btn-decay-dry').onclick = function () { runMaint('decay', true); };
+  el('btn-decay-run').onclick = function () { runMaint('decay', false); };
+
+  el('btn-form-run').onclick = runFormation;
+  el('btn-form-history').onclick = loadFormationHistory;
+  el('btn-ret-run').onclick = runRecall;
+  el('btn-ctx-run').onclick = runContext;
+
+  el('btn-tr-mode-pipe').onclick = function () {
+    el('tr-pipe-view').style.display = 'grid';
+    el('tr-raw-view').style.display = 'none';
+    el('btn-tr-mode-pipe').classList.add('active');
+    el('btn-tr-mode-raw').classList.remove('active');
+    loadRequests();
+  };
+  el('btn-tr-mode-raw').onclick = function () {
+    el('tr-pipe-view').style.display = 'none';
+    el('tr-raw-view').style.display = 'flex';
+    el('btn-tr-mode-raw').classList.add('active');
+    el('btn-tr-mode-pipe').classList.remove('active');
+    loadRawTraces();
+  };
+  el('btn-raw-load').onclick = loadRawTraces;
+  el('btn-tr-clear').onclick = async function () {
+    try {
+      await api('/api/traces', { method: 'DELETE' });
+      toast('Traces cleared');
+      loadRequests();
+      loadRawTraces();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  document.querySelectorAll('[data-dtab]').forEach(function (t) {
+    t.onclick = function () {
+      var id = t.getAttribute('data-dtab');
+      document.querySelectorAll('[data-dtab]').forEach(function (x) { x.classList.toggle('active', x === t); });
+      ['diag', 'evals', 'exp'].forEach(function (k) {
+        el('dtab-' + k).style.display = k === id ? 'block' : 'none';
+      });
+    };
+  });
+  el('btn-dg-run').onclick = runDiagnose;
+  el('btn-ev-run').onclick = runEvals;
+  el('btn-exp-run').onclick = runExperiments;
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === 'Escape') {
+      state.selectedMemId = null;
+      el('mem-detail').innerHTML = '<div class="empty">Select any memory row to inspect details, provenance, conflicts, lifecycle timeline, and related traces.</div>';
+      el('mem-maint-out').style.display = 'none';
+      return;
+    }
+    if (typing) return;
+    if (e.key === '/') {
+      e.preventDefault();
+      nav('memories');
+      el('mem-search').focus();
+    } else if (e.key === '1') nav('overview');
+    else if (e.key === '2') nav('memories');
+    else if (e.key === '3') nav('formation');
+    else if (e.key === '4') nav('retrieval');
+    else if (e.key === '5') nav('context');
+    else if (e.key === '6') nav('requests');
+    else if (e.key === '7') nav('diagnostics');
+  });
+
+  // Boot
+  loadOverview();
+})();
+</script>
+</body>
+</html>`;
+}

@@ -1,0 +1,502 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type {
+  MemoryScope,
+  MemoryStatus,
+  MemoryType,
+  RetrievalStrategy,
+  TraceRecordKind,
+} from "@cortex/core";
+import type { ConflictResolutionMode } from "@cortex/memory";
+import { StudioService } from "./studio-service";
+import { renderStudioHtml } from "./ui-template";
+
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+export interface StudioServerOptions {
+  host?: string;
+  port?: number;
+}
+
+class BadRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BadRequestError";
+  }
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+  });
+  res.end(payload);
+}
+
+function sendHtml(res: ServerResponse, html: string): void {
+  res.writeHead(200, {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+  });
+  res.end(html);
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      throw new BadRequestError("Request body exceeds 2 MB limit.");
+    }
+    chunks.push(buf);
+  }
+
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new BadRequestError("Expected a JSON object body.");
+    }
+    return parsed as Record<string, unknown>;
+  } catch (err) {
+    if (err instanceof BadRequestError) throw err;
+    throw new BadRequestError("Invalid JSON request body.");
+  }
+}
+
+function readScopeFromSearch(params: URLSearchParams): MemoryScope {
+  const scope: MemoryScope = {};
+  const ns = params.get("namespace")?.trim();
+  const userId = params.get("userId")?.trim();
+  const agentId = params.get("agentId")?.trim();
+  const sessionId = params.get("sessionId")?.trim();
+  if (ns) scope.namespace = ns;
+  if (userId) scope.userId = userId;
+  if (agentId) scope.agentId = agentId;
+  if (sessionId) scope.sessionId = sessionId;
+  return scope;
+}
+
+function readScopeFromBody(raw: unknown): MemoryScope {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const obj = raw as Record<string, unknown>;
+  const scope: MemoryScope = {};
+  if (typeof obj.namespace === "string" && obj.namespace.trim()) {
+    scope.namespace = obj.namespace.trim();
+  }
+  if (typeof obj.userId === "string" && obj.userId.trim()) {
+    scope.userId = obj.userId.trim();
+  }
+  if (typeof obj.agentId === "string" && obj.agentId.trim()) {
+    scope.agentId = obj.agentId.trim();
+  }
+  if (typeof obj.sessionId === "string" && obj.sessionId.trim()) {
+    scope.sessionId = obj.sessionId.trim();
+  }
+  return scope;
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function asBool(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
+}
+
+export function createStudioServer(service: StudioService): Server {
+  const html = renderStudioHtml();
+
+  return createServer(async (req, res) => {
+    try {
+      const method = req.method ?? "GET";
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      const path = url.pathname;
+
+      if (method === "GET" && (path === "/" || path === "/index.html")) {
+        sendHtml(res, html);
+        return;
+      }
+
+      if (method === "GET" && path === "/api/health") {
+        sendJson(res, 200, {
+          ok: true,
+          mode: "local-first",
+          dataPath: service.dataPath,
+          tracePath: service.tracePath,
+        });
+        return;
+      }
+
+      if (method === "GET" && path === "/api/overview") {
+        const scope = readScopeFromSearch(url.searchParams);
+        sendJson(res, 200, await service.getOverview(scope));
+        return;
+      }
+
+      if (method === "GET" && path === "/api/memories") {
+        const scope = readScopeFromSearch(url.searchParams);
+        const type = url.searchParams.get("type")?.trim() as MemoryType | undefined;
+        const status = url.searchParams.get("status")?.trim() as MemoryStatus | undefined;
+        const source = url.searchParams.get("source")?.trim() || undefined;
+        const q = url.searchParams.get("q") ?? undefined;
+        const conflictsOnly = url.searchParams.get("conflictsOnly") === "true";
+
+        sendJson(
+          res,
+          200,
+          await service.listMemories({
+            ...scope,
+            type: type || undefined,
+            status: status || undefined,
+            source,
+            q,
+            conflictsOnly,
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/memories") {
+        const body = await readJsonBody(req);
+        const content = asString(body.content)?.trim();
+        if (!content) {
+          throw new BadRequestError("Field 'content' must be a non-empty string.");
+        }
+        const scope = readScopeFromBody(body.scope);
+        const result = await service.remember({
+          content,
+          scope,
+          source: asString(body.source)?.trim() || undefined,
+          correlationId: asString(body.correlationId)?.trim() || undefined,
+          idempotencyKey: asString(body.idempotencyKey)?.trim() || undefined,
+          ttlMs: asNumber(body.ttlMs),
+        });
+        sendJson(res, 201, result);
+        return;
+      }
+
+      const memoryMatch = /^\/api\/memories\/([^/]+)$/.exec(path);
+      if (memoryMatch) {
+        const id = decodeURIComponent(memoryMatch[1]!);
+        if (method === "GET") {
+          const detail = await service.getMemoryDetail(id);
+          if (!detail) {
+            sendJson(res, 404, { error: `Memory "${id}" not found.` });
+            return;
+          }
+          sendJson(res, 200, detail);
+          return;
+        }
+        if (method === "PATCH") {
+          const body = await readJsonBody(req);
+          const action = asString(body.action);
+          const reason = asString(body.reason);
+          if (action === "archive") {
+            const archived = await service.archiveMemory(id, reason);
+            if (!archived) {
+              sendJson(res, 404, { error: `Memory "${id}" not found.` });
+              return;
+            }
+            sendJson(res, 200, archived);
+            return;
+          }
+          const content = asString(body.content)?.trim();
+          if (!content) {
+            throw new BadRequestError(
+              "Field 'content' is required unless action is 'archive'.",
+            );
+          }
+          const updated = await service.updateMemory(id, content, reason);
+          if (!updated) {
+            sendJson(res, 404, { error: `Memory "${id}" not found.` });
+            return;
+          }
+          sendJson(res, 200, updated);
+          return;
+        }
+        if (method === "DELETE") {
+          const deleted = await service.forgetMemory(id);
+          if (!deleted.deleted) {
+            sendJson(res, 404, { error: `Memory "${id}" not found.` });
+            return;
+          }
+          sendJson(res, 200, deleted);
+          return;
+        }
+      }
+
+      if (method === "POST" && path === "/api/lifecycle/supersede") {
+        const body = await readJsonBody(req);
+        const oldId = asString(body.oldId)?.trim();
+        const newId = asString(body.newId)?.trim();
+        if (!oldId || !newId) {
+          throw new BadRequestError("Fields 'oldId' and 'newId' are required.");
+        }
+        const resPair = await service.supersedeMemory(
+          oldId,
+          newId,
+          asString(body.reason),
+        );
+        if (!resPair) {
+          sendJson(res, 404, { error: "Could not supersede (check memory IDs)." });
+          return;
+        }
+        sendJson(res, 200, resPair);
+        return;
+      }
+
+      if (method === "POST" && path === "/api/lifecycle/resolve-conflict") {
+        const body = await readJsonBody(req);
+        const keepId = asString(body.keepId)?.trim();
+        const otherId = asString(body.otherId)?.trim();
+        const mode = asString(body.mode) as ConflictResolutionMode | undefined;
+        if (
+          !keepId ||
+          !otherId ||
+          !mode ||
+          !["supersede", "archive-other", "keep-both"].includes(mode)
+        ) {
+          throw new BadRequestError(
+            "Fields 'keepId', 'otherId', and valid 'mode' are required.",
+          );
+        }
+        const result = await service.resolveConflict(
+          keepId,
+          otherId,
+          mode,
+          asString(body.reason),
+        );
+        if (!result) {
+          sendJson(res, 404, { error: "Conflict memories not found." });
+          return;
+        }
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (method === "POST" && path === "/api/lifecycle/consolidate") {
+        const body = await readJsonBody(req);
+        const scope = readScopeFromBody(body.scope);
+        sendJson(
+          res,
+          200,
+          await service.consolidate(scope, {
+            similarityThreshold: asNumber(body.similarityThreshold),
+            dryRun: asBool(body.dryRun) ?? true,
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/lifecycle/decay") {
+        const body = await readJsonBody(req);
+        const scope = readScopeFromBody(body.scope);
+        const halfLifeDays = asNumber(body.halfLifeDays);
+        const minAgeDays = asNumber(body.minAgeDays);
+        const archiveThreshold = asNumber(body.archiveThreshold);
+        const expireThreshold = asNumber(body.expireThreshold);
+        const dryRun = asBool(body.dryRun) ?? true;
+        sendJson(
+          res,
+          200,
+          await service.decay(
+            scope,
+            {
+              ...(halfLifeDays !== undefined ? { halfLifeDays } : {}),
+              ...(minAgeDays !== undefined ? { minAgeDays } : {}),
+              ...(archiveThreshold !== undefined ? { archiveThreshold } : {}),
+              ...(expireThreshold !== undefined ? { expireThreshold } : {}),
+            },
+            dryRun,
+          ),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/recall") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        if (!query) {
+          throw new BadRequestError("Field 'query' must be a non-empty string.");
+        }
+        const strategy = asString(body.strategy) as RetrievalStrategy | undefined;
+        sendJson(
+          res,
+          200,
+          await service.recall({
+            query,
+            scope: readScopeFromBody(body.scope),
+            limit: asNumber(body.limit),
+            strategy,
+            asOf: asString(body.asOf)?.trim() || undefined,
+            correlationId: asString(body.correlationId)?.trim() || undefined,
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/context") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        if (!query) {
+          throw new BadRequestError("Field 'query' must be a non-empty string.");
+        }
+        const tokenBudget = asNumber(body.tokenBudget) ?? 120;
+        sendJson(
+          res,
+          200,
+          await service.buildContext({
+            query,
+            scope: readScopeFromBody(body.scope),
+            tokenBudget,
+            maxMemories: asNumber(body.maxMemories),
+            strategy: asString(body.strategy) as RetrievalStrategy | undefined,
+            deduplicate: asBool(body.deduplicate),
+            compress: asBool(body.compress),
+            systemPrompt: asString(body.systemPrompt),
+            ragSnippet: asString(body.ragSnippet),
+            toolSnippet: asString(body.toolSnippet),
+            correlationId: asString(body.correlationId)?.trim() || undefined,
+          }),
+        );
+        return;
+      }
+
+      if (method === "GET" && path === "/api/traces") {
+        const kind = url.searchParams.get("kind")?.trim() as TraceRecordKind | undefined;
+        const correlationId = url.searchParams.get("correlationId")?.trim() || undefined;
+        const userId = url.searchParams.get("userId")?.trim() || undefined;
+        const namespace = url.searchParams.get("namespace")?.trim() || undefined;
+        const limitRaw = Number(url.searchParams.get("limit") ?? "200");
+        const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 200;
+
+        const traces = await service.listTraces({
+          kind: kind || undefined,
+          correlationId,
+          userId,
+          namespace,
+          limit,
+        });
+        sendJson(res, 200, { count: traces.length, traces });
+        return;
+      }
+
+      if (method === "DELETE" && path === "/api/traces") {
+        sendJson(res, 200, await service.clearTraces());
+        return;
+      }
+
+      if (method === "GET" && path === "/api/requests") {
+        const limitRaw = Number(url.searchParams.get("limit") ?? "30");
+        const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 30;
+        const requests = await service.listRequestPipelines(limit);
+        sendJson(res, 200, { count: requests.length, requests });
+        return;
+      }
+
+      if (method === "POST" && path === "/api/diagnose") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        const expectedTerm = asString(body.expectedTerm)?.trim();
+        if (!query || !expectedTerm) {
+          throw new BadRequestError(
+            "Fields 'query' and 'expectedTerm' are required.",
+          );
+        }
+        sendJson(
+          res,
+          200,
+          await service.diagnose({
+            query,
+            expectedTerm,
+            scope: readScopeFromBody(body.scope),
+            limit: asNumber(body.limit),
+            tokenBudget: asNumber(body.tokenBudget),
+            modelOutput: asString(body.modelOutput),
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/evals") {
+        const body = await readJsonBody(req);
+        const strategy = (asString(body.strategy) as RetrievalStrategy | undefined) ?? "hybrid";
+        const report = await service.runEval({
+          label: asString(body.label)?.trim() || `Studio (${strategy})`,
+          strategy,
+          enableReranking: asBool(body.enableReranking) ?? true,
+          deduplicate: asBool(body.deduplicate) ?? true,
+          compress: asBool(body.compress) ?? false,
+        });
+        sendJson(res, 200, report);
+        return;
+      }
+
+      if (method === "POST" && path === "/api/experiments") {
+        sendJson(res, 200, await service.runExperimentSuite());
+        return;
+      }
+
+      if (method === "POST" && path === "/api/seed") {
+        const body = await readJsonBody(req);
+        const scope = readScopeFromBody(body.scope);
+        const effectiveScope =
+          Object.keys(scope).length > 0
+            ? scope
+            : { namespace: "demo", userId: "user_1" };
+        sendJson(res, 200, await service.seedDemo(effectiveScope));
+        return;
+      }
+
+      if (method === "GET" && path === "/api/export") {
+        const scope = readScopeFromSearch(url.searchParams);
+        sendJson(res, 200, await service.exportAll(scope));
+        return;
+      }
+
+      sendJson(res, 404, { error: `Route not found: ${method} ${path}` });
+    } catch (err) {
+      if (err instanceof BadRequestError) {
+        sendJson(res, 400, { error: err.message });
+        return;
+      }
+      const message =
+        err instanceof Error ? err.message : "Internal Studio server error.";
+      sendJson(res, 500, { error: message });
+    }
+  });
+}
+
+export async function startStudioServer(
+  service: StudioService,
+  options: StudioServerOptions = {},
+): Promise<{ server: Server; host: string; port: number; url: string }> {
+  const host = options.host ?? "127.0.0.1";
+  const requestedPort = options.port ?? 4400;
+  const server = createStudioServer(service);
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(requestedPort, host, () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+
+  const addr = server.address();
+  const port = typeof addr === "object" && addr ? addr.port : requestedPort;
+  const url = `http://${host}:${port}`;
+  return { server, host, port, url };
+}

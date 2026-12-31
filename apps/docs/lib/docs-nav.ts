@@ -62,9 +62,9 @@ export const DOC_NAV: NavGroup[] = [
         description: "Swap in custom formers, stores, and retrievers without coupling.",
       },
       {
-        title: "Portal & Roadmap",
+        title: "Studio, Portal & Roadmap",
         href: "/docs/playground",
-        description: "Run the Cortex Portal, inspect traces and evals, and review V0.2 scope.",
+        description: "Launch Cortex Studio (npx cortex studio), run the Portal, inspect traces and evals.",
       },
     ],
   },
@@ -233,11 +233,18 @@ export const SEARCH_INDEX: SearchEntry[] = [
     excerpt: "Plug in semantic or hybrid retrieval while emitting the same RetrievalTrace contract.",
   },
   {
+    title: "Cortex Studio (local DevTools)",
+    section: "Guides & tooling",
+    href: "/docs/playground#studio",
+    keywords: "studio cli npx cortex studio local-first devtools prisma timeline traces diagnosis",
+    excerpt: "Account-free local web debugger at 127.0.0.1:4400 backed by JSON memory and trace files.",
+  },
+  {
     title: "Cortex Portal",
     section: "Guides & tooling",
     href: "/docs/playground",
     keywords: "portal inspector playground web lab memories traces evals history provenance",
-    excerpt: "Four-tab developer portal for lab testing, memory history, trace logs, and evals.",
+    excerpt: "Seven-view developer portal for lab testing, memory history, trace logs, and evals.",
   },
   {
     title: "Deferred V0.2 roadmap",

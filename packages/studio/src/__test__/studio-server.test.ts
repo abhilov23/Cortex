@@ -1,0 +1,237 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { JsonFileTraceStore } from "../json-file-trace-store";
+import { startStudioServer } from "../studio-server";
+import { StudioService } from "../studio-service";
+
+const tempDirs: string[] = [];
+
+function makeTempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "cortex-studio-test-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
+
+describe("JsonFileTraceStore", () => {
+  it("persists traces across instances and respects maxEntries", async () => {
+    const dir = makeTempDir();
+    const traceFile = join(dir, "traces.json");
+    const storeA = new JsonFileTraceStore(traceFile, 10);
+
+    for (let i = 0; i < 12; i += 1) {
+      await storeA.record({
+        id: `tr_${i}`,
+        kind: "storage",
+        timestamp: new Date(1700000000000 + i * 1000),
+        durationMs: i,
+        summary: `Event ${i}`,
+        correlationId: "corr_test",
+        payload: { i },
+      });
+    }
+
+    const storeB = new JsonFileTraceStore(traceFile, 10);
+    const loaded = await storeB.list();
+    expect(loaded).toHaveLength(10);
+    expect(loaded[0]?.id).toBe("tr_11");
+    expect(loaded[9]?.id).toBe("tr_2");
+
+    await storeB.clear();
+    expect(await new JsonFileTraceStore(traceFile, 10).list()).toHaveLength(0);
+  });
+});
+
+describe("Cortex Studio HTTP server", () => {
+  it("serves UI and full end-to-end observability, lifecycle, context, diagnosis, eval, and experiment APIs", async () => {
+    const dir = makeTempDir();
+    const service = new StudioService({
+      dataPath: join(dir, "memory.json"),
+      tracePath: join(dir, "traces.json"),
+    });
+    const { server, url } = await startStudioServer(service, { port: 0 });
+
+    try {
+      // UI HTML + client JS syntax check
+      const htmlRes = await fetch(`${url}/`);
+      expect(htmlRes.status).toBe(200);
+      const html = await htmlRes.text();
+      expect(html).toContain("Cortex Studio");
+      expect(html).toContain("LOCAL-FIRST");
+      const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
+      expect(scriptMatch?.[1]).toBeTruthy();
+      expect(() => new Function(scriptMatch![1]!)).not.toThrow();
+
+      // Health
+      const health = await (await fetch(`${url}/api/health`)).json();
+      expect(health.ok).toBe(true);
+      expect(health.mode).toBe("local-first");
+
+      // Seed demo
+      const seeded = await (
+        await fetch(`${url}/api/seed`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            scope: { namespace: "demo", userId: "user_1" },
+          }),
+        })
+      ).json();
+      expect(seeded.seeded).toBeGreaterThan(0);
+
+      // Overview
+      const overview = await (await fetch(`${url}/api/overview`)).json();
+      expect(overview.totalMemories).toBeGreaterThan(0);
+      expect(overview.openConflicts).toBeGreaterThanOrEqual(1);
+      expect(overview.recentRequests.length).toBeGreaterThan(0);
+
+      // List memories & create/update/delete
+      const list = await (
+        await fetch(`${url}/api/memories?namespace=demo&userId=user_1`)
+      ).json();
+      expect(list.count).toBeGreaterThan(0);
+
+      const createdRes = await fetch(`${url}/api/memories`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          content: "I deploy services using Docker containers.",
+          scope: { namespace: "demo", userId: "user_1" },
+          correlationId: "req_custom_1",
+        }),
+      });
+      expect(createdRes.status).toBe(201);
+      const created = await createdRes.json();
+      const memId = created.memories[0].id as string;
+      expect(memId).toBeTruthy();
+
+      const detail = await (
+        await fetch(`${url}/api/memories/${encodeURIComponent(memId)}`)
+      ).json();
+      expect(detail.memory.id).toBe(memId);
+      expect(detail.relatedTraces.length).toBeGreaterThan(0);
+
+      const patched = await (
+        await fetch(`${url}/api/memories/${encodeURIComponent(memId)}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            content: "I deploy services using Docker and Compose.",
+          }),
+        })
+      ).json();
+      expect(patched.version).toBe(2);
+
+      // Recall
+      const recalled = await (
+        await fetch(`${url}/api/recall`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "server programming stack",
+            scope: { namespace: "demo", userId: "user_1" },
+            strategy: "hybrid",
+            limit: 4,
+            correlationId: "req_custom_1",
+          }),
+        })
+      ).json();
+      expect(recalled.trace.strategy).toBe("hybrid");
+      expect(recalled.memories.length).toBeGreaterThan(0);
+
+      // Context
+      const ctx = await (
+        await fetch(`${url}/api/context`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "server programming stack",
+            scope: { namespace: "demo", userId: "user_1" },
+            tokenBudget: 80,
+            systemPrompt: "Be concise.",
+            ragSnippet: "Local docs chunk.",
+            correlationId: "req_custom_1",
+          }),
+        })
+      ).json();
+      expect(ctx.assembled.prompt).toContain("Be concise.");
+      expect(ctx.funnel.availableCount).toBeGreaterThan(0);
+
+      // Correlated request pipeline
+      const requests = await (await fetch(`${url}/api/requests`)).json();
+      const customReq = requests.requests.find(
+        (r: { correlationId: string }) => r.correlationId === "req_custom_1",
+      );
+      expect(customReq).toBeTruthy();
+      const stageNames = customReq.stages.map((s: { stage: string }) => s.stage);
+      expect(stageNames).toContain("Formation");
+      expect(stageNames).toContain("Storage");
+      expect(stageNames).toContain("Retrieval & Ranking");
+      expect(stageNames).toContain("Context");
+
+      // Failure diagnosis
+      const diag = await (
+        await fetch(`${url}/api/diagnose`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "server programming stack",
+            expectedTerm: "typescript",
+            scope: { namespace: "demo", userId: "user_1" },
+          }),
+        })
+      ).json();
+      expect(diag.checks.length).toBeGreaterThan(0);
+
+      // Evals
+      const evals = await (
+        await fetch(`${url}/api/evals`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ strategy: "hybrid" }),
+        })
+      ).json();
+      expect(evals.total).toBe(14);
+      expect(evals.passed).toBeGreaterThan(0);
+
+      // Experiments
+      const exp = await (
+        await fetch(`${url}/api/experiments`, { method: "POST" })
+      ).json();
+      expect(exp.report.variants.length).toBe(3);
+
+      // Export
+      const exported = await (
+        await fetch(`${url}/api/export?namespace=demo&userId=user_1`)
+      ).json();
+      expect(exported.count).toBeGreaterThan(0);
+      expect(Array.isArray(exported.memories)).toBe(true);
+      expect(exported.memories.length).toBe(exported.count);
+
+      // Delete & 404
+      const del = await fetch(
+        `${url}/api/memories/${encodeURIComponent(memId)}`,
+        { method: "DELETE" },
+      );
+      expect(del.status).toBe(200);
+      expect((await fetch(`${url}/api/unknown-route`)).status).toBe(404);
+      expect(
+        (await fetch(`${url}/api/memories/does-not-exist`)).status,
+      ).toBe(404);
+
+      // Traces clear
+      const clr = await fetch(`${url}/api/traces`, { method: "DELETE" });
+      expect(clr.status).toBe(200);
+      expect((await (await fetch(`${url}/api/traces`)).json()).count).toBe(0);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
