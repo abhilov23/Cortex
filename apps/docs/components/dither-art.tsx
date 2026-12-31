@@ -401,7 +401,7 @@ export function DitherWordmark() {
   return (
     <svg
       className="dither-wordmark"
-      viewBox="0 0 920 200"
+      viewBox="0 0 860 200"
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
     >

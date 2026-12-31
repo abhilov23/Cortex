@@ -1980,6 +1980,10 @@
   gap: var(--space-lg);
 }
 
+.close-inner h2 {
+  margin-bottom: 10px;
+}
+
 /* ---------- Deployment Dither Illustrations & Editorial Footer ---------- */
 
 :root {
