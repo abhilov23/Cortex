@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgentLayerStack } from "../components/agent-layer-stack";
 import { AsciiField } from "../components/ascii-field";
 import { BlueprintReveal } from "../components/blueprint-reveal";
 import { CommandChip } from "../components/command-chip";
@@ -9,20 +10,13 @@ import {
 } from "../components/dither-art";
 import { HeroCodeCard } from "../components/hero-code-card";
 import { PipelineDiagram } from "../components/pipeline-diagram";
+import { ScoreMixChart } from "../components/score-mix-chart";
 import { TraceWorkbench } from "../components/trace-workbench";
 import { DOC_NAV } from "../lib/docs-nav";
 
 const DOC_CARDS = DOC_NAV.flatMap((group) => group.items).filter(
   (item) => item.href !== "/",
 );
-
-const SIGNAL_BARS = [
-  { label: "Semantic", value: "0.71", pct: 71, accent: true },
-  { label: "Lexical", value: "0.44", pct: 44, accent: false },
-  { label: "Importance", value: "0.90", pct: 90, accent: false },
-  { label: "Recency", value: "0.96", pct: 96, accent: false },
-  { label: "Rerank adj", value: "+0.08", pct: 58, accent: true },
-];
 
 const DIAGNOSIS_STAGES = [
   { name: "Formation", state: "pass" },
@@ -85,29 +79,13 @@ export default function HomePage() {
           <div className="bento-grid">
             <BlueprintReveal className="bento-card bento-span-7" delay={0}>
               <div className="bento-copy">
-                <h3 className="bento-title">Hybrid retrieval with explainable reranking</h3>
+                <h3 className="bento-title">Interactive hybrid scoring &amp; reranking</h3>
                 <p className="bento-text">
-                  Combines embeddings, lexical overlap, importance, recency,
-                  confidence, reinforcement, and strength with visible pre and
-                  post rerank deltas.
+                  Switch weight presets below to watch semantic, lexical,
+                  importance, and recency contributions re-rank memories live.
                 </p>
               </div>
-              <div className="mini-signals">
-                {SIGNAL_BARS.map((bar) => (
-                  <div key={bar.label} className="mini-signal-row">
-                    <span className="mini-signal-label">{bar.label}</span>
-                    <div className="mini-bar-track">
-                      <div
-                        className={`mini-bar-fill ${
-                          bar.accent ? "mini-bar-fill--accent" : ""
-                        }`}
-                        style={{ width: `${bar.pct}%` }}
-                      />
-                    </div>
-                    <code className="mini-signal-val">{bar.value}</code>
-                  </div>
-                ))}
-              </div>
+              <ScoreMixChart />
             </BlueprintReveal>
 
             <BlueprintReveal className="bento-card bento-span-5" delay={0.05}>
@@ -215,17 +193,20 @@ export default function HomePage() {
         <div className="container">
           <div className="section-head">
             <div>
-              <div className="section-kicker section-kicker--light">02 · PIPELINE INSPECTOR</div>
+              <div className="section-kicker section-kicker--light">02 · LAYER STACK &amp; PIPELINE</div>
               <h2 className="section-title section-title--light">
-                Trace every stage from input to model
+                Trace every layer from storage to agent
               </h2>
             </div>
             <p className="section-desc section-desc--light">
-              Select any stage to inspect its contract, emitted signals, and the
-              exact debugging question it answers.
+              Select any layer in the isometric stack or pipeline bar to inspect
+              its contract, emitted signals, and usage snippet.
             </p>
           </div>
-          <PipelineDiagram />
+          <AgentLayerStack />
+          <div style={{ marginTop: 40 }}>
+            <PipelineDiagram />
+          </div>
         </div>
       </section>
 
@@ -268,14 +249,14 @@ export default function HomePage() {
                 </tr>
               </thead>
               <tbody>
-                <tr className="is-highlighted">
+                <tr>
                   <td>
                     <code>@cortex/core</code>
                   </td>
                   <td>
                     <code>Cortex</code>, adapters, trace &amp; resilience types
                   </td>
-                  <td>None</td>
+                  <td>None (zero deps)</td>
                   <td>
                     Public SDK plus representation, formation, storage,
                     retrieval, context, provider, and observability contracts.
@@ -309,8 +290,8 @@ export default function HomePage() {
                     <code>@cortex/core</code>, <code>@cortex/storage</code>
                   </td>
                   <td>
-                    Memory and context engines, IR metrics, A/B experiments,
-                    PII/TTL governance, and async queue.
+                    Memory and context engines, turn runner, trace sinks, IR
+                    metrics, A/B experiments, and PII/TTL governance.
                   </td>
                 </tr>
                 <tr>
@@ -318,11 +299,15 @@ export default function HomePage() {
                     <code>@cortex/mcp</code>
                   </td>
                   <td>
-                    MCP stdio &amp; HTTP/OpenAPI 3.1 server
+                    MCP stdio &amp; HTTP/OpenAPI 3.1 server (7 tools)
                   </td>
-                  <td>All three packages</td>
                   <td>
-                    Shared persistent tool server backing the Antigravity,
+                    <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}
+                    <code>@cortex/memory</code>
+                  </td>
+                  <td>
+                    Shared persistent tool server with{" "}
+                    <code>JsonFileTraceStore</code> backing Antigravity,
                     Claude, and ChatGPT plugins.
                   </td>
                 </tr>
@@ -331,8 +316,7 @@ export default function HomePage() {
                     <code>@cortex/studio</code>
                   </td>
                   <td>
-                    <code>cortex studio</code> CLI, HTTP UI &amp;{" "}
-                    <code>JsonFileTraceStore</code>
+                    <code>cortex studio</code> CLI, HTTP UI &amp; live SSE
                   </td>
                   <td>
                     <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}
@@ -340,9 +324,8 @@ export default function HomePage() {
                   </td>
                   <td>
                     Local-first, account-free DevTools UI at{" "}
-                    <code>127.0.0.1:4400</code> for memories, timelines,
-                    correlated request pipelines, diagnosis, evals, and
-                    experiments.
+                    <code>127.0.0.1:4400</code> with optional{" "}
+                    <code>--sqlite</code> and live trace streaming.
                   </td>
                 </tr>
               </tbody>

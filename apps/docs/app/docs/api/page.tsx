@@ -3,335 +3,325 @@ import { CodeBlock } from "../../../components/code-block";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
-  title: "API Reference — Cortex Documentation",
+  title: "API Usage Reference — Cortex Documentation",
   description:
-    "TypeScript API reference for @cortex/core, @cortex/storage, and @cortex/memory.",
+    "Practical integration examples showing how to use Cortex inside AI apps, chat APIs, agent loops, MCP servers, and eval pipelines.",
 };
 
-const CORTEX_TYPES = `export interface CortexOptions {
-  store: MemoryStore;
-  former: MemoryFormer;
-  retriever: Retriever;
-  embedder?: EmbeddingProvider;
-  traceStore?: TraceStore;
-  redactor?: (text: string) => string;
-  defaultTtlMs?: number;
-  idGenerator?: () => string;
-  now?: () => Date;
-}
+const QUICK_SETUP = `import { Cortex, redactSensitiveText } from "@cortex/core";
+import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import {
+  BasicMemoryFormer,
+  CachedEmbedder,
+  HybridRetriever,
+  LocalHashEmbedder,
+} from "@cortex/memory";
 
-export interface RememberResult {
-  memories: Memory[];
-  trace: FormationTrace;
-}
+const store = new InMemoryStore();
+const traceStore = new InMemoryTraceStore();
+const embedder = new CachedEmbedder(new LocalHashEmbedder(128));
 
-export type RecallResult = RetrievalResult;
+const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  retriever: new HybridRetriever({ store, embedder }),
+  embedder,
+  traceStore,
+  redactor: redactSensitiveText,
+});`;
 
-export class Cortex {
-  constructor(options: CortexOptions);
-  remember(input: MemoryInput): Promise<RememberResult>; // supports correlationId, idempotencyKey, ttlMs
-  recall(query: RetrievalQuery): Promise<RetrievalResult>; // supports strategy, asOf
-  forget(memoryId: string): Promise<boolean>;
+const REMEMBER_RECALL_FORGET = `const scope = { namespace: "acme", userId: "user_42" };
+
+// 1. Store observations (dedups duplicates, flags conflicts, emits traces)
+const saved = await cortex.remember({
+  content: "I prefer TypeScript and pnpm for backend services.",
+  scope,
+  source: "chat",
+  correlationId: "req_101",
+  idempotencyKey: "msg_881",
+  ttlMs: 1000 * 60 * 60 * 24 * 30,
+});
+console.log(saved.memories[0]?.id, saved.trace.skippedCount);
+
+// 2. Recall with hybrid scoring + point-in-time asOf filter
+const recalled = await cortex.recall({
+  query: "server programming stack",
+  scope,
+  strategy: "hybrid",
+  limit: 5,
+});
+console.log(recalled.trace.candidates[0]?.finalScore);
+
+// 3. Delete a memory explicitly
+await cortex.forget(saved.memories[0]!.id);`;
+
+const AGENT_ROUTE_USAGE = `import { createCortexTurnRunner } from "@cortex/memory";
+
+const runner = createCortexTurnRunner({ cortex, traceStore });
+
+export async function handleChatTurn(userId: string, userMessage: string) {
+  const scope = { namespace: "support-bot", userId };
+
+  // Recall relevant memories and fit them into your prompt budget
+  const pre = await runner.beforeTurn({
+    query: userMessage,
+    scope,
+    systemPrompt: "Answer concisely using verified user context.",
+    tokenBudget: 240,
+  });
+
+  // Pass pre.prompt to OpenAI, Anthropic, Vercel AI SDK, or Ollama
+  const reply = await callYourModel(pre.prompt, userMessage);
+
+  // Persist new facts + log model_call trace under the same correlationId
+  await runner.afterTurn({
+    correlationId: pre.correlationId,
+    scope,
+    userMessage,
+    provider: "openai",
+    model: "gpt-4o-mini",
+    promptTokens: pre.context.trace.tokensUsed,
+    completionTokens: reply.outputTokens,
+    latencyMs: reply.latencyMs,
+  });
+
+  return { reply: reply.text, correlationId: pre.correlationId };
 }`;
 
-const MEMORY_TYPES = `export type MemoryType = "semantic" | "episodic" | "procedural" | "entity";
-export type MemoryStatus = "active" | "superseded" | "archived";
-export type MemoryLifecycleEvent =
-  | "created" | "updated" | "reinforced"
-  | "conflicted" | "superseded" | "archived" | "deleted";
+const LIFECYCLE_USAGE = `import {
+  MemoryConsolidator,
+  MemoryDecayEngine,
+  MemoryLifecycle,
+} from "@cortex/memory";
 
-export interface MemoryHistoryEntry {
-  event: MemoryLifecycleEvent;
-  at: Date;
-  reason: string;
-  version: number;
-  previousContent?: string;
-  nextContent?: string;
-  relatedMemoryId?: string;
+const lifecycle = new MemoryLifecycle({ store, traceStore });
+const conflicts = await lifecycle.listConflicts(scope);
+if (conflicts[0]) {
+  await lifecycle.resolveConflict(
+    conflicts[0].memoryB.id,
+    conflicts[0].memoryA.id,
+    "supersede",
+  );
 }
 
-export interface Memory {
-  id: string;
-  content: string;
-  type: MemoryType;
-  scope: MemoryScope;
-  importance: number;
-  confidence: number;
-  status?: MemoryStatus;
-  version?: number;
-  reinforcementCount?: number;
-  lastReinforcedAt?: Date;
-  supersedes?: string;
-  supersededBy?: string;
-  conflictsWith?: string[];
-  history?: MemoryHistoryEntry[];
-  provenance: MemoryProvenance;
-  metadata?: MemoryMetadata;
-  createdAt: Date;
-  updatedAt: Date;
-}`;
+// Preview merging near-duplicates without mutating storage
+const consolidator = new MemoryConsolidator({ store, embedder, traceStore });
+const preview = await consolidator.consolidate(scope, { dryRun: true });
 
-const FORMATION_TYPES = `export type FormationDecision = "store" | "skip";
+// Evaluate half-life decay policies before applying
+const decay = new MemoryDecayEngine({ store, traceStore });
+const stale = await decay.evaluate(scope, { halfLifeDays: 30 });`;
 
-export interface FormationCandidateTrace {
-  content: string;
-  type?: MemoryType;
-  importance?: number;
-  confidence?: number;
-  decision: FormationDecision;
-  reason: string;
-  memoryId?: string;
-  duplicateOfMemoryId?: string;
-  conflictWithMemoryIds?: string[];
-  lifecycleEvent?: MemoryLifecycleEvent;
-  metadata?: MemoryMetadata;
-}
+const CONTEXT_USAGE = `import { ContextEngine } from "@cortex/memory";
 
-export interface FormationTrace {
-  input: string;
-  candidateCount: number;
-  acceptedCount: number;
-  skippedCount: number;
-  candidates: FormationCandidateTrace[];
-  durationMs: number;
-}`;
+const engine = new ContextEngine({ embedder, traceStore });
 
-const STORAGE_TYPES = `export interface MemoryQuery {
-  userId?: string;
-  agentId?: string;
-  sessionId?: string;
-  type?: MemoryType;
-  status?: MemoryStatus;
-}
+const ctx = await engine.assemble({
+  query: "backend stack",
+  scope,
+  tokenBudget: 160,
+  deduplicate: true,
+  compress: true,
+  staticItems: [
+    {
+      id: "sys",
+      sourceKind: "system",
+      label: "System",
+      content: "You are a senior TypeScript engineer.",
+      priority: 100,
+    },
+    ...recalled.memories.map((m) => ({
+      id: m.id,
+      sourceKind: "memory" as const,
+      label: m.type,
+      content: m.content,
+      priority: 80,
+    })),
+  ],
+});
 
-export interface MemoryStore {
-  create(memory: Memory): Promise<Memory>;
-  get(id: string): Promise<Memory | null>;
-  update(id: string, updates: Partial<Memory>): Promise<Memory | null>;
-  delete(id: string): Promise<boolean>;
-  list(query: MemoryQuery): Promise<Memory[]>;
-}
+// Send ctx.prompt to the model; inspect ctx.trace.items for drops
+console.log(ctx.trace.includedCount, ctx.trace.tokensSaved);`;
 
-export type TraceRecordKind =
-  | "formation" | "retrieval" | "context" | "lifecycle"
-  | "storage" | "consolidation" | "decay" | "model_call";
+const DIAGNOSE_AND_SINKS = `import {
+  createJsonlTraceSink,
+  createWebhookTraceSink,
+  diagnosePipelineFailure,
+  MemoryGovernance,
+} from "@cortex/memory";
+import { aggregateTraceStats } from "@cortex/core";
 
-export interface TraceRecord<TKind extends TraceRecordKind = TraceRecordKind, TPayload = unknown> {
-  id: string;
-  kind: TKind;
-  timestamp: Date;
-  durationMs: number;
-  summary: string;
-  correlationId?: string;
-  scope?: MemoryScope;
-  error?: string;
-  payload: TPayload;
-}
+// Forward traces to stdout JSONL or any collector webhook
+traceStore.addSink(createJsonlTraceSink());
+traceStore.addSink(
+  createWebhookTraceSink({ url: "https://collector.example/traces" }),
+);
 
-export interface TraceSink {
-  onTrace(record: TraceRecord): void | Promise<void>;
-}
+// Diagnose which of the 7 stages dropped an expected fact
+const report = await diagnosePipelineFailure({
+  query: "server programming stack",
+  expectedTerm: "typescript",
+  scope,
+  store,
+  retriever: new HybridRetriever({ store, embedder }),
+  modelOutput: "You use Python.",
+});
+console.log(report.failedStage, report.suggestions);
 
-export interface TraceStore {
-  record(entry: TraceRecord): Promise<TraceRecord>;
-  list(filter?: TraceFilter): Promise<TraceRecord[]>;
-  clear(): Promise<void>;
-}
+// Latency, error, token, and cost rollups + GDPR export/purge
+const stats = aggregateTraceStats(await traceStore.list({ limit: 200 }));
+const governance = new MemoryGovernance({ store, traceStore });
+const bundle = await governance.exportMemories(scope);`;
 
-export function aggregateTraceStats(records: TraceRecord[]): TraceStats;`;
+const EVALS_USAGE = `import {
+  checkRegression,
+  DEFAULT_EVAL_CASES,
+  runEvalSuite,
+  runExperiment,
+} from "@cortex/memory";
 
-const RETRIEVAL_TYPES = `export interface RetrievalCandidateTrace {
-  memoryId: string;
-  content?: string;
-  memoryType?: MemoryType;
-  status?: MemoryStatus;
-  rank?: number;
-  relevanceScore: number;
-  importanceScore: number;
-  recencyScore: number;
-  finalScore: number;
-  selected: boolean;
-  reason?: string;
-}
+// Run the 14 built-in regression checks in CI
+const evals = await runEvalSuite(DEFAULT_EVAL_CASES, {
+  label: "Hybrid + Rerank",
+  strategy: "hybrid",
+  enableReranking: true,
+  deduplicate: true,
+  compress: true,
+});
+console.log(evals.passed, "/", evals.total);
 
-export interface RetrievalTrace {
-  query: string;
-  candidateCount: number;
-  selectedCount: number;
-  candidates: RetrievalCandidateTrace[];
-  durationMs: number;
-}`;
+// Benchmark Lexical vs Semantic vs Hybrid and gate MRR regressions
+const exp = await runExperiment({ name: "Retrieval A/B" });
+const base = exp.variants[0]!;
+const best = exp.variants[exp.variants.length - 1]!;
+const gate = checkRegression(base.mrr, best.mrr, "MRR", 0.05);`;
 
-const CONTEXT_TYPES = `export type ContextFormat = "bullets" | "numbered" | "plain";
+const REAL_ADAPTERS = `// Swap local SQLite WAL persistence (Node >= 22.5)
+import { SqliteMemoryStore, SqliteTraceStore } from "@cortex/adapter-sqlite";
+const store = new SqliteMemoryStore("./cortex.db");
+const traceStore = new SqliteTraceStore("./cortex.db");
 
-export interface ContextRequest {
-  query: string;
-  scope: MemoryScope;
-  tokenBudget: number;
-  maxMemories?: number;
-  minScore?: number;
-  format?: ContextFormat;
-}
+// Or plug in Postgres + pgvector (pass any pg Pool/Client)
+import { PostgresMemoryStore, PostgresVectorStore } from "@cortex/adapter-postgres";
+const pgStore = new PostgresMemoryStore(pool);
+const pgVec = new PostgresVectorStore(pool);
 
-export interface ContextItemTrace {
-  memoryId: string;
-  content: string;
-  memoryType?: MemoryType;
-  status?: MemoryStatus;
-  score: number;
-  estimatedTokens: number;
-  stage: "injected" | "excluded";
-  retrieved: boolean;
-  selected: boolean;
-  injected: boolean;
-  reason: string;
-}
-
-export interface ContextTrace {
-  query: string;
-  tokenBudget: number;
-  tokensUsed: number;
-  tokensRemaining: number;
-  availableCount: number;
-  retrievedCount: number;
-  selectedCount: number;
-  injectedCount: number;
-  excludedCount: number;
-  items: ContextItemTrace[];
-  durationMs: number;
-}
-
-export interface ContextResult {
-  text: string;
-  memories: Memory[];
-  trace: ContextTrace;
-}`;
-
-const MEMORY_PACKAGE_TYPES = `// Formation & Retrieval
-export class BasicMemoryFormer implements MemoryFormer { ... }
-export class BasicRetriever implements Retriever { ... }
-export class HybridRetriever implements Retriever { ... } // hybrid | semantic | lexical + asOf + reranking
-export class LocalHashEmbedder implements EmbeddingProvider { ... }
-export class CachedEmbedder implements EmbeddingProvider { ... }
-
-// Lifecycle, Consolidation & Decay
-export class MemoryLifecycle {
-  update(id: string, nextContent: string, reason?: string): Promise<Memory | null>;
-  archive(id: string, reason?: string): Promise<Memory | null>;
-  supersede(oldId: string, newId: string, reason?: string): Promise<{ superseded: Memory; replacement: Memory } | null>;
-  resolveConflict(keepId: string, otherId: string, mode: ConflictResolutionMode, reason?: string): Promise<...>;
-  listConflicts(scope: MemoryScope): Promise<ConflictPair[]>;
-}
-export class MemoryConsolidator { consolidate(scope: MemoryScope, opts?): Promise<ConsolidationReport>; }
-export class MemoryDecayEngine { evaluate(scope: MemoryScope, policy: DecayPolicy): Promise<DecayReport>; apply(...): Promise<DecayReport>; }
-
-// Context Engineering & Diagnosis
-export function estimateTokens(text: string): number;
-export class BasicContextBuilder implements ContextBuilder { ... }
-export class ContextEngine { assemble(request: ContextEngineRequest): Promise<ContextEngineResult>; }
-export function diagnosePipelineFailure(request: DiagnosisRequest): Promise<DiagnosisReport>;
-
-// Governance, Queue, Middleware & Trace Sinks
-export class MemoryGovernance { exportMemories(scope); purgeExpired(scope); purgeScope(scope); }
-export class AsyncMemoryQueue { enqueue(input); flush(): Promise<AsyncQueueFlushResult>; }
-export function createCortexTurnRunner(options: CortexTurnRunnerOptions);
-export function createJsonlTraceSink(writeLine?);
-export function createWebhookTraceSink(options: WebhookTraceSinkOptions);
-
-// Evals & Experiments
-export const DEFAULT_EVAL_CASES: EvalCase[]; // 14 cases
-export function runEvalSuite(cases: EvalCase[], config: EvalConfig): Promise<EvalSuiteResult>;
-export function compareEvalSuites(baseline, candidate): EvalComparison;
-export function runExperiment(params): Promise<ExperimentReport>;
-export function checkRegression(baselineValue, candidateValue, metric, maxAllowedDrop?): RegressionCheck;
-
-// Resilience (@cortex/core)
-export class CortexError / CortexConfigError / CortexTimeoutError / CortexProviderError;
-export function withTimeout<T>(promise, timeoutMs, label): Promise<T>;
-export function withRetry<T>(operation, options?): Promise<T>;
-export function safeParseJson<T>(raw: string);
-export function redactSensitiveText(text: string): string;
-
-// MCP, Studio & External Adapters
-// @cortex/mcp: JsonFileMemoryStore, JsonFileTraceStore, CortexToolService, startMcpStdioServer, createCortexHttpServer
-// @cortex/studio: StudioService, createStudioServer, startStudioServer, renderStudioHtml
-// @cortex/adapter-supermemory: SupermemoryClient, SupermemoryStore, SupermemoryRetriever, SupermemoryContextSource
-// @cortex/adapter-mem0: Mem0Client, Mem0Store, Mem0Retriever`;
+// Or plug in OpenAI, Ollama, Anthropic, Supermemory, or Mem0
+import { LLMMemoryFormer, OpenAICompatibleLLMProvider } from "@cortex/adapter-providers";
+const llm = new OpenAICompatibleLLMProvider({
+  baseUrl: "http://localhost:11434/v1", // Ollama or OpenAI
+  model: "llama3.2",
+});
+const former = new LLMMemoryFormer({ llm, traceStore });`;
 
 export default function ApiReferencePage() {
   return (
     <DocsShell
-      title="API Reference"
-      lead="Exact TypeScript contracts exported by @cortex/core, @cortex/storage, and @cortex/memory."
+      title="API Usage Reference"
+      lead="Copy-paste examples showing how apps, API routes, agent loops, and CI pipelines actually integrate Cortex."
     >
       <section className="docs-section" id="cortex">
-        <h2>Cortex runtime</h2>
+        <h2>1. Wire up Cortex in your app</h2>
         <p>
-          Exported from <code>@cortex/core</code> and{" "}
-          <code>@cortex/core/runtime</code>. Pass <code>traceStore</code> to
-          record operation history, and <code>idGenerator</code> /{" "}
-          <code>now</code> for deterministic tests.
+          Create one shared store, optional <code>traceStore</code>, and{" "}
+          <code>Cortex</code> instance. Turn on <code>redactor</code> to scrub
+          emails, phone numbers, and API keys before storage.
         </p>
-        <CodeBlock filename="@cortex/core/runtime" code={CORTEX_TYPES} />
+        <CodeBlock filename="lib/memory.ts" code={QUICK_SETUP} />
       </section>
 
-      <section className="docs-section" id="representation">
-        <h2>Representation &amp; lifecycle</h2>
+      <section className="docs-section" id="core-calls">
+        <h2>2. Store, recall, and forget</h2>
         <p>
-          Exported from <code>@cortex/core</code> and{" "}
-          <code>@cortex/core/representation</code>.
+          The public SDK stays three methods: <code>remember()</code>,{" "}
+          <code>recall()</code>, and <code>forget()</code>. Every call returns
+          structured trace data alongside memories.
         </p>
-        <CodeBlock filename="@cortex/core/representation" code={MEMORY_TYPES} />
+        <CodeBlock filename="app/chat.ts" code={REMEMBER_RECALL_FORGET} />
+        <div className="table-wrap">
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Key options</th>
+                <th>Returns</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>cortex.remember(input)</code></td>
+                <td><code>content</code>, <code>scope</code>, <code>ttlMs</code>, <code>idempotencyKey</code>, <code>correlationId</code></td>
+                <td><code>memories[]</code> + <code>FormationTrace</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.recall(query)</code></td>
+                <td><code>query</code>, <code>scope</code>, <code>strategy</code>, <code>limit</code>, <code>asOf</code></td>
+                <td><code>memories[]</code> + <code>RetrievalTrace</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.forget(id)</code></td>
+                <td><code>memoryId</code></td>
+                <td><code>boolean</code> + emits storage trace</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section className="docs-section" id="formation">
-        <h2>Formation contracts</h2>
+      <section className="docs-section" id="agent-route">
+        <h2>3. Drop-in chat / agent turn wrapper</h2>
         <p>
-          Exported from <code>@cortex/core</code> and{" "}
-          <code>@cortex/core/formation</code>.
+          Use <code>createCortexTurnRunner</code> inside any Next.js route,
+          Express handler, LangGraph node, or Vercel AI SDK loop so every turn
+          produces one correlated pipeline in Cortex Studio.
         </p>
-        <CodeBlock filename="@cortex/core/formation" code={FORMATION_TYPES} />
+        <CodeBlock filename="app/api/chat/route.ts" code={AGENT_ROUTE_USAGE} />
       </section>
 
-      <section className="docs-section" id="storage">
-        <h2>Storage &amp; TraceStore contracts</h2>
+      <section className="docs-section" id="lifecycle">
+        <h2>4. Lifecycle, conflicts, consolidation, and decay</h2>
         <p>
-          Contracts live in <code>@cortex/core/storage</code> and{" "}
-          <code>@cortex/core/observability</code>.{" "}
-          <code>@cortex/storage</code> exports <code>InMemoryStore</code> and{" "}
-          <code>InMemoryTraceStore</code>.
+          Inspect opposing facts, resolve conflicts safely without losing
+          history, preview duplicate merges, and evaluate half-life decay.
         </p>
-        <CodeBlock
-          filename="@cortex/core/storage + observability"
-          code={STORAGE_TYPES}
-        />
-      </section>
-
-      <section className="docs-section" id="retrieval">
-        <h2>Retrieval contracts</h2>
-        <p>
-          Exported from <code>@cortex/core</code> and{" "}
-          <code>@cortex/core/retrieval</code>.
-        </p>
-        <CodeBlock filename="@cortex/core/retrieval" code={RETRIEVAL_TYPES} />
+        <CodeBlock filename="jobs/maintenance.ts" code={LIFECYCLE_USAGE} />
       </section>
 
       <section className="docs-section" id="context">
-        <h2>Context contracts</h2>
+        <h2>5. Multi-source ContextEngine</h2>
         <p>
-          Exported from <code>@cortex/core</code> and{" "}
-          <code>@cortex/core/context</code>.
+          Combine system prompts, memories, RAG chunks, and tool outputs within
+          one token budget while keeping dropped reasons explicit.
         </p>
-        <CodeBlock filename="@cortex/core/context" code={CONTEXT_TYPES} />
+        <CodeBlock filename="lib/context.ts" code={CONTEXT_USAGE} />
+      </section>
+
+      <section className="docs-section" id="diagnosis">
+        <h2>6. Failure diagnosis, sinks, and privacy</h2>
+        <p>
+          Stream traces to JSONL or webhooks, pinpoint the exact failing stage
+          when an answer misses a fact, and export/purge scoped user records.
+        </p>
+        <CodeBlock filename="lib/observability.ts" code={DIAGNOSE_AND_SINKS} />
+      </section>
+
+      <section className="docs-section" id="evals">
+        <h2>7. Evals &amp; A/B experiments in CI</h2>
+        <p>
+          Catch retrieval regressions before merging by running the 14 built-in
+          eval cases or benchmarking strategies with an MRR gate.
+        </p>
+        <CodeBlock filename="tests/memory-eval.ts" code={EVALS_USAGE} />
       </section>
 
       <section className="docs-section" id="memory-package">
-        <h2>Default implementations (@cortex/memory)</h2>
+        <h2>8. Swap in SQLite, Postgres, or LLM adapters</h2>
         <p>
-          Deterministic formation, retrieval, lifecycle mutations, context
-          building, and eval runner.
+          Switch persistence or models without changing application call sites.
+          See <a href="/docs/mcp">MCP &amp; External Adapters</a> for
+          Supermemory and Mem0 setup.
         </p>
-        <CodeBlock filename="@cortex/memory" code={MEMORY_PACKAGE_TYPES} />
+        <CodeBlock filename="lib/adapters.ts" code={REAL_ADAPTERS} />
       </section>
     </DocsShell>
   );

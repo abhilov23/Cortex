@@ -3,149 +3,192 @@ import { CodeBlock } from "../../../../components/code-block";
 import { DocsShell } from "../../../../components/docs-shell";
 
 export const metadata: Metadata = {
-  title: "Custom Adapters — Cortex Documentation",
+  title: "Integrations & Custom Adapters — Cortex Documentation",
   description:
-    "Replace BasicMemoryFormer, InMemoryStore, or BasicRetriever with custom or LLM-powered implementations.",
+    "How projects connect Cortex to SQLite, Postgres+pgvector, Ollama, OpenAI, Anthropic, Supermemory, Mem0, or custom in-house stores.",
 };
 
-const CUSTOM_FORMER_CODE = `import type {
-  FormationCandidateTrace,
-  MemoryCandidate,
-  MemoryFormer,
-  MemoryInput,
-  FormationResult,
-} from "@cortex/core";
+const IN_SQLITE_APP = `import { Cortex } from "@cortex/core";
+import { SqliteMemoryStore, SqliteTraceStore } from "@cortex/adapter-sqlite";
+import { BasicMemoryFormer, HybridRetriever } from "@cortex/memory";
 
-export class LlmMemoryFormer implements MemoryFormer {
-  readonly name = "llm-memory-former";
+// Single-file WAL database (requires Node >= 22.5)
+const store = new SqliteMemoryStore("./data/cortex.db");
+const traceStore = new SqliteTraceStore("./data/cortex.db");
 
-  constructor(
-    private readonly extract: (text: string) => Promise<MemoryCandidate[]>,
-  ) {}
+export const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  retriever: new HybridRetriever({ store }),
+  traceStore,
+});`;
 
-  async form(input: MemoryInput): Promise<FormationResult> {
-    const startedAt = performance.now();
-    const candidates = await this.extract(input.content);
+const IN_POSTGRES_APP = `import { Pool } from "pg";
+import { Cortex } from "@cortex/core";
+import {
+  POSTGRES_SCHEMA_SQL,
+  PostgresMemoryStore,
+  PostgresVectorStore,
+} from "@cortex/adapter-postgres";
+import { BasicMemoryFormer, HybridRetriever } from "@cortex/memory";
 
-    const traces: FormationCandidateTrace[] = candidates.map((candidate) => ({
-      content: candidate.content,
-      type: candidate.type,
-      importance: candidate.importance,
-      confidence: candidate.confidence,
-      decision: "store",
-      reason: "Extracted by configured LLM provider.",
-      metadata: candidate.metadata,
-    }));
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+await pool.query(POSTGRES_SCHEMA_SQL); // creates tables + pgvector HNSW index
 
-    return {
-      candidates,
-      trace: {
-        input: input.content,
-        candidateCount: traces.length,
-        acceptedCount: traces.length,
-        skippedCount: 0,
-        candidates: traces,
-        durationMs: performance.now() - startedAt,
-      },
-    };
-  }
-}`;
+const store = new PostgresMemoryStore(pool);
+const vectors = new PostgresVectorStore(pool);
 
-const CUSTOM_STORE_CODE = `import type { Memory, MemoryQuery, MemoryStore } from "@cortex/core";
+export const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  retriever: new HybridRetriever({ store }),
+});`;
 
-export class CustomDatabaseStore implements MemoryStore {
+const IN_LLM_FORMER_APP = `import { Cortex } from "@cortex/core";
+import {
+  AnthropicLLMProvider,
+  LLMMemoryFormer,
+  OpenAICompatibleEmbedder,
+  OpenAICompatibleLLMProvider,
+} from "@cortex/adapter-providers";
+import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { CachedEmbedder, HybridRetriever } from "@cortex/memory";
+
+const traceStore = new InMemoryTraceStore();
+const store = new InMemoryStore();
+
+// Works with OpenAI, OpenRouter, Groq, DeepSeek, or local Ollama (/v1)
+const llm = new OpenAICompatibleLLMProvider({
+  apiKey: process.env.OPENAI_API_KEY,
+  model: "gpt-4o-mini",
+  costPer1kInputUsd: 0.00015,
+  costPer1kOutputUsd: 0.0006,
+});
+// Or: new AnthropicLLMProvider({ apiKey, model: "claude-sonnet-4" })
+
+const embedder = new CachedEmbedder(
+  new OpenAICompatibleEmbedder({
+    apiKey: process.env.OPENAI_API_KEY,
+    model: "text-embedding-3-small",
+  }),
+);
+
+export const cortex = new Cortex({
+  store,
+  former: new LLMMemoryFormer({ llm, traceStore }),
+  retriever: new HybridRetriever({ store, embedder }),
+  embedder,
+  traceStore,
+});`;
+
+const IN_HOSTED_APP = `import {
+  SupermemoryClient,
+  SupermemoryContextSource,
+  SupermemoryRetriever,
+  SupermemoryStore,
+} from "@cortex/adapter-supermemory";
+import { Mem0Client, Mem0Retriever, Mem0Store } from "@cortex/adapter-mem0";
+
+const sm = new SupermemoryClient({ apiKey: process.env.SUPERMEMORY_API_KEY! });
+const smStore = new SupermemoryStore(sm);
+const smRetriever = new SupermemoryRetriever(sm, "hybrid");
+const smRagChunks = new SupermemoryContextSource(sm, 4);
+
+const m0 = new Mem0Client({ apiKey: process.env.MEM0_API_KEY! });
+const m0Store = new Mem0Store(m0);
+const m0Retriever = new Mem0Retriever(m0);`;
+
+const WORKING_CUSTOM_STORE = `import type { Memory, MemoryQuery, MemoryStore } from "@cortex/core";
+
+export class MapBackedStore implements MemoryStore {
+  private readonly rows = new Map<string, Memory>();
+
   async create(memory: Memory): Promise<Memory> {
-    // INSERT INTO memories ...
-    throw new Error("Implement create()");
+    this.rows.set(memory.id, memory);
+    return memory;
   }
 
   async get(id: string): Promise<Memory | null> {
-    // SELECT * FROM memories WHERE id = $1
-    throw new Error("Implement get()");
+    return this.rows.get(id) ?? null;
   }
 
   async update(id: string, updates: Partial<Memory>): Promise<Memory | null> {
-    // Preserve id and createdAt, update updatedAt
-    throw new Error("Implement update()");
+    const prev = this.rows.get(id);
+    if (!prev) return null;
+    const next = { ...prev, ...updates, id: prev.id, updatedAt: new Date() };
+    this.rows.set(id, next);
+    return next;
   }
 
   async delete(id: string): Promise<boolean> {
-    // DELETE FROM memories WHERE id = $1
-    throw new Error("Implement delete()");
+    return this.rows.delete(id);
   }
 
-  async list(query: MemoryQuery): Promise<Memory[]> {
-    // Apply exact equality filters for userId, agentId, sessionId, type
-    throw new Error("Implement list()");
+  async list(q: MemoryQuery): Promise<Memory[]> {
+    return [...this.rows.values()].filter((m) => {
+      if (q.namespace && m.scope.namespace !== q.namespace) return false;
+      if (q.userId && m.scope.userId !== q.userId) return false;
+      if (q.status && (m.status ?? "active") !== q.status) return false;
+      if (q.type && m.type !== q.type) return false;
+      return true;
+    });
   }
 }`;
-
-const DETERMINISTIC_TEST_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
-import { BasicRetriever } from "@cortex/memory";
-
-let counter = 0;
-const store = new InMemoryStore();
-
-const cortex = new Cortex({
-  store,
-  former: myCustomFormer,
-  retriever: new BasicRetriever(store),
-  idGenerator: () => \`mem_\${++counter}\`,
-  now: () => new Date("2026-12-31T12:00:00Z"),
-});`;
 
 export default function CustomAdaptersPage() {
   return (
     <DocsShell
-      title="Custom Adapters"
-      lead="Because Cortex depends only on interfaces, you can swap formation, storage, or retrieval independently without touching application call sites."
+      title="Integrations & Custom Adapters"
+      lead="Real working examples showing how teams wire Cortex into SQLite, Postgres+pgvector, OpenAI/Ollama/Anthropic, Supermemory, Mem0, or custom stores."
     >
+      <section className="docs-section" id="sqlite">
+        <h2>Local app with SQLite (WAL)</h2>
+        <p>
+          Ideal for CLI tools, desktop agents, and self-hosted single-node apps.
+          Share the same <code>cortex.db</code> with Cortex Studio using{" "}
+          <code>--sqlite ./data/cortex.db</code>.
+        </p>
+        <CodeBlock filename="lib/cortex-sqlite.ts" code={IN_SQLITE_APP} />
+      </section>
+
+      <section className="docs-section" id="postgres">
+        <h2>Production backend with Postgres + pgvector</h2>
+        <p>
+          Pass any duck-typed <code>pg.Pool</code> or <code>pg.Client</code>;{" "}
+          <code>@cortex/adapter-postgres</code> stays zero-dependency.
+        </p>
+        <CodeBlock filename="lib/cortex-postgres.ts" code={IN_POSTGRES_APP} />
+      </section>
+
       <section className="docs-section" id="former">
-        <h2>Custom MemoryFormer</h2>
+        <h2>LLM extraction &amp; real embeddings</h2>
         <p>
-          Implement <code>MemoryFormer</code> to connect any LLM provider,
-          structured JSON extractor, or domain-specific rule engine. Cortex
-          continues to handle exact-scope deduplication, provenance, and
-          persistence automatically.
+          Replace rule-based extraction with <code>LLMMemoryFormer</code>. It
+          validates JSON via <code>safeParseJson</code> and records token,
+          latency, and cost metrics into <code>traceStore</code> as{" "}
+          <code>model_call</code> events.
         </p>
-        <CodeBlock filename="llm-memory-former.ts" code={CUSTOM_FORMER_CODE} />
+        <CodeBlock filename="lib/cortex-llm.ts" code={IN_LLM_FORMER_APP} />
+      </section>
+
+      <section className="docs-section" id="hosted">
+        <h2>Connecting Supermemory or Mem0</h2>
         <p>
-          Keep <code>trace.candidates</code> entries marked{" "}
-          <code>decision: &quot;store&quot;</code> aligned in order with{" "}
-          <code>candidates</code>; the runtime pairs them to attach each stored{" "}
-          <code>memoryId</code> or mark duplicates as <code>skip</code>.
+          Keep API keys strictly in server-side environment variables. Traces
+          clearly mark externally ranked results instead of fabricating local
+          sub-scores.
         </p>
+        <CodeBlock filename="lib/cortex-hosted.ts" code={IN_HOSTED_APP} />
       </section>
 
       <section className="docs-section" id="store">
-        <h2>Custom MemoryStore</h2>
+        <h2>Writing your own custom MemoryStore</h2>
         <p>
-          Back Cortex with SQLite, Postgres, Redis, or any persistence layer by
-          implementing five async methods from <code>@cortex/core</code>.
+          When wrapping Redis, DynamoDB, or an internal microservice, implement
+          these five async methods and enforce scope filtering inside{" "}
+          <code>list()</code>.
         </p>
-        <CodeBlock filename="custom-store.ts" code={CUSTOM_STORE_CODE} />
-      </section>
-
-      <section className="docs-section" id="retriever">
-        <h2>Custom Retriever</h2>
-        <p>
-          To introduce embeddings, BM25, or hybrid ranking, implement{" "}
-          <code>Retriever</code> (<code>retrieve(query)</code>) and return the
-          same <code>RetrievalTrace</code> contract. Enforce{" "}
-          <code>query.scope</code> during candidate fetching rather than as an
-          optional score weight.
-        </p>
-      </section>
-
-      <section className="docs-section" id="testing">
-        <h2>Deterministic testing</h2>
-        <p>
-          Inject <code>idGenerator</code> and <code>now</code> into{" "}
-          <code>Cortex</code> to keep IDs, timestamps, and recency scores
-          reproducible across Vitest runs.
-        </p>
-        <CodeBlock filename="cortex.test.ts" code={DETERMINISTIC_TEST_CODE} />
+        <CodeBlock filename="lib/map-store.ts" code={WORKING_CUSTOM_STORE} />
       </section>
     </DocsShell>
   );

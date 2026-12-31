@@ -3,10 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["bin", "dist"],
   "bin": {
     "cortex": "./bin/cortex.mjs"
   },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    }
+  },
   "scripts": {
+    "build": "tsup && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
     "studio": "tsx src/cli.ts studio",
     "test": "vitest run",
     "check-types": "tsc --noEmit"

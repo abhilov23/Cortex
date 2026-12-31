@@ -3,7 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "bin": {
+    "cortex-mcp-stdio": "./dist/bin/stdio.js",
+    "cortex-mcp-http": "./dist/bin/http.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    }
+  },
   "scripts": {
+    "build": "tsup && tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src",
     "start:stdio": "tsx src/bin/stdio.ts",
     "start:http": "tsx src/bin/http.ts",
     "test": "vitest run",

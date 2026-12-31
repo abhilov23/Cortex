@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type {
   MemoryScope,
@@ -126,6 +127,44 @@ export function createStudioServer(service: StudioService): Server {
 
       if (method === "GET" && (path === "/" || path === "/index.html")) {
         sendHtml(res, html);
+        return;
+      }
+
+      if (method === "GET" && path === "/api/events") {
+        res.writeHead(200, {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-cache, no-transform",
+          connection: "keep-alive",
+          "x-content-type-options": "nosniff",
+        });
+        const snap = () => {
+          const readSig = (fp: string) => {
+            if (!fp || fp.startsWith("(")) return "";
+            try {
+              const s = statSync(fp);
+              return `${s.mtimeMs}:${s.size}`;
+            } catch {
+              return "";
+            }
+          };
+          return `${readSig(service.dataPath)}|${readSig(service.tracePath)}`;
+        };
+        let last = snap();
+        let ticks = 0;
+        res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+        const timer = setInterval(() => {
+          ticks += 1;
+          const next = snap();
+          if (next !== last) {
+            last = next;
+            res.write(
+              `event: update\ndata: ${JSON.stringify({ at: new Date().toISOString() })}\n\n`,
+            );
+          } else if (ticks % 20 === 0) {
+            res.write(": keep-alive\n\n");
+          }
+        }, 750);
+        req.once("close", () => clearInterval(timer));
         return;
       }
 

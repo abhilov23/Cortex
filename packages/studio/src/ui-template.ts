@@ -713,7 +713,7 @@ export function renderStudioHtml(): string {
         </svg>
       </div>
       <span>Cortex Studio</span>
-      <span class="pill-local">LOCAL-FIRST</span>
+      <span class="pill-local" id="live-pill">LOCAL-FIRST</span>
     </div>
 
     <div class="scope-bar" title="Active scope filter for Explorer, Lab, Context, and Diagnostics">
@@ -2124,8 +2124,24 @@ export function renderStudioHtml(): string {
     else if (e.key === '7') nav('diagnostics');
   });
 
-  // Boot
+  // Boot + live SSE auto-refresh when local files change (e.g. from MCP agent calls)
   loadOverview();
+  if (typeof EventSource === 'function') {
+    var es = new EventSource('/api/events');
+    es.addEventListener('connected', function () {
+      var lp = el('live-pill');
+      if (lp) lp.textContent = 'LIVE · LOCAL-FIRST';
+    });
+    es.addEventListener('update', function () {
+      if (state.view === 'overview') loadOverview();
+      else if (state.view === 'memories') loadMemories();
+      else if (state.view === 'requests') loadRequests();
+    });
+    es.onerror = function () {
+      var lp = el('live-pill');
+      if (lp) lp.textContent = 'LOCAL-FIRST';
+    };
+  }
 })();
 </script>
 </body>

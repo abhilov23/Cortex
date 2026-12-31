@@ -8,6 +8,7 @@ interface ParsedArgs {
   host: string;
   dataPath: string;
   tracePath: string;
+  sqlitePath?: string;
   seed: boolean;
   redact: boolean;
   help: boolean;
@@ -19,6 +20,7 @@ function parseArgs(argv: string[]): ParsedArgs {
   let host = "127.0.0.1";
   let dataPath = ".cortex-memory.json";
   let tracePath = ".cortex-traces.json";
+  let sqlitePath: string | undefined;
   let seed = false;
   let redact = true;
   let help = false;
@@ -52,6 +54,10 @@ function parseArgs(argv: string[]): ParsedArgs {
     } else if (token === "--traces") {
       tracePath = args[i + 1] ?? tracePath;
       i += 1;
+    } else if (token === "--sqlite") {
+      sqlitePath = args[i + 1];
+      if (!sqlitePath) throw new Error("--sqlite requires a file path.");
+      i += 1;
     } else {
       throw new Error(`Unknown flag: ${token}`);
     }
@@ -63,6 +69,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     host,
     dataPath: resolve(process.cwd(), dataPath),
     tracePath: resolve(process.cwd(), tracePath),
+    ...(sqlitePath ? { sqlitePath: resolve(process.cwd(), sqlitePath) } : {}),
     seed,
     redact,
     help,
@@ -81,6 +88,7 @@ Options:
       --host <address>  Host to bind (default: 127.0.0.1)
       --data <path>     JSON memory file (default: .cortex-memory.json)
       --traces <path>   JSON trace file (default: .cortex-traces.json)
+      --sqlite <path>   Use SQLite WAL file for memories & traces (Node >= 22.5)
       --seed            Seed demo memories and correlated pipeline trace
       --no-redact       Disable automatic PII redaction on remember()
   -h, --help            Show this help text
@@ -100,11 +108,27 @@ async function main(): Promise<void> {
     );
   }
 
-  const service = new StudioService({
-    dataPath: parsed.dataPath,
-    tracePath: parsed.tracePath,
-    redact: parsed.redact,
-  });
+  let service: StudioService;
+  if (parsed.sqlitePath) {
+    const modName = "@cortex/adapter-sqlite";
+    const sqlite = (await import(modName)) as {
+      SqliteMemoryStore: new (filePath: string) => import("@cortex/core").MemoryStore;
+      SqliteTraceStore: new (filePath: string) => import("@cortex/core").TraceStore;
+    };
+    service = new StudioService({
+      dataPath: parsed.sqlitePath,
+      tracePath: parsed.sqlitePath,
+      store: new sqlite.SqliteMemoryStore(parsed.sqlitePath),
+      traceStore: new sqlite.SqliteTraceStore(parsed.sqlitePath),
+      redact: parsed.redact,
+    });
+  } else {
+    service = new StudioService({
+      dataPath: parsed.dataPath,
+      tracePath: parsed.tracePath,
+      redact: parsed.redact,
+    });
+  }
 
   if (parsed.seed) {
     const existing = await service.listMemories({});

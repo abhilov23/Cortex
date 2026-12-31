@@ -69,6 +69,17 @@ describe("Cortex Studio HTTP server", () => {
       expect(scriptMatch?.[1]).toBeTruthy();
       expect(() => new Function(scriptMatch![1]!)).not.toThrow();
 
+      // SSE events endpoint responds with connected event
+      const ac = new AbortController();
+      const sseRes = await fetch(`${url}/api/events`, { signal: ac.signal });
+      expect(sseRes.status).toBe(200);
+      expect(sseRes.headers.get("content-type")).toContain("text/event-stream");
+      const reader = sseRes.body!.getReader();
+      const firstChunk = await reader.read();
+      const sseText = new TextDecoder().decode(firstChunk.value);
+      expect(sseText).toContain("event: connected");
+      ac.abort();
+
       // Health
       const health = await (await fetch(`${url}/api/health`)).json();
       expect(health.ok).toBe(true);
