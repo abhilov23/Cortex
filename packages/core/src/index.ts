@@ -5,4 +5,5 @@ export * from "./providers";
 export * from "./retrieval";
 export * from "./context";
 export * from "./observability";
+export * from "./strategies";
 export * from "./runtime";

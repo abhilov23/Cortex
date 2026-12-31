@@ -26,5 +26,7 @@ export interface FormationTrace {
   acceptedCount: number;
   skippedCount: number;
   candidates: FormationCandidateTrace[];
+  deduplicationStrategy?: string;
+  deduplicationConfig?: Readonly<Record<string, unknown>>;
   durationMs: number;
 }

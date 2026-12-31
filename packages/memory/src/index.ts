@@ -7,4 +7,5 @@ export * from "./context";
 export * from "./diagnostics";
 export * from "./privacy";
 export * from "./runtime";
+export * from "./strategies";
 export * from "./eval";

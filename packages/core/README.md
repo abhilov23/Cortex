@@ -21,6 +21,7 @@ pnpm add @cortex/core
 | `@cortex/core/context` | `ContextBuilder`, `ContextEngineTrace`, `ContextItem` |
 | `@cortex/core/providers` | `LLMProvider`, `EmbeddingProvider`, `withTimeout`, `withRetry`, `CortexProviderError` |
 | `@cortex/core/observability` | `TraceRecord`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
+| `@cortex/core/strategies` | `SearchStrategy`, `RankingStrategy`, `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy`, `ForgettingStrategy`, `ContextSelectionStrategy`, `StrategyStageTrace` |
 
 ## Usage
 

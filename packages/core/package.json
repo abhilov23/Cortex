@@ -7,7 +7,7 @@
   "types": "./dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsup src/index.ts src/representation/index.ts src/formation/index.ts src/storage/index.ts src/providers/index.ts src/retrieval/index.ts src/context/index.ts src/observability/index.ts src/runtime/index.ts --format esm --clean && tsc -p tsconfig.build.json",
+    "build": "tsup src/index.ts src/representation/index.ts src/formation/index.ts src/storage/index.ts src/providers/index.ts src/retrieval/index.ts src/context/index.ts src/observability/index.ts src/strategies/index.ts src/runtime/index.ts --format esm --clean && tsc -p tsconfig.build.json",
     "check-types": "tsc --noEmit"
   },
   "publishConfig": {
@@ -21,6 +21,7 @@
       "./retrieval": { "types": "./dist/retrieval/index.d.ts", "default": "./dist/retrieval/index.js" },
       "./context": { "types": "./dist/context/index.d.ts", "default": "./dist/context/index.js" },
       "./observability": { "types": "./dist/observability/index.d.ts", "default": "./dist/observability/index.js" },
+      "./strategies": { "types": "./dist/strategies/index.d.ts", "default": "./dist/strategies/index.js" },
       "./runtime": { "types": "./dist/runtime/index.d.ts", "default": "./dist/runtime/index.js" }
     }
   },
@@ -33,6 +34,7 @@
     "./retrieval": "./src/retrieval/index.ts",
     "./context": "./src/context/index.ts",
     "./observability": "./src/observability/index.ts",
+    "./strategies": "./src/strategies/index.ts",
     "./runtime": "./src/runtime/index.ts"
   }
 }

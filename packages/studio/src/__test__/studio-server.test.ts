@@ -276,6 +276,40 @@ describe("Cortex Studio HTTP server", () => {
       expect(ping.local.reachable).toBe(true);
       expect(JSON.stringify(ping)).not.toContain("apiKey");
 
+      // Strategy Lab endpoints (custom pipeline + preset comparison)
+      const stratRun = await (
+        await fetch(`${url}/api/strategies/run`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "server programming stack",
+            scope: { namespace: "demo", userId: "user_1" },
+            search: "hybrid",
+            ranking: "rrf",
+            retrieval: "mmr",
+            deduplication: "semantic",
+            consolidation: "semantic",
+            forgetting: "importance",
+            context: "diversity",
+            semanticWeight: 0.7,
+            lambda: 0.6,
+            tokenBudget: 64,
+          }),
+        })
+      ).json();
+      expect(stratRun.stages.length).toBeGreaterThanOrEqual(5);
+      expect(stratRun.stages[0].strategy).toBe("hybrid-search");
+
+      const stratCmp = await (
+        await fetch(`${url}/api/strategies/compare`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        })
+      ).json();
+      expect(stratCmp.rows.length).toBe(3);
+      expect(stratCmp.winnerId).toBeTruthy();
+
       // Delete & 404
       const del = await fetch(
         `${url}/api/memories/${encodeURIComponent(memId)}`,

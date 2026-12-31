@@ -19,26 +19,51 @@ import { JsonFileMemoryStore } from "@cortex/mcp";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
+  BM25Search,
   CachedEmbedder,
   checkRegression,
+  compareStrategies,
   ContextEngine,
+  CosineDeduplicator,
+  CosineRanking,
   DEFAULT_EVAL_CASES,
   DEFAULT_EXPERIMENT_DATASET,
   DEFAULT_EXPERIMENT_VARIANTS,
+  DEFAULT_STRATEGY_PRESETS,
   diagnosePipelineFailure,
+  DiversityAwareSelector,
+  ExactHashDeduplicator,
   HybridRetriever,
+  HybridSearch,
+  ImportanceDecayForgetter,
   LocalHashEmbedder,
+  LRUForgetter,
   MemoryConsolidator,
   MemoryDecayEngine,
   MemoryGovernance,
   MemoryLifecycle,
+  MMRRetriever,
+  ReciprocalRankFusion,
+  RelevanceFirstSelector,
   runEvalSuite,
   runExperiment,
+  SemanticConsolidator,
+  SemanticDeduplicator,
+  SimilarityConsolidator,
+  TemporalDecayForgetter,
+  ThresholdRetriever,
+  TimeWindowConsolidator,
+  TokenBudgetGreedySelector,
+  TopKRetriever,
+  TTLForgetter,
+  VectorSearch,
+  WeightedFusionRanker,
   type ConflictResolutionMode,
   type ContextEngineItem,
   type DecayPolicy,
   type EvalConfig,
   type ExperimentSample,
+  type StrategyComparisonSample,
 } from "@cortex/memory";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
 import { JsonFileTraceStore } from "./json-file-trace-store";
@@ -773,5 +798,131 @@ export class StudioService {
     const regression =
       base && cand ? checkRegression(base.mrr, cand.mrr, "MRR", 0.05) : null;
     return { report, regression };
+  }
+
+  async runStrategyPipeline(params: {
+    query: string;
+    scope: MemoryScope;
+    search?: string;
+    ranking?: string;
+    retrieval?: string;
+    deduplication?: string;
+    consolidation?: string;
+    forgetting?: string;
+    context?: string;
+    semanticWeight?: number;
+    lambda?: number;
+    threshold?: number;
+    limit?: number;
+    tokenBudget?: number;
+  }) {
+    const sw = params.semanticWeight ?? 0.7;
+    const searcher =
+      params.search === "bm25"
+        ? new BM25Search()
+        : params.search === "vector"
+          ? new VectorSearch()
+          : new HybridSearch({ semanticWeight: sw, keywordWeight: Math.max(0, 1 - sw) });
+
+    const ranker =
+      params.ranking === "cosine"
+        ? new CosineRanking()
+        : params.ranking === "rrf"
+          ? new ReciprocalRankFusion({ k: 60 })
+          : new WeightedFusionRanker();
+
+    const retriever =
+      params.retrieval === "threshold"
+        ? new ThresholdRetriever({ minScore: params.threshold ?? 0.35 })
+        : params.retrieval === "mmr"
+          ? new MMRRetriever({ lambda: params.lambda ?? 0.6 })
+          : new TopKRetriever();
+
+    const deduplicator =
+      params.deduplication === "cosine"
+        ? new CosineDeduplicator()
+        : params.deduplication === "semantic"
+          ? new SemanticDeduplicator()
+          : new ExactHashDeduplicator();
+
+    const consolidator =
+      params.consolidation === "semantic"
+        ? new SemanticConsolidator()
+        : params.consolidation === "time"
+          ? new TimeWindowConsolidator()
+          : new SimilarityConsolidator();
+
+    const forgetter =
+      params.forgetting === "lru"
+        ? new LRUForgetter()
+        : params.forgetting === "importance"
+          ? new ImportanceDecayForgetter()
+          : params.forgetting === "temporal"
+            ? new TemporalDecayForgetter()
+            : new TTLForgetter();
+
+    const contextSelector =
+      params.context === "greedy"
+        ? new TokenBudgetGreedySelector()
+        : params.context === "diversity"
+          ? new DiversityAwareSelector()
+          : new RelevanceFirstSelector();
+
+    const pipelineCortex = new Cortex({
+      store: this.store,
+      former: new BasicMemoryFormer(),
+      searcher,
+      ranker,
+      retriever,
+      deduplicator,
+      consolidator,
+      forgetter,
+      contextSelector,
+      embedder: this.embedder,
+      traceStore: this.traceStore,
+    });
+
+    const recalled = await pipelineCortex.recall({
+      query: params.query,
+      scope: params.scope,
+      limit: params.limit ?? 5,
+    });
+
+    const ctx = await pipelineCortex.selectContext(
+      params.query,
+      recalled.memories,
+      params.tokenBudget ?? 80,
+      { scope: params.scope },
+    );
+
+    const consolidation = await pipelineCortex.consolidate(params.scope, {
+      dryRun: true,
+    });
+    const forgetting = await pipelineCortex.forgetStale(params.scope, {
+      dryRun: true,
+    });
+
+    return {
+      query: params.query,
+      memories: recalled.memories,
+      trace: recalled.trace,
+      context: {
+        selectedCount: ctx.selected.length,
+        droppedCount: ctx.dropped.length,
+        tokensUsed: ctx.tokensUsed,
+        tokenBudget: ctx.tokenBudget,
+        trace: ctx.trace,
+      },
+      stages: [
+        ...(recalled.trace.pipeline ?? []),
+        consolidation.trace,
+        forgetting.trace,
+        ctx.trace,
+      ],
+    };
+  }
+
+  async compareStrategyPresets(dataset?: StrategyComparisonSample[]) {
+    return compareStrategies(DEFAULT_STRATEGY_PRESETS, dataset);
   }
 }

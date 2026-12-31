@@ -1152,6 +1152,10 @@ export function renderStudioHtml(): string {
       <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span>Connectors</span></span>
       <span class="nav-kbd">8</span>
     </button>
+    <button class="nav-btn" data-view="strategies">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg><span>Strategy Lab</span></span>
+      <span class="nav-kbd">9</span>
+    </button>
 
     <div class="rail-foot">
       <div><strong>100% local &amp; account-free</strong></div>
@@ -1594,6 +1598,104 @@ MEM0_API_KEY=...          # optional @cortex/adapter-mem0
 OPENAI_API_KEY=...        # optional @cortex/adapter-providers
 ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       </div>
+    </section>
+
+    <!-- STRATEGY LAB -->
+    <section class="view" id="view-strategies">
+      <div class="page-head">
+        <div>
+          <div class="page-kicker">09 &middot; Strategy Plugins</div>
+          <h1>Strategy Lab</h1>
+          <p>Swap algorithms across every pipeline stage, inspect per-stage traces, and compare presets side-by-side.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm primary" id="btn-strat-compare">Compare Presets</button>
+        </div>
+      </div>
+
+      <div class="card card-bp">
+        <div class="field-row">
+          <div class="field" style="flex:1;min-width:200px;">
+            <label for="st-query">Query</label>
+            <input class="input" id="st-query" value="server programming stack" />
+          </div>
+          <div class="field">
+            <label for="st-search">Search</label>
+            <select class="select" id="st-search">
+              <option value="hybrid">HybridSearch</option>
+              <option value="bm25">BM25Search</option>
+              <option value="vector">VectorSearch</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-rank">Ranking</label>
+            <select class="select" id="st-rank">
+              <option value="rrf">ReciprocalRankFusion</option>
+              <option value="weighted">WeightedFusionRanker</option>
+              <option value="cosine">CosineRanking</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-ret">Retrieval</label>
+            <select class="select" id="st-ret">
+              <option value="mmr">MMRRetriever</option>
+              <option value="topk">TopKRetriever</option>
+              <option value="threshold">ThresholdRetriever</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-dedup">Dedup</label>
+            <select class="select" id="st-dedup">
+              <option value="semantic">SemanticDeduplicator</option>
+              <option value="cosine">CosineDeduplicator</option>
+              <option value="exact">ExactHashDeduplicator</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row" style="margin-top:10px;">
+          <div class="field">
+            <label for="st-cons">Consolidation</label>
+            <select class="select" id="st-cons">
+              <option value="semantic">SemanticConsolidator</option>
+              <option value="similarity">SimilarityConsolidator</option>
+              <option value="time">TimeWindowConsolidator</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-forget">Forgetting</label>
+            <select class="select" id="st-forget">
+              <option value="importance">ImportanceDecay</option>
+              <option value="temporal">TemporalDecay</option>
+              <option value="lru">LRUForgetter</option>
+              <option value="ttl">TTLForgetter</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-ctx">Context Selection</label>
+            <select class="select" id="st-ctx">
+              <option value="diversity">DiversityAwareSelector</option>
+              <option value="greedy">TokenBudgetGreedy</option>
+              <option value="relevance">RelevanceFirst</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st-semw">Sem Weight</label>
+            <input class="input mono" id="st-semw" type="number" step="0.1" min="0" max="1" value="0.7" style="width:74px;" />
+          </div>
+          <div class="field">
+            <label for="st-lambda">MMR &lambda;</label>
+            <input class="input mono" id="st-lambda" type="number" step="0.1" min="0" max="1" value="0.6" style="width:74px;" />
+          </div>
+          <div class="field">
+            <label for="st-budget">Tokens</label>
+            <input class="input mono" id="st-budget" type="number" min="16" value="80" style="width:76px;" />
+          </div>
+          <button class="btn primary" id="btn-strat-run">Run Strategy Pipeline</button>
+        </div>
+      </div>
+
+      <div id="strat-result"></div>
+      <div id="strat-compare-result"></div>
     </section>
   </main>
 </div>
@@ -2772,6 +2874,71 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
   };
 
   el('btn-import').onclick = function () { el('import-file').click(); };
+
+  el('btn-strat-run').onclick = async function () {
+    try {
+      var res = await api('/api/strategies/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: el('st-query').value.trim(),
+          scope: getScope(),
+          search: el('st-search').value,
+          ranking: el('st-rank').value,
+          retrieval: el('st-ret').value,
+          deduplication: el('st-dedup').value,
+          consolidation: el('st-cons').value,
+          forgetting: el('st-forget').value,
+          context: el('st-ctx').value,
+          semanticWeight: Number(el('st-semw').value),
+          lambda: Number(el('st-lambda').value),
+          tokenBudget: Number(el('st-budget').value) || 80
+        })
+      });
+      var stages = res.stages || [];
+      el('strat-result').innerHTML =
+        '<div class="card card-bp" style="margin-bottom:10px;">' +
+          '<div class="card-head"><div class="card-title"><span class="card-dot"></span>Pipeline Execution (' + stages.length + ' stages)</div>' +
+          '<span class="mono small muted">' + fmtNum(res.trace.durationMs, 2) + ' ms recall &middot; ' + res.context.tokensUsed + '/' + res.context.tokenBudget + ' tok</span></div>' +
+          '<div class="table-wrap" style="border:none;box-shadow:none;"><table><thead><tr><th>Stage</th><th>Strategy</th><th>Input</th><th>Selected</th><th>Rejected</th><th>Latency</th><th>Tokens</th></tr></thead><tbody>' +
+          stages.map(function (st) {
+            return '<tr><td><span class="badge b-blue">' + esc(st.stage) + '</span></td>' +
+              '<td class="mono small">' + esc(st.strategy) + '</td>' +
+              '<td class="mono">' + st.inputCount + '</td>' +
+              '<td class="mono">' + (st.selectedIds || []).length + '</td>' +
+              '<td class="mono">' + (st.rejectedIds || []).length + '</td>' +
+              '<td class="mono">' + fmtNum(st.durationMs, 2) + ' ms</td>' +
+              '<td class="mono">' + (st.tokenUsage != null ? st.tokenUsage : '—') + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+          jsonBlock(stages, 'Inspect full StrategyStageTrace JSON') +
+        '</div>';
+      toast('Strategy pipeline complete');
+    } catch (e) { toast(e.message, true); }
+  };
+
+  el('btn-strat-compare').onclick = async function () {
+    try {
+      var res = await api('/api/strategies/compare', { method: 'POST', body: '{}' });
+      el('strat-compare-result').innerHTML =
+        '<div class="card card-bp">' +
+          '<div class="card-head"><div class="card-title"><span class="card-dot"></span>Side-by-Side Strategy Comparison</div><span class="badge b-green">Winner: ' + esc(res.winnerId) + '</span></div>' +
+          '<div class="table-wrap" style="border:none;box-shadow:none;"><table><thead><tr><th>Preset</th><th>Recall@K</th><th>Precision@K</th><th>MRR</th><th>Avg Latency</th><th>Avg Tokens</th><th>Context Size</th></tr></thead><tbody>' +
+          (res.rows || []).map(function (r) {
+            var win = r.id === res.winnerId;
+            return '<tr><td><strong>' + esc(r.label) + '</strong>' + (win ? ' <span class="badge b-green">WINNER</span>' : '') +
+              '<div class="small dim mono">' + esc(Object.keys(r.strategies || {}).map(function (k) { return k + ':' + r.strategies[k]; }).join(' · ')) + '</div></td>' +
+              '<td class="mono">' + fmtNum(r.recallAtK, 2) + '</td>' +
+              '<td class="mono">' + fmtNum(r.precisionAtK, 2) + '</td>' +
+              '<td class="mono"><strong>' + fmtNum(r.mrr, 2) + '</strong></td>' +
+              '<td class="mono">' + fmtNum(r.avgLatencyMs, 2) + ' ms</td>' +
+              '<td class="mono">' + r.avgTokensUsed + '</td>' +
+              '<td class="mono">' + r.avgContextSize + ' tok</td></tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+        '</div>';
+      toast('Compared ' + (res.rows || []).length + ' strategy presets');
+    } catch (e) { toast(e.message, true); }
+  };
   el('import-file').onchange = async function (e) {
     var file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -2837,6 +3004,7 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
     else if (e.key === '6') nav('requests');
     else if (e.key === '7') nav('diagnostics');
     else if (e.key === '8') nav('connectors');
+    else if (e.key === '9') nav('strategies');
   });
 
   // Boot + live SSE auto-refresh when local files change (e.g. from MCP agent calls)

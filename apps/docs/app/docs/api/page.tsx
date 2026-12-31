@@ -221,6 +221,36 @@ const llm = new OpenAICompatibleLLMProvider({
 });
 const former = new LLMMemoryFormer({ llm, traceStore });`;
 
+const STRATEGY_PIPELINE = `import { Cortex } from "@cortex/core";
+import {
+  BasicMemoryFormer,
+  DiversityAwareSelector,
+  HybridSearch,
+  ImportanceDecayForgetter,
+  MMRRetriever,
+  ReciprocalRankFusion,
+  SemanticConsolidator,
+  SemanticDeduplicator,
+} from "@cortex/memory";
+
+const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  searcher: new HybridSearch({ semanticWeight: 0.7, keywordWeight: 0.3 }),
+  retriever: new MMRRetriever({ lambda: 0.6 }),
+  ranker: new ReciprocalRankFusion({ k: 60 }),
+  deduplicator: new SemanticDeduplicator({ threshold: 0.8 }),
+  consolidator: new SemanticConsolidator(),
+  forgetter: new ImportanceDecayForgetter(),
+  contextSelector: new DiversityAwareSelector(),
+  embedder,
+  traceStore,
+});
+
+// Each call emits StrategyStageTrace with strategy name, config, scores & latency
+const recalled = await cortex.recall({ query: "backend stack", scope, limit: 4 });
+console.log(recalled.trace.pipeline);`;
+
 export default function ApiReferencePage() {
   return (
     <DocsShell
@@ -333,6 +363,19 @@ export default function ApiReferencePage() {
           Supermemory and Mem0 setup.
         </p>
         <CodeBlock filename="lib/adapters.ts" code={REAL_ADAPTERS} />
+      </section>
+
+      <section className="docs-section" id="strategies">
+        <h2>9. Pluggable strategy pipeline</h2>
+        <p>
+          Swap search, ranking, retrieval, deduplication, consolidation,
+          forgetting, and context-selection algorithms independently using
+          stable interfaces from <code>@cortex/core/strategies</code>. Built-in
+          implementations live in <code>@cortex/memory</code> and can be
+          benchmarked side-by-side inside Cortex Studio&apos;s{" "}
+          <strong>Strategy Lab</strong> (<code>9</code>).
+        </p>
+        <CodeBlock filename="lib/strategies.ts" code={STRATEGY_PIPELINE} />
       </section>
     </DocsShell>
   );

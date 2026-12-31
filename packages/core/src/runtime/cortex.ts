@@ -20,24 +20,58 @@ import type {
 } from "../representation";
 import type {
   EmbeddingProvider,
+  RetrievalCandidateTrace,
   RetrievalQuery,
   RetrievalResult,
   Retriever,
+  RetrievalTrace,
 } from "../retrieval";
 import type { MemoryStore } from "../storage";
+import type {
+  ConsolidationPlan,
+  ConsolidationStrategy,
+  ContextSelectionResult,
+  ContextSelectionStrategy,
+  DeduplicationStrategy,
+  ForgettingDecision,
+  ForgettingStrategy,
+  RankedHit,
+  RankingStrategy,
+  SearchHit,
+  SearchStrategy,
+  SelectionStrategy,
+  StrategyContext,
+  StrategyStageTrace,
+} from "../strategies";
 import { detectConflicts } from "./conflict-detector";
 import { CortexConfigError } from "./resilience";
 
 export interface CortexOptions {
   store: MemoryStore;
   former: MemoryFormer;
-  retriever: Retriever;
+  retriever?: Retriever | SelectionStrategy;
+  searcher?: SearchStrategy;
+  ranker?: RankingStrategy;
+  deduplicator?: DeduplicationStrategy;
+  consolidator?: ConsolidationStrategy;
+  forgetter?: ForgettingStrategy;
+  contextSelector?: ContextSelectionStrategy;
   embedder?: EmbeddingProvider;
   traceStore?: TraceStore;
   redactor?: (text: string) => string;
   defaultTtlMs?: number;
   idGenerator?: () => string;
   now?: () => Date;
+}
+
+function isFullRetriever(
+  value: Retriever | SelectionStrategy | undefined,
+): value is Retriever {
+  return Boolean(value && "retrieve" in value && typeof value.retrieve === "function");
+}
+
+function roughTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
 }
 
 export interface RememberResult {
@@ -109,7 +143,14 @@ function appendUnique(list: string[] | undefined, value: string): string[] {
 export class Cortex {
   private readonly store: MemoryStore;
   private readonly former: MemoryFormer;
-  private readonly retriever: Retriever;
+  private readonly retriever?: Retriever;
+  private readonly selectionStrategy?: SelectionStrategy;
+  private readonly searcher?: SearchStrategy;
+  private readonly ranker?: RankingStrategy;
+  private readonly deduplicator?: DeduplicationStrategy;
+  private readonly consolidator?: ConsolidationStrategy;
+  private readonly forgetter?: ForgettingStrategy;
+  private readonly contextSelector?: ContextSelectionStrategy;
   private readonly embedder?: EmbeddingProvider;
   private readonly traceStore?: TraceStore;
   private readonly redactor?: (text: string) => string;
@@ -119,9 +160,14 @@ export class Cortex {
   private readonly idempotencyCache = new Map<string, RememberResult>();
 
   constructor(options: CortexOptions) {
-    if (!options || !options.store || !options.former || !options.retriever) {
+    if (
+      !options ||
+      !options.store ||
+      !options.former ||
+      (!options.retriever && !options.searcher)
+    ) {
       throw new CortexConfigError(
-        "Cortex requires store, former, and retriever instances.",
+        "Cortex requires store, former, and either retriever or searcher.",
       );
     }
     if (
@@ -133,7 +179,17 @@ export class Cortex {
 
     this.store = options.store;
     this.former = options.former;
-    this.retriever = options.retriever;
+    if (isFullRetriever(options.retriever)) {
+      this.retriever = options.retriever;
+    } else if (options.retriever) {
+      this.selectionStrategy = options.retriever;
+    }
+    this.searcher = options.searcher;
+    this.ranker = options.ranker;
+    this.deduplicator = options.deduplicator;
+    this.consolidator = options.consolidator;
+    this.forgetter = options.forgetter;
+    this.contextSelector = options.contextSelector;
     this.embedder = options.embedder;
     this.traceStore = options.traceStore;
     this.redactor = options.redactor;
@@ -219,9 +275,22 @@ export class Cortex {
     ): Promise<void> => {
       const content = candidate.content.trim();
       const normalized = normalizeContent(content);
-      const existing = normalized
+      let existing = normalized
         ? existingByNormalized.get(normalized)
         : undefined;
+      let dedupReason: string | undefined;
+
+      if (!existing && this.deduplicator) {
+        const dupMatch = await this.deduplicator.findDuplicate(
+          candidate,
+          activeInExactScope,
+          { now: this.now(), scope: input.scope, embedder: this.embedder },
+        );
+        if (dupMatch) {
+          existing = dupMatch.memory;
+          dedupReason = `${this.deduplicator.name}: ${dupMatch.reason}`;
+        }
+      }
 
       if (existing) {
         const at = this.now();
@@ -231,7 +300,9 @@ export class Cortex {
           event: "reinforced",
           at,
           version: nextVersion,
-          reason: "Matching statement observed again in the same scope.",
+          reason:
+            dedupReason ??
+            "Matching statement observed again in the same scope.",
         };
 
         const updated = await this.store.update(existing.id, {
@@ -250,7 +321,7 @@ export class Cortex {
           }
         }
 
-        await this.emitTrace< "lifecycle", LifecycleTracePayload>(
+        await this.emitTrace<"lifecycle", LifecycleTracePayload>(
           "lifecycle",
           `Reinforced memory ${existing.id} (count ${nextReinforcement}).`,
           0,
@@ -271,7 +342,9 @@ export class Cortex {
           importance: clamp(candidate.importance),
           confidence: clamp(candidate.confidence),
           decision: "skip",
-          reason: `Duplicate of existing memory "${existing.id}". Reinforced existing record (${nextReinforcement}x).`,
+          reason: dedupReason
+            ? `Duplicate (${dedupReason}). Reinforced existing record (${nextReinforcement}x).`
+            : `Duplicate of existing memory "${existing.id}". Reinforced existing record (${nextReinforcement}x).`,
           duplicateOfMemoryId: existing.id,
           lifecycleEvent: "reinforced",
           metadata: mergeMetadata(input.metadata, candidate.metadata),
@@ -475,6 +548,8 @@ export class Cortex {
       acceptedCount,
       skippedCount: finalTraceCandidates.length - acceptedCount,
       candidates: finalTraceCandidates,
+      deduplicationStrategy: this.deduplicator?.name ?? "exact-hash",
+      deduplicationConfig: this.deduplicator?.config ?? {},
       durationMs,
     };
 
@@ -500,17 +575,423 @@ export class Cortex {
   }
 
   async recall(query: RetrievalQuery): Promise<RetrievalResult> {
-    const result = await this.retriever.retrieve(query);
+    // Backwards-compatible full Retriever fast-path when no custom searcher/ranker overrides it
+    if (this.retriever && !this.searcher && !this.ranker) {
+      const result = await this.retriever.retrieve(query);
+      await this.emitTrace(
+        "retrieval",
+        `Recalled ${result.trace.selectedCount} of ${result.trace.candidateCount} candidate(s) for "${query.query}".`,
+        result.trace.durationMs,
+        result.trace,
+        query.scope,
+      );
+      return result;
+    }
+
+    const totalStart = performance.now();
+    const now = this.now();
+    const asOf = query.asOf ?? now;
+    const limit = query.limit ?? 5;
+    const ctx: StrategyContext = {
+      now,
+      scope: query.scope,
+      limit,
+      embedder: this.embedder,
+    };
+
+    const allInScope = await this.store.list({
+      namespace: query.scope.namespace,
+      userId: query.scope.userId,
+      agentId: query.scope.agentId,
+      sessionId: query.scope.sessionId,
+    });
+    const temporallyValid = allInScope.filter((m) => {
+      const fromOk = !m.validFrom || m.validFrom.getTime() <= asOf.getTime();
+      const untilOk = !m.validUntil || m.validUntil.getTime() > asOf.getTime();
+      const ttlOk = !m.expiresAt || m.expiresAt.getTime() > asOf.getTime();
+      return fromOk && untilOk && ttlOk;
+    });
+    const active = temporallyValid.filter((m) => (m.status ?? "active") === "active");
+
+    const pipeline: StrategyStageTrace[] = [];
+
+    // 1. Search stage
+    const searchStart = performance.now();
+    let searchHits: SearchHit[];
+    if (this.searcher) {
+      searchHits = await this.searcher.search(query.query, active, ctx);
+    } else if (this.retriever) {
+      const base = await this.retriever.retrieve({ ...query, limit: active.length || 1 });
+      const byId = new Map(base.trace.candidates.map((c) => [c.memoryId, c]));
+      searchHits = active.map((memory) => {
+        const cand = byId.get(memory.id);
+        return {
+          memory,
+          score: cand?.finalScore ?? 0,
+          keywordScore: cand?.relevanceScore ?? 0,
+          semanticScore: cand?.semanticScore ?? 0,
+          reason: cand?.reason,
+        };
+      });
+    } else {
+      searchHits = active.map((memory) => ({
+        memory,
+        score: memory.importance,
+        reason: "Default importance pass-through.",
+      }));
+    }
+    pipeline.push({
+      stage: "search",
+      strategy: this.searcher?.name ?? "retriever-passthrough",
+      config: this.searcher?.config ?? {},
+      inputCount: active.length,
+      selectedIds: searchHits.map((h) => h.memory.id),
+      rejectedIds: active
+        .filter((m) => !searchHits.some((h) => h.memory.id === m.id))
+        .map((m) => m.id),
+      scores: searchHits.map((h) => ({
+        memoryId: h.memory.id,
+        score: h.score,
+        reason: h.reason,
+      })),
+      durationMs: performance.now() - searchStart,
+      output: { hitCount: searchHits.length },
+    });
+
+    // 2. Ranking stage
+    const rankStart = performance.now();
+    let rankedHits: RankedHit[];
+    if (this.ranker) {
+      rankedHits = await this.ranker.rank(searchHits, query.query, ctx);
+    } else {
+      rankedHits = [...searchHits]
+        .sort((a, b) => b.score - a.score)
+        .map((h) => ({ ...h, preRankScore: h.score }));
+    }
+    pipeline.push({
+      stage: "ranking",
+      strategy: this.ranker?.name ?? "score-sort",
+      config: this.ranker?.config ?? {},
+      inputCount: searchHits.length,
+      selectedIds: rankedHits.map((h) => h.memory.id),
+      rejectedIds: [],
+      scores: rankedHits.map((h) => ({
+        memoryId: h.memory.id,
+        score: h.score,
+        reason: h.reason,
+      })),
+      durationMs: performance.now() - rankStart,
+      output: { rankedCount: rankedHits.length },
+    });
+
+    // 3. Retrieval / selection stage
+    const selectStart = performance.now();
+    let selected: RankedHit[];
+    let rejected: Array<{ hit: RankedHit; reason: string }>;
+    if (this.selectionStrategy) {
+      const sel = await this.selectionStrategy.select(
+        rankedHits,
+        query.query,
+        limit,
+        ctx,
+      );
+      selected = sel.selected;
+      rejected = sel.rejected;
+    } else {
+      selected = rankedHits.slice(0, limit);
+      rejected = rankedHits.slice(limit).map((hit) => ({
+        hit,
+        reason: `Excluded by retrieval limit (${limit}).`,
+      }));
+    }
+    pipeline.push({
+      stage: "retrieval",
+      strategy: this.selectionStrategy?.name ?? "top-k",
+      config: this.selectionStrategy?.config ?? { limit },
+      inputCount: rankedHits.length,
+      selectedIds: selected.map((h) => h.memory.id),
+      rejectedIds: rejected.map((r) => r.hit.memory.id),
+      scores: [
+        ...selected.map((h) => ({ memoryId: h.memory.id, score: h.score, reason: h.reason })),
+        ...rejected.map((r) => ({ memoryId: r.hit.memory.id, score: r.hit.score, reason: r.reason })),
+      ],
+      durationMs: performance.now() - selectStart,
+      output: { selectedCount: selected.length, rejectedCount: rejected.length },
+    });
+
+    const selectedSet = new Set(selected.map((h) => h.memory.id));
+    const rejectedReasonById = new Map(
+      rejected.map((r) => [r.hit.memory.id, r.reason]),
+    );
+    const orderedAll = [
+      ...selected,
+      ...rejected.map((r) => r.hit),
+    ];
+
+    const candidates: RetrievalCandidateTrace[] = orderedAll.map((hit, idx) => {
+      const isSelected = selectedSet.has(hit.memory.id);
+      return {
+        memoryId: hit.memory.id,
+        content: hit.memory.content,
+        memoryType: hit.memory.type,
+        status: hit.memory.status ?? "active",
+        rank: idx + 1,
+        relevanceScore: hit.keywordScore ?? hit.score,
+        semanticScore: hit.semanticScore,
+        importanceScore: hit.memory.importance,
+        recencyScore: hit.signals?.recency ?? 1,
+        confidenceScore: hit.memory.confidence,
+        preRerankScore: hit.preRankScore,
+        rerankAdjustment:
+          hit.preRankScore !== undefined ? hit.score - hit.preRankScore : 0,
+        finalScore: hit.score,
+        selected: isSelected,
+        reason: isSelected
+          ? (hit.reason ?? "Selected by strategy pipeline.")
+          : (rejectedReasonById.get(hit.memory.id) ?? "Excluded by selection strategy."),
+      };
+    });
+
+    const trace: RetrievalTrace = {
+      query: query.query,
+      strategy: query.strategy ?? "hybrid",
+      asOf,
+      reranked: Boolean(this.ranker),
+      stageSummary: {
+        total: allInScope.length,
+        temporallyValid: temporallyValid.length,
+        active: active.length,
+        selected: selected.length,
+      },
+      candidateCount: active.length,
+      selectedCount: selected.length,
+      candidates,
+      pipeline,
+      durationMs: performance.now() - totalStart,
+    };
 
     await this.emitTrace(
       "retrieval",
-      `Recalled ${result.trace.selectedCount} of ${result.trace.candidateCount} candidate(s) for "${query.query}".`,
-      result.trace.durationMs,
-      result.trace,
+      `Pipeline recalled ${selected.length}/${active.length} using ${this.searcher?.name ?? "passthrough"} → ${this.ranker?.name ?? "sort"} → ${this.selectionStrategy?.name ?? "top-k"}.`,
+      trace.durationMs,
+      trace,
       query.scope,
     );
 
-    return result;
+    return {
+      memories: selected.map((h) => h.memory),
+      trace,
+    };
+  }
+
+  async consolidate(
+    scope: MemoryScope,
+    options: { dryRun?: boolean; correlationId?: string } = {},
+  ): Promise<{ plan: ConsolidationPlan; trace: StrategyStageTrace }> {
+    if (!this.consolidator) {
+      throw new CortexConfigError("No consolidator strategy configured on Cortex.");
+    }
+    const start = performance.now();
+    const memories = await this.store.list({
+      namespace: scope.namespace,
+      userId: scope.userId,
+      agentId: scope.agentId,
+      sessionId: scope.sessionId,
+    });
+    const plan = await this.consolidator.consolidate(memories, {
+      now: this.now(),
+      scope,
+      embedder: this.embedder,
+    });
+
+    if (options.dryRun === false) {
+      const at = this.now();
+      for (const group of plan.groups) {
+        const mergedIds = group.merged.map((m) => m.id);
+        let mergedFrom = group.primary.mergedFrom;
+        for (const mid of mergedIds) {
+          mergedFrom = appendUnique(mergedFrom, mid);
+        }
+        await this.store.update(group.primary.id, {
+          version: (group.primary.version ?? 1) + 1,
+          mergedFrom,
+          updatedAt: at,
+        });
+        for (const other of group.merged) {
+          await this.store.update(other.id, {
+            status: "superseded",
+            supersededBy: group.primary.id,
+            validUntil: at,
+            updatedAt: at,
+          });
+        }
+      }
+    }
+
+    const trace: StrategyStageTrace = {
+      stage: "consolidation",
+      strategy: this.consolidator.name,
+      config: this.consolidator.config ?? {},
+      inputCount: memories.length,
+      selectedIds: plan.groups.map((g) => g.primary.id),
+      rejectedIds: plan.groups.flatMap((g) => g.merged.map((m) => m.id)),
+      scores: plan.groups.map((g) => ({
+        memoryId: g.primary.id,
+        score: g.similarity,
+        reason: g.reason,
+      })),
+      durationMs: performance.now() - start,
+      output: {
+        groupCount: plan.groups.length,
+        mergedCount: plan.groups.reduce((s, g) => s + g.merged.length, 0),
+        dryRun: options.dryRun !== false,
+      },
+    };
+
+    await this.emitTrace(
+      "consolidation",
+      plan.reason,
+      trace.durationMs,
+      { plan, strategyTrace: trace },
+      scope,
+      options.correlationId,
+    );
+
+    return { plan, trace };
+  }
+
+  async forgetStale(
+    scope: MemoryScope,
+    options: { dryRun?: boolean; correlationId?: string } = {},
+  ): Promise<{ decisions: ForgettingDecision[]; trace: StrategyStageTrace }> {
+    if (!this.forgetter) {
+      throw new CortexConfigError("No forgetter strategy configured on Cortex.");
+    }
+    const start = performance.now();
+    const memories = await this.store.list({
+      namespace: scope.namespace,
+      userId: scope.userId,
+      agentId: scope.agentId,
+      sessionId: scope.sessionId,
+    });
+    const decisions = await this.forgetter.evaluate(memories, {
+      now: this.now(),
+      scope,
+      embedder: this.embedder,
+    });
+
+    if (options.dryRun === false) {
+      const at = this.now();
+      for (const decision of decisions) {
+        if (decision.action === "keep") continue;
+        await this.store.update(decision.memory.id, {
+          status: decision.action === "expire" ? "expired" : "archived",
+          strength: decision.strength,
+          updatedAt: at,
+        });
+      }
+    }
+
+    const trace: StrategyStageTrace = {
+      stage: "forgetting",
+      strategy: this.forgetter.name,
+      config: this.forgetter.config ?? {},
+      inputCount: memories.length,
+      selectedIds: decisions.filter((d) => d.action === "keep").map((d) => d.memory.id),
+      rejectedIds: decisions.filter((d) => d.action !== "keep").map((d) => d.memory.id),
+      scores: decisions.map((d) => ({
+        memoryId: d.memory.id,
+        score: d.strength,
+        reason: d.reason,
+      })),
+      durationMs: performance.now() - start,
+      output: {
+        kept: decisions.filter((d) => d.action === "keep").length,
+        archived: decisions.filter((d) => d.action === "archive").length,
+        expired: decisions.filter((d) => d.action === "expire").length,
+        dryRun: options.dryRun !== false,
+      },
+    };
+
+    await this.emitTrace(
+      "decay",
+      `Forgetting (${this.forgetter.name}): kept ${decisions.filter((d) => d.action === "keep").length}, flagged ${decisions.filter((d) => d.action !== "keep").length}.`,
+      trace.durationMs,
+      { decisions, strategyTrace: trace },
+      scope,
+      options.correlationId,
+    );
+
+    return { decisions, trace };
+  }
+
+  async selectContext(
+    query: string,
+    memories: Memory[],
+    tokenBudget: number,
+    options: { scope?: MemoryScope; correlationId?: string } = {},
+  ): Promise<ContextSelectionResult & { trace: StrategyStageTrace }> {
+    const start = performance.now();
+    const hits: RankedHit[] = memories.map((memory) => ({
+      memory,
+      score: memory.importance,
+    }));
+
+    let result: ContextSelectionResult;
+    if (this.contextSelector) {
+      result = await this.contextSelector.select(query, hits, tokenBudget, {
+        now: this.now(),
+        scope: options.scope,
+        embedder: this.embedder,
+      });
+    } else {
+      const selected: RankedHit[] = [];
+      const dropped: ContextSelectionResult["dropped"] = [];
+      let tokensUsed = 0;
+      for (const hit of hits) {
+        const tokens = roughTokens(hit.memory.content);
+        if (tokensUsed + tokens <= tokenBudget) {
+          selected.push(hit);
+          tokensUsed += tokens;
+        } else {
+          dropped.push({ hit, tokens, reason: `Exceeds token budget (${tokenBudget}).` });
+        }
+      }
+      result = { selected, dropped, tokensUsed, tokenBudget };
+    }
+
+    const trace: StrategyStageTrace = {
+      stage: "context_selection",
+      strategy: this.contextSelector?.name ?? "token-budget-default",
+      config: this.contextSelector?.config ?? { tokenBudget },
+      inputCount: memories.length,
+      selectedIds: result.selected.map((h) => h.memory.id),
+      rejectedIds: result.dropped.map((d) => d.hit.memory.id),
+      scores: result.selected.map((h) => ({
+        memoryId: h.memory.id,
+        score: h.score,
+        reason: h.reason,
+      })),
+      durationMs: performance.now() - start,
+      tokenUsage: result.tokensUsed,
+      output: {
+        tokensUsed: result.tokensUsed,
+        tokenBudget: result.tokenBudget,
+        selectedCount: result.selected.length,
+        droppedCount: result.dropped.length,
+      },
+    };
+
+    await this.emitTrace(
+      "context",
+      `Context selection (${trace.strategy}): ${result.selected.length}/${memories.length} items, ${result.tokensUsed}/${tokenBudget} tok.`,
+      trace.durationMs,
+      { result, strategyTrace: trace },
+      options.scope,
+      options.correlationId,
+    );
+
+    return { ...result, trace };
   }
 
   async forget(memoryId: string): Promise<boolean> {

@@ -530,6 +530,44 @@ export function createStudioServer(service: StudioService): Server {
         return;
       }
 
+      if (method === "POST" && path === "/api/strategies/run") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        if (!query) {
+          throw new BadRequestError("Field 'query' is required.");
+        }
+        sendJson(
+          res,
+          200,
+          await service.runStrategyPipeline({
+            query,
+            scope: readScopeFromBody(body.scope),
+            search: asString(body.search),
+            ranking: asString(body.ranking),
+            retrieval: asString(body.retrieval),
+            deduplication: asString(body.deduplication),
+            consolidation: asString(body.consolidation),
+            forgetting: asString(body.forgetting),
+            context: asString(body.context),
+            semanticWeight: asNumber(body.semanticWeight),
+            lambda: asNumber(body.lambda),
+            threshold: asNumber(body.threshold),
+            limit: asNumber(body.limit),
+            tokenBudget: asNumber(body.tokenBudget),
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/strategies/compare") {
+        const body = await readJsonBody(req);
+        const dataset = Array.isArray(body.dataset) && body.dataset.length > 0
+          ? (body.dataset as Parameters<StudioService["compareStrategyPresets"]>[0])
+          : undefined;
+        sendJson(res, 200, await service.compareStrategyPresets(dataset));
+        return;
+      }
+
       if (method === "POST" && path === "/api/seed") {
         const body = await readJsonBody(req);
         const scope = readScopeFromBody(body.scope);

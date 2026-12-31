@@ -37,6 +37,7 @@ npx cortex studio --sqlite ./cortex.db
 6. **Request Traces** — proportional **span waterfall**, `correlationId` filtering, **Compare Runs** side-by-side latency diff, and raw log view.
 7. **Diagnostics** — 7-stage failure diagnosis, 14-case eval suite, and A/B experiments (supports custom JSON `ExperimentSample[]`).
 8. **Connectors** — config status and live reachability/latency **Ping** for `local`, `supermemory`, `mem0`, `openai`, and `anthropic` (never exposes API keys).
+9. **Strategy Lab** — pick custom algorithms per stage, inspect every `StrategyStageTrace`, and compare strategy presets side-by-side (`Recall@K`, `Precision@K`, `MRR`, latency, tokens, context size).
 
 ## License
 

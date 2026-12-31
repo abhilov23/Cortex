@@ -1,4 +1,5 @@
 import type { MemoryStatus, MemoryType } from "../representation";
+import type { StrategyStageTrace } from "../strategies";
 import type { RetrievalStrategy } from "./retrieval-query";
 
 export interface RetrievalWeights {
@@ -56,6 +57,7 @@ export interface RetrievalTrace {
   selectedCount: number;
 
   candidates: RetrievalCandidateTrace[];
+  pipeline?: StrategyStageTrace[];
 
   durationMs: number;
 }
