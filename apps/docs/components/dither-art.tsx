@@ -401,50 +401,52 @@ export function DitherWordmark() {
   return (
     <svg
       className="dither-wordmark"
-      viewBox="0 0 1200 185"
+      viewBox="0 0 1200 192"
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
     >
       <defs>
         <pattern
           id="cortex-dot-grid"
-          width="7"
-          height="7"
+          width="6"
+          height="6"
           patternUnits="userSpaceOnUse"
         >
           <rect
             x="0.7"
             y="0.7"
-            width="4.5"
-            height="4.5"
+            width="3.9"
+            height="3.9"
             fill="var(--dither-word-top)"
           />
         </pattern>
         <linearGradient id="cortex-dot-mask-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.42" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="65%" stopColor="#ffffff" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.34" />
         </linearGradient>
         <mask id="cortex-wordmark-mask">
           <g fill="url(#cortex-dot-mask-fill)">
             <rect
-              x="56"
-              y="26"
-              width="128"
-              height="128"
+              x="12"
+              y="22"
+              width="148"
+              height="148"
               rx="18"
               fill="none"
               stroke="url(#cortex-dot-mask-fill)"
               strokeWidth="22"
             />
-            <rect x="109" y="48" width="22" height="84" />
-            <rect x="78" y="79" width="84" height="22" />
+            <rect x="75" y="48" width="22" height="96" />
+            <rect x="38" y="85" width="96" height="22" />
             <text
-              x="244"
-              y="146"
+              x="216"
+              y="156"
+              textLength="972"
+              lengthAdjust="spacing"
               fontFamily="var(--font-display), system-ui, sans-serif"
-              fontSize="168"
+              fontSize="196"
               fontWeight="600"
-              letterSpacing="16"
             >
               cortex
             </text>
@@ -455,7 +457,7 @@ export function DitherWordmark() {
         x="0"
         y="0"
         width="1200"
-        height="185"
+        height="192"
         fill="url(#cortex-dot-grid)"
         mask="url(#cortex-wordmark-mask)"
       />
