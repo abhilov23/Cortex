@@ -2,6 +2,11 @@ import Link from "next/link";
 import { AsciiField } from "../components/ascii-field";
 import { BlueprintReveal } from "../components/blueprint-reveal";
 import { CommandChip } from "../components/command-chip";
+import {
+  DitherCloudIcon,
+  DitherLaptopIcon,
+  DitherServerIcon,
+} from "../components/dither-art";
 import { HeroCodeCard } from "../components/hero-code-card";
 import { PipelineDiagram } from "../components/pipeline-diagram";
 import { TraceWorkbench } from "../components/trace-workbench";
@@ -362,6 +367,61 @@ export default function HomePage() {
                 <span className="index-link-desc">{item.description}</span>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <div className="section-kicker">05 · DEPLOY ANYWHERE</div>
+              <h2 className="section-title">
+                Runs on your laptop, in your stack, or via hosted APIs
+              </h2>
+            </div>
+            <p className="section-desc">
+              Swap storage and model adapters without changing a line of your
+              Cortex runtime code.
+            </p>
+          </div>
+
+          <div className="deploy-grid">
+            <Link href="/docs/playground#studio" className="deploy-card">
+              <div className="dither-stage">
+                <DitherServerIcon />
+              </div>
+              <div className="deploy-meta">
+                <span className="deploy-title">In your stack</span>
+                <span className="deploy-link">
+                  Postgres + pgvector &amp; MCP <span aria-hidden="true">↗</span>
+                </span>
+              </div>
+            </Link>
+
+            <Link href="/docs/mcp#adapters" className="deploy-card">
+              <div className="dither-stage">
+                <DitherCloudIcon />
+              </div>
+              <div className="deploy-meta">
+                <span className="deploy-title">With hosted APIs</span>
+                <span className="deploy-link">
+                  Supermemory, Mem0 &amp; OpenAI <span aria-hidden="true">↗</span>
+                </span>
+              </div>
+            </Link>
+
+            <Link href="/docs/playground#studio" className="deploy-card">
+              <div className="dither-stage">
+                <DitherLaptopIcon />
+              </div>
+              <div className="deploy-meta">
+                <span className="deploy-title">On your laptop</span>
+                <span className="deploy-link">
+                  Cortex Studio, SQLite &amp; JSON <span aria-hidden="true">↗</span>
+                </span>
+              </div>
+            </Link>
           </div>
         </div>
       </section>
