@@ -64,20 +64,23 @@ export default function ArchitecturePage() {
                 </td>
                 <td>
                   Representation, lifecycle, formation, storage, providers,
-                  retrieval, context, and observability interfaces.
+                  retrieval, context, observability, and pluggable{" "}
+                  <code>strategies</code> interfaces.
                 </td>
               </tr>
               <tr>
-                <td>Engine implementations</td>
+                <td>Engine &amp; strategy plugins</td>
                 <td>
                   <code>packages/memory/src</code>
                 </td>
                 <td>
-                  Formation, <code>HybridRetriever</code>,{" "}
-                  <code>CachedEmbedder</code>, <code>MemoryLifecycle</code>,{" "}
-                  <code>MemoryConsolidator</code>,{" "}
-                  <code>MemoryDecayEngine</code>, <code>ContextEngine</code>,{" "}
-                  <code>diagnosePipelineFailure</code>, governance, evals.
+                  Formation, <code>HybridRetriever</code>, 22 pluggable
+                  strategies (<code>BM25Search</code>, <code>MMRRetriever</code>,{" "}
+                  <code>ReciprocalRankFusion</code>,{" "}
+                  <code>SemanticConsolidator</code>,{" "}
+                  <code>DiversityAwareSelector</code>, etc.),{" "}
+                  <code>compareStrategies</code>, lifecycle, context, diagnosis,
+                  governance, and evals.
                 </td>
               </tr>
               <tr>

@@ -91,6 +91,18 @@ export default function PlaygroundPage() {
             when MCP or your app writes to JSON stores or SQLite{" "}
             <code>-wal</code> / <code>-shm</code> sidecars.
           </li>
+          <li>
+            <strong>Strategy Lab (<code>9</code>):</strong> pick custom
+            algorithms per stage (<code>BM25</code> / <code>Vector</code> /{" "}
+            <code>Hybrid</code>, <code>RRF</code> / <code>Cosine</code> /{" "}
+            <code>Weighted Fusion</code>, <code>MMR</code> /{" "}
+            <code>Threshold</code> / <code>Top-K</code>, dedup, consolidation,
+            forgetting, context selection), tune parameters like{" "}
+            <code>semanticWeight</code> and <code>MMR &lambda;</code>, inspect
+            every <code>StrategyStageTrace</code>, and compare presets
+            side-by-side on <code>Recall@K</code>, <code>Precision@K</code>,{" "}
+            <code>MRR</code>, latency, tokens, and context size.
+          </li>
         </ul>
       </section>
 

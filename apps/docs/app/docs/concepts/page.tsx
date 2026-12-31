@@ -267,6 +267,77 @@ export default function ConceptsPage() {
           </li>
         </ul>
       </section>
+
+      <section className="docs-section" id="strategies">
+        <h2>Pluggable strategy pipeline</h2>
+        <p>
+          Rather than locking applications to one algorithm,{" "}
+          <code>@cortex/core/strategies</code> defines stable interfaces for
+          every pipeline stage. Built-in implementations in{" "}
+          <code>@cortex/memory</code> implement the exact same public contracts
+          available to custom plugins:
+        </p>
+        <div className="table-wrap">
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Interface</th>
+                <th>Built-in strategies</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Search</td>
+                <td><code>SearchStrategy</code></td>
+                <td><code>BM25Search</code>, <code>VectorSearch</code>, <code>HybridSearch</code></td>
+              </tr>
+              <tr>
+                <td>Ranking</td>
+                <td><code>RankingStrategy</code></td>
+                <td><code>CosineRanking</code>, <code>WeightedFusionRanker</code>, <code>ReciprocalRankFusion</code></td>
+              </tr>
+              <tr>
+                <td>Retrieval</td>
+                <td><code>SelectionStrategy</code></td>
+                <td><code>TopKRetriever</code>, <code>ThresholdRetriever</code>, <code>MMRRetriever</code></td>
+              </tr>
+              <tr>
+                <td>Deduplication</td>
+                <td><code>DeduplicationStrategy</code></td>
+                <td><code>ExactHashDeduplicator</code>, <code>CosineDeduplicator</code>, <code>SemanticDeduplicator</code></td>
+              </tr>
+              <tr>
+                <td>Consolidation</td>
+                <td><code>ConsolidationStrategy</code></td>
+                <td><code>SimilarityConsolidator</code>, <code>SemanticConsolidator</code>, <code>TimeWindowConsolidator</code></td>
+              </tr>
+              <tr>
+                <td>Forgetting / Decay</td>
+                <td><code>ForgettingStrategy</code></td>
+                <td><code>TTLForgetter</code>, <code>LRUForgetter</code>, <code>ImportanceDecayForgetter</code>, <code>TemporalDecayForgetter</code></td>
+              </tr>
+              <tr>
+                <td>Context Selection</td>
+                <td><code>ContextSelectionStrategy</code></td>
+                <td><code>RelevanceFirstSelector</code>, <code>TokenBudgetGreedySelector</code>, <code>DiversityAwareSelector</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Every executed stage records a structured{" "}
+          <code>StrategyStageTrace</code> containing the algorithm{" "}
+          <code>strategy</code> name, <code>config</code> parameters,{" "}
+          <code>inputCount</code>, <code>selectedIds</code>,{" "}
+          <code>rejectedIds</code>, per-memory <code>scores</code>,{" "}
+          <code>durationMs</code>, and <code>tokenUsage</code>. Use{" "}
+          <code>compareStrategies()</code> or Cortex Studio&apos;s{" "}
+          <strong>Strategy Lab</strong> (<code>9</code>) to benchmark presets
+          side-by-side on <code>Recall@K</code>, <code>Precision@K</code>,{" "}
+          <code>MRR</code>, latency, tokens, and context size.
+        </p>
+      </section>
     </DocsShell>
   );
 }
