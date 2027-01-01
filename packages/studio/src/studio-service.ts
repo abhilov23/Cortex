@@ -19,7 +19,9 @@ import { JsonFileMemoryStore } from "@cortex/mcp";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
+  benchmarkPipelines,
   BM25Search,
+  buildReplaySpec,
   CachedEmbedder,
   checkRegression,
   compareStrategies,
@@ -43,8 +45,10 @@ import {
   MemoryGovernance,
   MemoryLifecycle,
   MMRRetriever,
+  optimizePipeline,
   ReciprocalRankFusion,
   RelevanceFirstSelector,
+  replayRetrieval,
   runEvalSuite,
   runExperiment,
   SemanticConsolidator,
@@ -924,5 +928,70 @@ export class StudioService {
 
   async compareStrategyPresets(dataset?: StrategyComparisonSample[]) {
     return compareStrategies(DEFAULT_STRATEGY_PRESETS, dataset);
+  }
+
+  async getMemoryAt(memoryId: string, timestamp: string) {
+    return this.cortex.memory.at({ memoryId, timestamp });
+  }
+
+  async replay(params: {
+    query: string;
+    scope: MemoryScope;
+    limit?: number;
+    tokenBudget?: number;
+    expectedTerms?: string[];
+    original: {
+      search?: string;
+      ranking?: string;
+      retrieval?: string;
+      context?: string;
+      semanticWeight?: number;
+      lambda?: number;
+    };
+    replay: {
+      search?: string;
+      ranking?: string;
+      retrieval?: string;
+      context?: string;
+      semanticWeight?: number;
+      lambda?: number;
+    };
+  }) {
+    const memories = await this.store.list({
+      organizationId: params.scope.organizationId,
+      applicationId: params.scope.applicationId,
+      namespace: params.scope.namespace,
+      userId: params.scope.userId,
+      agentId: params.scope.agentId,
+      sessionId: params.scope.sessionId,
+    });
+    return replayRetrieval({
+      memories,
+      query: params.query,
+      scope: params.scope,
+      limit: params.limit,
+      tokenBudget: params.tokenBudget,
+      expectedTerms: params.expectedTerms,
+      original: buildReplaySpec(params.original),
+      replay: buildReplaySpec(params.replay),
+    });
+  }
+
+  async benchmarkPipelines(
+    pipelines?: string[],
+    dataset?: StrategyComparisonSample[],
+  ) {
+    return benchmarkPipelines(pipelines, dataset);
+  }
+
+  async optimizeStrategies(params: {
+    dataset?: StrategyComparisonSample[];
+    objective?: {
+      recall?: "maximize" | number;
+      latency?: string;
+      contextTokens?: string;
+    };
+  }) {
+    return optimizePipeline(params);
   }
 }

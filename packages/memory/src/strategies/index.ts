@@ -272,6 +272,14 @@ export async function compareStrategies(
 }
 
 export {
+  CustomConflictResolver,
+  KeepBothResolver,
+  PreferHighConfidenceResolver,
+  PreferRecentResolver,
+  SupersedeOldResolver,
+} from "./conflict";
+
+export {
   BM25Search,
   CosineDeduplicator,
   CosineRanking,

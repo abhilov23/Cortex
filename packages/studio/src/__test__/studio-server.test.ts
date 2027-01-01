@@ -310,6 +310,56 @@ describe("Cortex Studio HTTP server", () => {
       expect(stratCmp.rows.length).toBe(3);
       expect(stratCmp.winnerId).toBeTruthy();
 
+      // Time travel snapshot
+      const ttRes = await (
+        await fetch(
+          `${url}/api/memories/${encodeURIComponent(memId)}/at?timestamp=${encodeURIComponent(new Date().toISOString())}`,
+        )
+      ).json();
+      expect(ttRes.memoryId).toBe(memId);
+      expect(ttRes.content).toBeTruthy();
+
+      // Non-mutating Replay Debugger
+      const replayRes = await (
+        await fetch(`${url}/api/replay`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "server programming stack",
+            scope: { namespace: "demo", userId: "user_1" },
+            limit: 3,
+            tokenBudget: 80,
+            expectedTerms: ["typescript"],
+            original: { search: "bm25", ranking: "weighted", retrieval: "topk" },
+            replay: { search: "hybrid", ranking: "rrf", retrieval: "mmr" },
+          }),
+        })
+      ).json();
+      expect(replayRes.mutatedProduction).toBe(false);
+      expect(replayRes.rankingChanges.length).toBeGreaterThan(0);
+
+      // Algorithm Benchmark & Auto-Tune Optimizer
+      const benchRes = await (
+        await fetch(`${url}/api/evals/compare`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ pipelines: ["bm25", "vector", "hybrid", "hybrid-mmr"] }),
+        })
+      ).json();
+      expect(benchRes.rows.length).toBe(4);
+
+      const optRes = await (
+        await fetch(`${url}/api/optimize`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            objective: { recall: "maximize", latency: "<50ms", contextTokens: "<3000" },
+          }),
+        })
+      ).json();
+      expect(optRes.evaluatedCount).toBe(16);
+      expect(optRes.recommended.search).toBeTruthy();
+
       // Delete & 404
       const del = await fetch(
         `${url}/api/memories/${encodeURIComponent(memId)}`,

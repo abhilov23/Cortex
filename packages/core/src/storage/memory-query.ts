@@ -1,6 +1,8 @@
 import type { MemoryStatus, MemoryType } from "../representation";
 
 export interface MemoryQuery {
+  organizationId?: string;
+  applicationId?: string;
   namespace?: string;
   userId?: string;
   agentId?: string;

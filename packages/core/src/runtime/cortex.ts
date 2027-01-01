@@ -17,6 +17,7 @@ import type {
   MemoryHistoryEntry,
   MemoryMetadata,
   MemoryScope,
+  MemoryStatus,
 } from "../representation";
 import type {
   EmbeddingProvider,
@@ -28,20 +29,29 @@ import type {
 } from "../retrieval";
 import type { MemoryStore } from "../storage";
 import type {
+  ConflictResolverStrategy,
   ConsolidationPlan,
   ConsolidationStrategy,
   ContextSelectionResult,
   ContextSelectionStrategy,
   DeduplicationStrategy,
+  EvalCompareRequest,
+  EvalCompareResult,
+  EvaluatorStrategy,
   ForgettingDecision,
   ForgettingStrategy,
+  MemoryHooks,
+  OptimizeRecommendation,
+  OptimizeRequest,
   RankedHit,
   RankingStrategy,
+  SchemaFieldType,
   SearchHit,
   SearchStrategy,
   SelectionStrategy,
   StrategyContext,
   StrategyStageTrace,
+  TypedMemoryDefinition,
 } from "../strategies";
 import { detectConflicts } from "./conflict-detector";
 import { CortexConfigError } from "./resilience";
@@ -53,9 +63,12 @@ export interface CortexOptions {
   searcher?: SearchStrategy;
   ranker?: RankingStrategy;
   deduplicator?: DeduplicationStrategy;
+  conflictResolver?: ConflictResolverStrategy;
   consolidator?: ConsolidationStrategy;
   forgetter?: ForgettingStrategy;
   contextSelector?: ContextSelectionStrategy;
+  evaluator?: EvaluatorStrategy;
+  hooks?: MemoryHooks;
   embedder?: EmbeddingProvider;
   traceStore?: TraceStore;
   redactor?: (text: string) => string;
@@ -64,22 +77,30 @@ export interface CortexOptions {
   now?: () => Date;
 }
 
-function isFullRetriever(
-  value: Retriever | SelectionStrategy | undefined,
-): value is Retriever {
-  return Boolean(value && "retrieve" in value && typeof value.retrieve === "function");
-}
-
-function roughTokens(text: string): number {
-  return Math.max(1, Math.ceil(text.length / 4));
-}
-
 export interface RememberResult {
   memories: Memory[];
   trace: FormationTrace;
 }
 
 export type RecallResult = RetrievalResult;
+
+const RECALLABLE_STATUSES = new Set<MemoryStatus>([
+  "active",
+  "reinforced",
+  "consolidated",
+]);
+
+function isFullRetriever(
+  value: Retriever | SelectionStrategy | undefined,
+): value is Retriever {
+  return Boolean(
+    value && "retrieve" in value && typeof value.retrieve === "function",
+  );
+}
+
+function roughTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
 
 let fallbackIdCounter = 0;
 
@@ -109,6 +130,8 @@ function normalizeContent(content: string): string {
 
 function scopesEqual(a: MemoryScope, b: MemoryScope): boolean {
   return (
+    a.organizationId === b.organizationId &&
+    a.applicationId === b.applicationId &&
     a.namespace === b.namespace &&
     a.userId === b.userId &&
     a.agentId === b.agentId &&
@@ -148,9 +171,12 @@ export class Cortex {
   private readonly searcher?: SearchStrategy;
   private readonly ranker?: RankingStrategy;
   private readonly deduplicator?: DeduplicationStrategy;
+  private readonly conflictResolver?: ConflictResolverStrategy;
   private readonly consolidator?: ConsolidationStrategy;
   private readonly forgetter?: ForgettingStrategy;
   private readonly contextSelector?: ContextSelectionStrategy;
+  private readonly evaluator?: EvaluatorStrategy;
+  private readonly hooks?: MemoryHooks;
   private readonly embedder?: EmbeddingProvider;
   private readonly traceStore?: TraceStore;
   private readonly redactor?: (text: string) => string;
@@ -158,6 +184,28 @@ export class Cortex {
   private readonly idGenerator: () => string;
   private readonly now: () => Date;
   private readonly idempotencyCache = new Map<string, RememberResult>();
+  private readonly typedDefs = new Map<string, TypedMemoryDefinition>();
+
+  /** Memory versioning and time-travel namespace. */
+  readonly memory: {
+    history: (memoryId: string) => Promise<MemoryHistoryEntry[]>;
+    at: (params: {
+      memoryId: string;
+      timestamp: Date | string;
+    }) => Promise<{
+      memoryId: string;
+      timestamp: Date;
+      content: string | null;
+      status: MemoryStatus | null;
+      version: number | null;
+      entry: MemoryHistoryEntry | null;
+    } | null>;
+  };
+
+  /** Evaluation benchmarking namespace (requires an EvaluatorStrategy). */
+  readonly evals: {
+    compare: (request?: EvalCompareRequest) => Promise<EvalCompareResult>;
+  };
 
   constructor(options: CortexOptions) {
     if (
@@ -187,15 +235,149 @@ export class Cortex {
     this.searcher = options.searcher;
     this.ranker = options.ranker;
     this.deduplicator = options.deduplicator;
+    this.conflictResolver = options.conflictResolver;
     this.consolidator = options.consolidator;
     this.forgetter = options.forgetter;
     this.contextSelector = options.contextSelector;
+    this.evaluator = options.evaluator;
+    this.hooks = options.hooks;
     this.embedder = options.embedder;
     this.traceStore = options.traceStore;
     this.redactor = options.redactor;
     this.defaultTtlMs = options.defaultTtlMs;
     this.idGenerator = options.idGenerator ?? defaultIdGenerator;
     this.now = options.now ?? (() => new Date());
+
+    this.memory = {
+      history: async (memoryId: string) => {
+        const record = await this.store.get(memoryId);
+        return record?.history ? [...record.history] : [];
+      },
+      at: async ({ memoryId, timestamp }) => {
+        const record = await this.store.get(memoryId);
+        if (!record) return null;
+        const targetDate =
+          timestamp instanceof Date ? timestamp : new Date(timestamp);
+        const targetMs = targetDate.getTime();
+        const history = [...(record.history ?? [])].sort(
+          (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
+        );
+
+        let content: string | null = null;
+        let status: MemoryStatus | null = null;
+        let version: number | null = null;
+        let matched: MemoryHistoryEntry | null = null;
+
+        for (const entry of history) {
+          if (new Date(entry.at).getTime() > targetMs) break;
+          matched = entry;
+          version = entry.version;
+          if (entry.nextContent !== undefined) content = entry.nextContent;
+          if (entry.toStatus !== undefined) {
+            status = entry.toStatus;
+          } else if (entry.event === "created" || entry.event === "activated") {
+            status = "active";
+          } else if (entry.event === "reinforced") {
+            status = "reinforced";
+          } else if (entry.event === "consolidated" || entry.event === "merged") {
+            status = "consolidated";
+          } else if (entry.event === "decayed") {
+            status = "decayed";
+          } else if (entry.event === "superseded") {
+            status = "superseded";
+          } else if (entry.event === "archived") {
+            status = "archived";
+          } else if (entry.event === "expired") {
+            status = "expired";
+          }
+        }
+
+        if (!matched && record.createdAt.getTime() <= targetMs) {
+          content = record.content;
+          status = record.status ?? "active";
+          version = record.version ?? 1;
+        }
+
+        return {
+          memoryId: record.id,
+          timestamp: targetDate,
+          content: content ?? (matched ? record.content : null),
+          status,
+          version,
+          entry: matched,
+        };
+      },
+    };
+
+    this.evals = {
+      compare: async (request?: EvalCompareRequest) => {
+        if (!this.evaluator) {
+          throw new CortexConfigError(
+            "No evaluator configured on Cortex. Pass evaluator in CortexOptions.",
+          );
+        }
+        return this.evaluator.compare(request);
+      },
+    };
+  }
+
+  /** Register a typed memory schema supporting both structured metadata and semantic text. */
+  defineMemory<TSchema extends Record<string, SchemaFieldType>>(
+    definition: TypedMemoryDefinition<TSchema>,
+  ) {
+    this.typedDefs.set(definition.name, definition);
+    return {
+      name: definition.name,
+      schema: definition.schema,
+      validate(data: Record<string, unknown>): boolean {
+        for (const [key, expected] of Object.entries(definition.schema)) {
+          if (typeof data[key] !== expected) {
+            throw new CortexConfigError(
+              `Typed memory "${definition.name}" field "${key}" expected "${expected}", got "${typeof data[key]}".`,
+            );
+          }
+        }
+        return true;
+      },
+      create: async (
+        data: { [K in keyof TSchema]: TSchema[K] extends "number" ? number : TSchema[K] extends "boolean" ? boolean : string },
+        scope: MemoryScope,
+        options: { source?: string; correlationId?: string } = {},
+      ): Promise<RememberResult> => {
+        for (const [key, expected] of Object.entries(definition.schema)) {
+          if (typeof data[key] !== expected) {
+            throw new CortexConfigError(
+              `Typed memory "${definition.name}" field "${key}" expected "${expected}", got "${typeof data[key]}".`,
+            );
+          }
+        }
+        const text = definition.format
+          ? definition.format(data)
+          : `${definition.name}: ${Object.entries(data)
+              .map(([k, v]) => `${k}=${String(v)}`)
+              .join(", ")}.`;
+        return this.remember({
+          content: text,
+          scope,
+          source: options.source ?? `typed:${definition.name}`,
+          correlationId: options.correlationId,
+          metadata: {
+            memorySchema: definition.name,
+            structured: { ...data },
+          },
+        });
+      },
+    };
+  }
+
+  /** Recommend tuned pipeline weights/strategies without mutating runtime configuration. */
+  async optimize(request?: OptimizeRequest): Promise<OptimizeRecommendation> {
+    if (!this.evaluator) {
+      throw new CortexConfigError(
+        "No evaluator configured on Cortex. Pass evaluator in CortexOptions.",
+      );
+    }
+    return this.evaluator.optimize(request);
   }
 
   private async emitTrace<TKind extends TraceRecordKind, TPayload>(
@@ -224,6 +406,33 @@ export class Cortex {
     await this.traceStore.record(record);
   }
 
+  private async listAcrossScopes(
+    primaryScope: MemoryScope,
+    allowedScopes?: MemoryScope[],
+  ): Promise<Memory[]> {
+    const scopeList =
+      allowedScopes && allowedScopes.length > 0 ? allowedScopes : [primaryScope];
+    const seen = new Set<string>();
+    const results: Memory[] = [];
+    for (const sc of scopeList) {
+      const batch = await this.store.list({
+        organizationId: sc.organizationId,
+        applicationId: sc.applicationId,
+        namespace: sc.namespace,
+        userId: sc.userId,
+        agentId: sc.agentId,
+        sessionId: sc.sessionId,
+      });
+      for (const mem of batch) {
+        if (!seen.has(mem.id)) {
+          seen.add(mem.id);
+          results.push(mem);
+        }
+      }
+    }
+    return results;
+  }
+
   async remember(input: MemoryInput): Promise<RememberResult> {
     if (input.idempotencyKey) {
       const cached = this.idempotencyCache.get(input.idempotencyKey);
@@ -232,28 +441,27 @@ export class Cortex {
       }
     }
 
+    const hookInput = this.hooks?.beforeRemember
+      ? ((await this.hooks.beforeRemember(input)) ?? input)
+      : input;
+
     const startedAt = performance.now();
-    const rawContent = input.content;
+    const rawContent = hookInput.content;
     const redactedContent = this.redactor
       ? this.redactor(rawContent)
       : rawContent;
     const wasRedacted = redactedContent !== rawContent;
     const sanitizedInput: MemoryInput = wasRedacted
-      ? { ...input, content: redactedContent }
-      : input;
+      ? { ...hookInput, content: redactedContent }
+      : hookInput;
 
     const formation = await this.former.form(sanitizedInput);
-    const existingInScope = await this.store.list({
-      namespace: input.scope.namespace,
-      userId: input.scope.userId,
-      agentId: input.scope.agentId,
-      sessionId: input.scope.sessionId,
-    });
+    const existingInScope = await this.listAcrossScopes(hookInput.scope);
 
     const activeInExactScope = existingInScope.filter(
       (memory) =>
-        scopesEqual(memory.scope, input.scope) &&
-        (memory.status ?? "active") === "active",
+        scopesEqual(memory.scope, hookInput.scope) &&
+        RECALLABLE_STATUSES.has(memory.status ?? "active"),
     );
 
     const existingByNormalized = new Map<string, Memory>();
@@ -284,7 +492,7 @@ export class Cortex {
         const dupMatch = await this.deduplicator.findDuplicate(
           candidate,
           activeInExactScope,
-          { now: this.now(), scope: input.scope, embedder: this.embedder },
+          { now: this.now(), scope: hookInput.scope, embedder: this.embedder },
         );
         if (dupMatch) {
           existing = dupMatch.memory;
@@ -294,18 +502,23 @@ export class Cortex {
 
       if (existing) {
         const at = this.now();
+        const prevStatus = existing.status ?? "active";
         const nextVersion = (existing.version ?? 1) + 1;
         const nextReinforcement = (existing.reinforcementCount ?? 0) + 1;
         const entry: MemoryHistoryEntry = {
           event: "reinforced",
           at,
           version: nextVersion,
+          fromStatus: prevStatus,
+          toStatus: "reinforced",
+          strategy: this.deduplicator?.name ?? "exact-hash",
           reason:
             dedupReason ??
             "Matching statement observed again in the same scope.",
         };
 
         const updated = await this.store.update(existing.id, {
+          status: "reinforced",
           version: nextVersion,
           reinforcementCount: nextReinforcement,
           lastReinforcedAt: at,
@@ -323,7 +536,7 @@ export class Cortex {
 
         await this.emitTrace<"lifecycle", LifecycleTracePayload>(
           "lifecycle",
-          `Reinforced memory ${existing.id} (count ${nextReinforcement}).`,
+          `Reinforced memory ${existing.id} (${prevStatus} -> reinforced, count ${nextReinforcement}).`,
           0,
           {
             memoryId: existing.id,
@@ -331,8 +544,8 @@ export class Cortex {
             reason: entry.reason,
             version: nextVersion,
           },
-          input.scope,
-          input.correlationId,
+          hookInput.scope,
+          hookInput.correlationId,
         );
 
         finalTraceCandidates.push({
@@ -347,14 +560,14 @@ export class Cortex {
             : `Duplicate of existing memory "${existing.id}". Reinforced existing record (${nextReinforcement}x).`,
           duplicateOfMemoryId: existing.id,
           lifecycleEvent: "reinforced",
-          metadata: mergeMetadata(input.metadata, candidate.metadata),
+          metadata: mergeMetadata(hookInput.metadata, candidate.metadata),
         });
         return;
       }
 
       const conflicts = detectConflicts(content, activeInExactScope);
       const timestamp = this.now();
-      const metadata = mergeMetadata(input.metadata, candidate.metadata);
+      const metadata = mergeMetadata(hookInput.metadata, candidate.metadata);
       const newId = this.idGenerator();
 
       const history: MemoryHistoryEntry[] = [
@@ -362,7 +575,10 @@ export class Cortex {
           event: "created",
           at: timestamp,
           version: 1,
+          fromStatus: "candidate",
+          toStatus: "active",
           nextContent: content,
+          strategy: this.former.name,
           reason: baseTrace?.reason ?? "Accepted and stored as memory.",
         },
       ];
@@ -383,7 +599,7 @@ export class Cortex {
         ? await this.embedder.embed(content)
         : undefined;
 
-      const ttlMs = input.ttlMs ?? this.defaultTtlMs;
+      const ttlMs = hookInput.ttlMs ?? this.defaultTtlMs;
       const expiresAt =
         ttlMs !== undefined && Number.isFinite(ttlMs) && ttlMs > 0
           ? new Date(timestamp.getTime() + ttlMs)
@@ -393,7 +609,7 @@ export class Cortex {
         id: newId,
         content,
         type: candidate.type,
-        scope: { ...input.scope },
+        scope: { ...hookInput.scope },
         importance: clamp(candidate.importance),
         confidence: clamp(candidate.confidence),
         ...(embedding !== undefined ? { embedding } : {}),
@@ -407,13 +623,13 @@ export class Cortex {
         ...(conflictIds.length > 0 ? { conflictsWith: conflictIds } : {}),
         history,
         provenance: {
-          source: input.source ?? "conversation",
-          createdBy: input.createdBy ?? this.former.name ?? "formation",
-          ...(input.interactionId !== undefined
-            ? { interactionId: input.interactionId }
+          source: hookInput.source ?? "conversation",
+          createdBy: hookInput.createdBy ?? this.former.name ?? "formation",
+          ...(hookInput.interactionId !== undefined
+            ? { interactionId: hookInput.interactionId }
             : {}),
-          ...(input.messageId !== undefined
-            ? { messageId: input.messageId }
+          ...(hookInput.messageId !== undefined
+            ? { messageId: hookInput.messageId }
             : {}),
         },
         ...(metadata !== undefined ? { metadata } : {}),
@@ -440,7 +656,7 @@ export class Cortex {
           reason: `Created ${stored.type} memory v1.`,
         },
         stored.scope,
-        input.correlationId,
+        hookInput.correlationId,
       );
 
       for (const conflict of conflicts) {
@@ -453,10 +669,91 @@ export class Cortex {
           reason: `Conflicts with "${stored.id}" on ${conflict.slot} (${conflict.existingValue} vs ${conflict.incomingValue}).`,
         };
 
+        let existingStatus: MemoryStatus = conflict.memory.status ?? "active";
+        let incomingStatus: MemoryStatus = stored.status ?? "active";
+        let resolvedNote = "";
+        let updatedExistingConflicts = appendUnique(
+          conflict.memory.conflictsWith,
+          stored.id,
+        );
+        const existingHist = [...(conflict.memory.history ?? []), conflictEntry];
+
+        if (this.conflictResolver) {
+          const decision = await this.conflictResolver.resolve(
+            stored,
+            conflict.memory,
+            conflict.slot,
+            { now: timestamp, scope: hookInput.scope, embedder: this.embedder },
+          );
+          resolvedNote = ` Resolved via ${decision.strategy}: ${decision.reason}`;
+          if (decision.winner === "incoming") {
+            const prev = existingStatus;
+            existingStatus = "superseded";
+            updatedExistingConflicts = updatedExistingConflicts.filter(
+              (cid) => cid !== stored.id,
+            );
+            existingHist.push({
+              event: "superseded",
+              at: timestamp,
+              version: nextVersion + 1,
+              fromStatus: prev,
+              toStatus: "superseded",
+              strategy: this.conflictResolver.name,
+              relatedMemoryId: stored.id,
+              reason: decision.reason,
+            });
+            await this.store.update(stored.id, {
+              supersedes: conflict.memory.id,
+              conflictsWith: (stored.conflictsWith ?? []).filter(
+                (cid) => cid !== conflict.memory.id,
+              ),
+              history: [
+                ...(stored.history ?? []),
+                {
+                  event: "resolved",
+                  at: timestamp,
+                  version: 1,
+                  strategy: this.conflictResolver.name,
+                  relatedMemoryId: conflict.memory.id,
+                  reason: decision.reason,
+                },
+              ],
+            });
+          } else if (decision.winner === "existing") {
+            incomingStatus = "archived";
+            updatedExistingConflicts = updatedExistingConflicts.filter(
+              (cid) => cid !== stored.id,
+            );
+            await this.store.update(stored.id, {
+              status: incomingStatus,
+              conflictsWith: (stored.conflictsWith ?? []).filter(
+                (cid) => cid !== conflict.memory.id,
+              ),
+              history: [
+                ...(stored.history ?? []),
+                {
+                  event: "archived",
+                  at: timestamp,
+                  version: 2,
+                  fromStatus: "active",
+                  toStatus: "archived",
+                  strategy: this.conflictResolver.name,
+                  relatedMemoryId: conflict.memory.id,
+                  reason: decision.reason,
+                },
+              ],
+            });
+          }
+        }
+
         const updatedExisting = await this.store.update(conflict.memory.id, {
+          status: existingStatus,
           version: nextVersion,
-          conflictsWith: appendUnique(conflict.memory.conflictsWith, stored.id),
-          history: [...(conflict.memory.history ?? []), conflictEntry],
+          ...(existingStatus === "superseded"
+            ? { supersededBy: stored.id, validUntil: timestamp }
+            : {}),
+          conflictsWith: updatedExistingConflicts,
+          history: existingHist,
         });
 
         if (updatedExisting) {
@@ -474,17 +771,17 @@ export class Cortex {
 
         await this.emitTrace<"lifecycle", LifecycleTracePayload>(
           "lifecycle",
-          `Flagged conflict between ${conflict.memory.id} and ${stored.id} (${conflict.slot}).`,
+          `Flagged conflict between ${conflict.memory.id} and ${stored.id} (${conflict.slot}).${resolvedNote}`,
           0,
           {
             memoryId: conflict.memory.id,
             event: "conflicted",
-            reason: conflictEntry.reason,
+            reason: conflictEntry.reason + resolvedNote,
             version: nextVersion,
             relatedMemoryId: stored.id,
           },
-          input.scope,
-          input.correlationId,
+          hookInput.scope,
+          hookInput.correlationId,
         );
       }
 
@@ -558,8 +855,8 @@ export class Cortex {
       `Formed ${acceptedCount} memory(ies), skipped ${trace.skippedCount}.`,
       durationMs,
       trace,
-      input.scope,
-      input.correlationId,
+      hookInput.scope,
+      hookInput.correlationId,
     );
 
     const rememberResult: RememberResult = {
@@ -567,15 +864,21 @@ export class Cortex {
       trace,
     };
 
-    if (input.idempotencyKey) {
-      this.idempotencyCache.set(input.idempotencyKey, rememberResult);
+    if (this.hooks?.afterRemember) {
+      await this.hooks.afterRemember({
+        memories: createdMemories,
+        scope: hookInput.scope,
+      });
+    }
+
+    if (hookInput.idempotencyKey) {
+      this.idempotencyCache.set(hookInput.idempotencyKey, rememberResult);
     }
 
     return rememberResult;
   }
 
   async recall(query: RetrievalQuery): Promise<RetrievalResult> {
-    // Backwards-compatible full Retriever fast-path when no custom searcher/ranker overrides it
     if (this.retriever && !this.searcher && !this.ranker) {
       const result = await this.retriever.retrieve(query);
       await this.emitTrace(
@@ -599,31 +902,41 @@ export class Cortex {
       embedder: this.embedder,
     };
 
-    const allInScope = await this.store.list({
-      namespace: query.scope.namespace,
-      userId: query.scope.userId,
-      agentId: query.scope.agentId,
-      sessionId: query.scope.sessionId,
-    });
+    const allInScope = await this.listAcrossScopes(query.scope, query.scopes);
     const temporallyValid = allInScope.filter((m) => {
       const fromOk = !m.validFrom || m.validFrom.getTime() <= asOf.getTime();
       const untilOk = !m.validUntil || m.validUntil.getTime() > asOf.getTime();
       const ttlOk = !m.expiresAt || m.expiresAt.getTime() > asOf.getTime();
       return fromOk && untilOk && ttlOk;
     });
-    const active = temporallyValid.filter((m) => (m.status ?? "active") === "active");
+    const active = query.includeInactive
+      ? temporallyValid
+      : temporallyValid.filter((m) =>
+          RECALLABLE_STATUSES.has(m.status ?? "active"),
+        );
 
     const pipeline: StrategyStageTrace[] = [];
 
-    // 1. Search stage
+    // 1. Search stage (+ beforeSearch / afterSearch hooks)
+    const searchInput = this.hooks?.beforeSearch
+      ? ((await this.hooks.beforeSearch({
+          query: query.query,
+          memories: active,
+          scope: query.scope,
+        })) ?? active)
+      : active;
+
     const searchStart = performance.now();
     let searchHits: SearchHit[];
     if (this.searcher) {
-      searchHits = await this.searcher.search(query.query, active, ctx);
+      searchHits = await this.searcher.search(query.query, searchInput, ctx);
     } else if (this.retriever) {
-      const base = await this.retriever.retrieve({ ...query, limit: active.length || 1 });
+      const base = await this.retriever.retrieve({
+        ...query,
+        limit: searchInput.length || 1,
+      });
       const byId = new Map(base.trace.candidates.map((c) => [c.memoryId, c]));
-      searchHits = active.map((memory) => {
+      searchHits = searchInput.map((memory) => {
         const cand = byId.get(memory.id);
         return {
           memory,
@@ -634,19 +947,28 @@ export class Cortex {
         };
       });
     } else {
-      searchHits = active.map((memory) => ({
+      searchHits = searchInput.map((memory) => ({
         memory,
         score: memory.importance,
         reason: "Default importance pass-through.",
       }));
     }
+    if (this.hooks?.afterSearch) {
+      searchHits =
+        (await this.hooks.afterSearch({
+          query: query.query,
+          hits: searchHits,
+          scope: query.scope,
+        })) ?? searchHits;
+    }
+
     pipeline.push({
       stage: "search",
       strategy: this.searcher?.name ?? "retriever-passthrough",
       config: this.searcher?.config ?? {},
-      inputCount: active.length,
+      inputCount: searchInput.length,
       selectedIds: searchHits.map((h) => h.memory.id),
-      rejectedIds: active
+      rejectedIds: searchInput
         .filter((m) => !searchHits.some((h) => h.memory.id === m.id))
         .map((m) => m.id),
       scores: searchHits.map((h) => ({
@@ -658,21 +980,38 @@ export class Cortex {
       output: { hitCount: searchHits.length },
     });
 
-    // 2. Ranking stage
+    // 2. Ranking stage (+ beforeRank / afterRank hooks)
+    const rankInput = this.hooks?.beforeRank
+      ? ((await this.hooks.beforeRank({
+          query: query.query,
+          hits: searchHits,
+          scope: query.scope,
+        })) ?? searchHits)
+      : searchHits;
+
     const rankStart = performance.now();
     let rankedHits: RankedHit[];
     if (this.ranker) {
-      rankedHits = await this.ranker.rank(searchHits, query.query, ctx);
+      rankedHits = await this.ranker.rank(rankInput, query.query, ctx);
     } else {
-      rankedHits = [...searchHits]
+      rankedHits = [...rankInput]
         .sort((a, b) => b.score - a.score)
         .map((h) => ({ ...h, preRankScore: h.score }));
     }
+    if (this.hooks?.afterRank) {
+      rankedHits =
+        (await this.hooks.afterRank({
+          query: query.query,
+          hits: rankedHits,
+          scope: query.scope,
+        })) ?? rankedHits;
+    }
+
     pipeline.push({
       stage: "ranking",
       strategy: this.ranker?.name ?? "score-sort",
       config: this.ranker?.config ?? {},
-      inputCount: searchHits.length,
+      inputCount: rankInput.length,
       selectedIds: rankedHits.map((h) => h.memory.id),
       rejectedIds: [],
       scores: rankedHits.map((h) => ({
@@ -684,13 +1023,22 @@ export class Cortex {
       output: { rankedCount: rankedHits.length },
     });
 
-    // 3. Retrieval / selection stage
+    // 3. Retrieval / selection stage (+ beforeRetrieve / afterRetrieve hooks)
+    const retrieveInput = this.hooks?.beforeRetrieve
+      ? ((await this.hooks.beforeRetrieve({
+          query: query.query,
+          hits: rankedHits,
+          limit,
+          scope: query.scope,
+        })) ?? rankedHits)
+      : rankedHits;
+
     const selectStart = performance.now();
     let selected: RankedHit[];
     let rejected: Array<{ hit: RankedHit; reason: string }>;
     if (this.selectionStrategy) {
       const sel = await this.selectionStrategy.select(
-        rankedHits,
+        retrieveInput,
         query.query,
         limit,
         ctx,
@@ -698,22 +1046,41 @@ export class Cortex {
       selected = sel.selected;
       rejected = sel.rejected;
     } else {
-      selected = rankedHits.slice(0, limit);
-      rejected = rankedHits.slice(limit).map((hit) => ({
+      selected = retrieveInput.slice(0, limit);
+      rejected = retrieveInput.slice(limit).map((hit) => ({
         hit,
         reason: `Excluded by retrieval limit (${limit}).`,
       }));
     }
+    if (this.hooks?.afterRetrieve) {
+      await this.hooks.afterRetrieve({
+        query: query.query,
+        selected,
+        rejected,
+        scope: query.scope,
+      });
+    }
+
+    const responsibleStrategy = `${this.searcher?.name ?? "passthrough"} → ${this.ranker?.name ?? "sort"} → ${this.selectionStrategy?.name ?? "top-k"}`;
+
     pipeline.push({
       stage: "retrieval",
       strategy: this.selectionStrategy?.name ?? "top-k",
       config: this.selectionStrategy?.config ?? { limit },
-      inputCount: rankedHits.length,
+      inputCount: retrieveInput.length,
       selectedIds: selected.map((h) => h.memory.id),
       rejectedIds: rejected.map((r) => r.hit.memory.id),
       scores: [
-        ...selected.map((h) => ({ memoryId: h.memory.id, score: h.score, reason: h.reason })),
-        ...rejected.map((r) => ({ memoryId: r.hit.memory.id, score: r.hit.score, reason: r.reason })),
+        ...selected.map((h) => ({
+          memoryId: h.memory.id,
+          score: h.score,
+          reason: h.reason,
+        })),
+        ...rejected.map((r) => ({
+          memoryId: r.hit.memory.id,
+          score: r.hit.score,
+          reason: r.reason,
+        })),
       ],
       durationMs: performance.now() - selectStart,
       output: { selectedCount: selected.length, rejectedCount: rejected.length },
@@ -723,10 +1090,7 @@ export class Cortex {
     const rejectedReasonById = new Map(
       rejected.map((r) => [r.hit.memory.id, r.reason]),
     );
-    const orderedAll = [
-      ...selected,
-      ...rejected.map((r) => r.hit),
-    ];
+    const orderedAll = [...selected, ...rejected.map((r) => r.hit)];
 
     const candidates: RetrievalCandidateTrace[] = orderedAll.map((hit, idx) => {
       const isSelected = selectedSet.has(hit.memory.id);
@@ -742,13 +1106,16 @@ export class Cortex {
         recencyScore: hit.signals?.recency ?? 1,
         confidenceScore: hit.memory.confidence,
         preRerankScore: hit.preRankScore,
+        rerankScore: hit.score,
         rerankAdjustment:
           hit.preRankScore !== undefined ? hit.score - hit.preRankScore : 0,
+        strategy: responsibleStrategy,
         finalScore: hit.score,
         selected: isSelected,
         reason: isSelected
           ? (hit.reason ?? "Selected by strategy pipeline.")
-          : (rejectedReasonById.get(hit.memory.id) ?? "Excluded by selection strategy."),
+          : (rejectedReasonById.get(hit.memory.id) ??
+            "Excluded by selection strategy."),
       };
     });
 
@@ -772,7 +1139,7 @@ export class Cortex {
 
     await this.emitTrace(
       "retrieval",
-      `Pipeline recalled ${selected.length}/${active.length} using ${this.searcher?.name ?? "passthrough"} → ${this.ranker?.name ?? "sort"} → ${this.selectionStrategy?.name ?? "top-k"}.`,
+      `Pipeline recalled ${selected.length}/${active.length} using ${responsibleStrategy}.`,
       trace.durationMs,
       trace,
       query.scope,
@@ -789,15 +1156,19 @@ export class Cortex {
     options: { dryRun?: boolean; correlationId?: string } = {},
   ): Promise<{ plan: ConsolidationPlan; trace: StrategyStageTrace }> {
     if (!this.consolidator) {
-      throw new CortexConfigError("No consolidator strategy configured on Cortex.");
+      throw new CortexConfigError(
+        "No consolidator strategy configured on Cortex.",
+      );
     }
     const start = performance.now();
-    const memories = await this.store.list({
-      namespace: scope.namespace,
-      userId: scope.userId,
-      agentId: scope.agentId,
-      sessionId: scope.sessionId,
-    });
+    const rawMemories = await this.listAcrossScopes(scope);
+    const memories = this.hooks?.beforeConsolidate
+      ? ((await this.hooks.beforeConsolidate({
+          scope,
+          memories: rawMemories,
+        })) ?? rawMemories)
+      : rawMemories;
+
     const plan = await this.consolidator.consolidate(memories, {
       now: this.now(),
       scope,
@@ -812,20 +1183,52 @@ export class Cortex {
         for (const mid of mergedIds) {
           mergedFrom = appendUnique(mergedFrom, mid);
         }
+        const prevPrimaryStatus = group.primary.status ?? "active";
         await this.store.update(group.primary.id, {
+          status: "consolidated",
           version: (group.primary.version ?? 1) + 1,
           mergedFrom,
+          history: [
+            ...(group.primary.history ?? []),
+            {
+              event: "consolidated",
+              at,
+              version: (group.primary.version ?? 1) + 1,
+              fromStatus: prevPrimaryStatus,
+              toStatus: "consolidated",
+              strategy: this.consolidator.name,
+              reason: group.reason,
+            },
+          ],
           updatedAt: at,
         });
         for (const other of group.merged) {
+          const prevStatus = other.status ?? "active";
           await this.store.update(other.id, {
             status: "superseded",
             supersededBy: group.primary.id,
             validUntil: at,
+            history: [
+              ...(other.history ?? []),
+              {
+                event: "merged",
+                at,
+                version: (other.version ?? 1) + 1,
+                fromStatus: prevStatus,
+                toStatus: "superseded",
+                strategy: this.consolidator.name,
+                relatedMemoryId: group.primary.id,
+                reason: `Consolidated into ${group.primary.id}.`,
+              },
+            ],
             updatedAt: at,
           });
         }
       }
+    }
+
+    if (this.hooks?.afterConsolidate) {
+      await this.hooks.afterConsolidate({ scope, plan });
     }
 
     const trace: StrategyStageTrace = {
@@ -868,12 +1271,7 @@ export class Cortex {
       throw new CortexConfigError("No forgetter strategy configured on Cortex.");
     }
     const start = performance.now();
-    const memories = await this.store.list({
-      namespace: scope.namespace,
-      userId: scope.userId,
-      agentId: scope.agentId,
-      sessionId: scope.sessionId,
-    });
+    const memories = await this.listAcrossScopes(scope);
     const decisions = await this.forgetter.evaluate(memories, {
       now: this.now(),
       scope,
@@ -884,9 +1282,33 @@ export class Cortex {
       const at = this.now();
       for (const decision of decisions) {
         if (decision.action === "keep") continue;
+        const prevStatus = decision.memory.status ?? "active";
+        const nextStatus: MemoryStatus =
+          decision.action === "expire"
+            ? "expired"
+            : decision.action === "decay"
+              ? "decayed"
+              : "archived";
         await this.store.update(decision.memory.id, {
-          status: decision.action === "expire" ? "expired" : "archived",
+          status: nextStatus,
           strength: decision.strength,
+          history: [
+            ...(decision.memory.history ?? []),
+            {
+              event:
+                decision.action === "expire"
+                  ? "expired"
+                  : decision.action === "decay"
+                    ? "decayed"
+                    : "archived",
+              at,
+              version: (decision.memory.version ?? 1) + 1,
+              fromStatus: prevStatus,
+              toStatus: nextStatus,
+              strategy: this.forgetter.name,
+              reason: decision.reason,
+            },
+          ],
           updatedAt: at,
         });
       }
@@ -897,8 +1319,12 @@ export class Cortex {
       strategy: this.forgetter.name,
       config: this.forgetter.config ?? {},
       inputCount: memories.length,
-      selectedIds: decisions.filter((d) => d.action === "keep").map((d) => d.memory.id),
-      rejectedIds: decisions.filter((d) => d.action !== "keep").map((d) => d.memory.id),
+      selectedIds: decisions
+        .filter((d) => d.action === "keep")
+        .map((d) => d.memory.id),
+      rejectedIds: decisions
+        .filter((d) => d.action !== "keep")
+        .map((d) => d.memory.id),
       scores: decisions.map((d) => ({
         memoryId: d.memory.id,
         score: d.strength,
@@ -907,6 +1333,7 @@ export class Cortex {
       durationMs: performance.now() - start,
       output: {
         kept: decisions.filter((d) => d.action === "keep").length,
+        decayed: decisions.filter((d) => d.action === "decay").length,
         archived: decisions.filter((d) => d.action === "archive").length,
         expired: decisions.filter((d) => d.action === "expire").length,
         dryRun: options.dryRun !== false,
@@ -954,7 +1381,11 @@ export class Cortex {
           selected.push(hit);
           tokensUsed += tokens;
         } else {
-          dropped.push({ hit, tokens, reason: `Exceeds token budget (${tokenBudget}).` });
+          dropped.push({
+            hit,
+            tokens,
+            reason: `Exceeds token budget (${tokenBudget}).`,
+          });
         }
       }
       result = { selected, dropped, tokensUsed, tokenBudget };

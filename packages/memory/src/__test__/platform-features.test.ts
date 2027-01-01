@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import { Cortex } from "@cortex/core";
+import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { CortexEvaluator } from "../eval";
+import { BasicMemoryFormer } from "../formation";
+import { buildReplaySpec, replayRetrieval } from "../replay";
+import { LocalHashEmbedder } from "../retrieval";
+import {
+  CustomConflictResolver,
+  HybridSearch,
+  MMRRetriever,
+  PreferHighConfidenceResolver,
+  ReciprocalRankFusion,
+  SupersedeOldResolver,
+} from "../strategies";
+
+describe("Observable Memory Infrastructure (V4)", () => {
+  it("supports hierarchical scope isolation and explicit multi-scope allow-list", async () => {
+    const store = new InMemoryStore();
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      retriever: new MMRRetriever({ lambda: 0.7 }),
+    });
+
+    await cortex.remember({
+      content: "Org A uses TypeScript strictly.",
+      scope: { organizationId: "org_a", applicationId: "app_1", userId: "u1", agentId: "ag1", sessionId: "s1" },
+    });
+    await cortex.remember({
+      content: "Org B uses Go for everything.",
+      scope: { organizationId: "org_b", applicationId: "app_1", userId: "u1", agentId: "ag1", sessionId: "s1" },
+    });
+
+    const orgAOnly = await cortex.recall({
+      query: "programming language",
+      scope: { organizationId: "org_a", userId: "u1" },
+    });
+    expect(orgAOnly.memories).toHaveLength(1);
+    expect(orgAOnly.memories[0]?.content).toContain("Org A");
+
+    const bothExplicit = await cortex.recall({
+      query: "programming language",
+      scope: { organizationId: "org_a" },
+      scopes: [
+        { organizationId: "org_a", userId: "u1" },
+        { organizationId: "org_b", userId: "u1" },
+      ],
+    });
+    expect(bothExplicit.memories).toHaveLength(2);
+  });
+
+  it("supports semantic conflict resolution (supersede_old, prefer_high_confidence, custom) without losing history", async () => {
+    const store = new InMemoryStore();
+    const traceStore = new InMemoryTraceStore();
+    let seq = 0;
+
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      conflictResolver: new SupersedeOldResolver(),
+      traceStore,
+      idGenerator: () => `mem_${++seq}`,
+    });
+
+    const scope = { namespace: "prefs", userId: "u1" };
+    await cortex.remember({ content: "User prefers Python.", scope });
+    await cortex.remember({ content: "User now prefers TypeScript.", scope });
+
+    const oldMem = await store.get("mem_1");
+    expect(oldMem?.status).toBe("superseded");
+    expect(oldMem?.supersededBy).toBe("mem_2");
+    expect(oldMem?.history?.some((h) => h.event === "conflicted")).toBe(true);
+    expect(oldMem?.history?.some((h) => h.event === "superseded")).toBe(true);
+
+    const hist = await cortex.memory.history("mem_1");
+    expect(hist.length).toBeGreaterThanOrEqual(3);
+
+    const snapAt = await cortex.memory.at({
+      memoryId: "mem_1",
+      timestamp: new Date(),
+    });
+    expect(snapAt?.status).toBe("superseded");
+
+    const confStore = new InMemoryStore();
+    const confCortex = new Cortex({
+      store: confStore,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      conflictResolver: new PreferHighConfidenceResolver(),
+    });
+    expect(confCortex).toBeTruthy();
+
+    const customResolver = new CustomConflictResolver(async () => ({
+      strategy: "custom",
+      winner: "both",
+      reason: "Keep both for A/B review",
+    }));
+    expect(customResolver.name).toBe("custom");
+  });
+
+  it("supports typed memories via defineMemory() and all lifecycle hooks", async () => {
+    const store = new InMemoryStore();
+    const called: string[] = [];
+
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      ranker: new ReciprocalRankFusion(),
+      retriever: new MMRRetriever({ lambda: 0.6 }),
+      hooks: {
+        beforeRemember: (input) => {
+          called.push("beforeRemember");
+          return input;
+        },
+        afterRemember: () => { called.push("afterRemember"); },
+        beforeSearch: () => { called.push("beforeSearch"); },
+        afterSearch: () => { called.push("afterSearch"); },
+        beforeRank: () => { called.push("beforeRank"); },
+        afterRank: () => { called.push("afterRank"); },
+        beforeRetrieve: () => { called.push("beforeRetrieve"); },
+        afterRetrieve: () => { called.push("afterRetrieve"); },
+      },
+    });
+
+    const PreferenceMemory = cortex.defineMemory({
+      name: "preference",
+      schema: {
+        subject: "string",
+        preference: "string",
+        confidence: "number",
+      },
+    });
+
+    const saved = await PreferenceMemory.create(
+      { subject: "editor", preference: "Neovim", confidence: 0.92 },
+      { userId: "u1" },
+    );
+    expect(saved.memories[0]?.metadata?.memorySchema).toBe("preference");
+    await expect(
+      PreferenceMemory.create(
+        { subject: "editor", preference: "Neovim", confidence: "bad" as unknown as number },
+        { userId: "u1" },
+      ),
+    ).rejects.toThrow(/expected "number"/);
+
+    const recalled = await cortex.recall({ query: "editor preference", scope: { userId: "u1" } });
+    expect(recalled.trace.candidates[0]?.strategy).toContain("hybrid-search");
+    expect(called).toEqual([
+      "beforeRemember",
+      "afterRemember",
+      "beforeSearch",
+      "afterSearch",
+      "beforeRank",
+      "afterRank",
+      "beforeRetrieve",
+      "afterRetrieve",
+    ]);
+  });
+
+  it("replays retrieval non-mutatingly and evaluates/optimizes pipelines via CortexEvaluator", async () => {
+    const store = new InMemoryStore();
+    const evaluator = new CortexEvaluator();
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      evaluator,
+      embedder: new LocalHashEmbedder(128),
+    });
+
+    const scope = { userId: "u1" };
+    await cortex.remember({ content: "I prefer TypeScript for backend APIs.", scope });
+    await cortex.remember({ content: "I love dark roast coffee.", scope });
+    const memories = await store.list({ userId: "u1" });
+
+    const replay = await replayRetrieval({
+      memories,
+      query: "backend API language",
+      scope,
+      limit: 2,
+      tokenBudget: 80,
+      expectedTerms: ["typescript"],
+      original: buildReplaySpec({ search: "bm25", ranking: "weighted", retrieval: "topk" }),
+      replay: buildReplaySpec({ search: "hybrid", ranking: "rrf", retrieval: "mmr" }),
+    });
+    expect(replay.mutatedProduction).toBe(false);
+    expect(replay.original.selected.length).toBeGreaterThan(0);
+    expect(replay.replay.selected.length).toBeGreaterThan(0);
+
+    const bench = await cortex.evals.compare({
+      pipelines: ["bm25", "vector", "hybrid", "hybrid-mmr"],
+    });
+    expect(bench.rows).toHaveLength(4);
+    expect(bench.winnerId).toBeTruthy();
+
+    const opt = await cortex.optimize({
+      objective: { recall: "maximize", latency: "<50ms", contextTokens: "<3000" },
+    });
+    expect(opt.evaluatedCount).toBe(16);
+    expect(opt.recommended.search).toBeTruthy();
+    expect(opt.metrics.recallAtK).toBeGreaterThanOrEqual(0);
+  });
+});

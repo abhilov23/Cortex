@@ -28,9 +28,11 @@ export interface RetrievalCandidateTrace {
   reinforcementScore?: number;
   strengthScore?: number;
   preRerankScore?: number;
+  rerankScore?: number;
   rerankAdjustment?: number;
   rerankReasons?: string[];
   temporalValid?: boolean;
+  strategy?: string;
 
   finalScore: number;
 

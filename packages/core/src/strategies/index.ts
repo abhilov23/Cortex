@@ -1,6 +1,7 @@
-import type { MemoryCandidate } from "../formation";
+import type { MemoryCandidate, MemoryInput } from "../formation";
 import type { Memory, MemoryScope } from "../representation";
 import type { EmbeddingProvider } from "../retrieval";
+import type { TraceStore } from "../observability";
 
 export type StrategyStageName =
   | "formation"
@@ -8,6 +9,7 @@ export type StrategyStageName =
   | "ranking"
   | "retrieval"
   | "deduplication"
+  | "conflict_resolution"
   | "consolidation"
   | "forgetting"
   | "context_selection";
@@ -63,7 +65,7 @@ export interface ConsolidationPlan {
   reason: string;
 }
 
-export type ForgettingAction = "keep" | "archive" | "expire";
+export type ForgettingAction = "keep" | "decay" | "archive" | "expire";
 
 export interface ForgettingDecision {
   memory: Memory;
@@ -83,6 +85,28 @@ export interface ContextSelectionResult {
   dropped: ContextSelectionDrop[];
   tokensUsed: number;
   tokenBudget: number;
+}
+
+export type ConflictResolutionStrategyName =
+  | "keep_both"
+  | "supersede_old"
+  | "prefer_recent"
+  | "prefer_high_confidence"
+  | "custom";
+
+export interface ConflictResolutionDecision {
+  strategy: ConflictResolutionStrategyName;
+  winner: "incoming" | "existing" | "both";
+  reason: string;
+}
+
+export interface ConflictResolverStrategy extends StrategyDescriptor {
+  resolve(
+    incoming: Memory,
+    existing: Memory,
+    slot: string,
+    context: StrategyContext,
+  ): Promise<ConflictResolutionDecision>;
 }
 
 export interface SearchStrategy extends StrategyDescriptor {
@@ -144,6 +168,97 @@ export interface ContextSelectionStrategy extends StrategyDescriptor {
   ): Promise<ContextSelectionResult>;
 }
 
+export interface EvalCompareRequest {
+  dataset?: unknown;
+  pipelines?: string[];
+}
+
+export interface EvalCompareRow {
+  id: string;
+  label: string;
+  strategies: Record<string, string>;
+  recallAtK: number;
+  precisionAtK: number;
+  mrr: number;
+  avgLatencyMs: number;
+  avgTokensUsed: number;
+  avgContextSize: number;
+  sampleCount: number;
+}
+
+export interface EvalCompareResult {
+  winnerId: string;
+  rows: EvalCompareRow[];
+}
+
+export interface OptimizeObjective {
+  recall?: "maximize" | number;
+  latency?: string;
+  contextTokens?: string;
+}
+
+export interface OptimizeRequest {
+  dataset?: unknown;
+  objective?: OptimizeObjective;
+}
+
+export interface OptimizeRecommendation {
+  recommended: {
+    search: string;
+    vectorWeight: number;
+    bm25Weight: number;
+    retriever: string;
+    mmrLambda?: number;
+    ranker: string;
+    topK: number;
+  };
+  metrics: {
+    recallAtK: number;
+    precisionAtK: number;
+    mrr: number;
+    avgLatencyMs: number;
+    avgTokensUsed: number;
+  };
+  evaluatedCount: number;
+  explanation: string;
+  candidates: Array<{
+    label: string;
+    recallAtK: number;
+    mrr: number;
+    avgLatencyMs: number;
+    avgTokensUsed: number;
+    meetsConstraints: boolean;
+  }>;
+}
+
+export interface EvaluatorStrategy extends StrategyDescriptor {
+  compare(request?: EvalCompareRequest): Promise<EvalCompareResult>;
+  optimize(request?: OptimizeRequest): Promise<OptimizeRecommendation>;
+}
+
+export interface MemoryHooks {
+  beforeRemember?: (input: MemoryInput) => Promise<MemoryInput | void> | MemoryInput | void;
+  afterRemember?: (result: { memories: Memory[]; scope: MemoryScope }) => Promise<void> | void;
+  beforeSearch?: (ctx: { query: string; memories: Memory[]; scope: MemoryScope }) => Promise<Memory[] | void> | Memory[] | void;
+  afterSearch?: (ctx: { query: string; hits: SearchHit[]; scope: MemoryScope }) => Promise<SearchHit[] | void> | SearchHit[] | void;
+  beforeRank?: (ctx: { query: string; hits: SearchHit[]; scope: MemoryScope }) => Promise<SearchHit[] | void> | SearchHit[] | void;
+  afterRank?: (ctx: { query: string; hits: RankedHit[]; scope: MemoryScope }) => Promise<RankedHit[] | void> | RankedHit[] | void;
+  beforeRetrieve?: (ctx: { query: string; hits: RankedHit[]; limit: number; scope: MemoryScope }) => Promise<RankedHit[] | void> | RankedHit[] | void;
+  afterRetrieve?: (ctx: { query: string; selected: RankedHit[]; rejected: Array<{ hit: RankedHit; reason: string }>; scope: MemoryScope }) => Promise<void> | void;
+  beforeConsolidate?: (ctx: { scope: MemoryScope; memories: Memory[] }) => Promise<Memory[] | void> | Memory[] | void;
+  afterConsolidate?: (ctx: { scope: MemoryScope; plan: ConsolidationPlan }) => Promise<void> | void;
+}
+
+export type SchemaFieldType = "string" | "number" | "boolean";
+
+export interface TypedMemoryDefinition<
+  TSchema extends Record<string, SchemaFieldType> = Record<string, SchemaFieldType>,
+> {
+  name: string;
+  schema: TSchema;
+  format?: (data: Record<string, string | number | boolean>) => string;
+}
+
 export interface StrategyScoreEntry {
   memoryId: string;
   score: number;
@@ -162,3 +277,13 @@ export interface StrategyStageTrace {
   tokenUsage?: number;
   output?: unknown;
 }
+
+// Public contract aliases matching the Cortex modular architecture specification
+export type Searcher = SearchStrategy;
+export type Ranker = RankingStrategy;
+export type Consolidator = ConsolidationStrategy;
+export type ConflictResolver = ConflictResolverStrategy;
+export type DecayStrategy = ForgettingStrategy;
+export type ContextSelector = ContextSelectionStrategy;
+export type Evaluator = EvaluatorStrategy;
+export type Tracer = TraceStore;

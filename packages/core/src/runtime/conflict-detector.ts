@@ -8,27 +8,27 @@ interface FactClaim {
 const CLAIM_PATTERNS: Array<{ slot: string; regex: RegExp }> = [
   {
     slot: "use-for",
-    regex: /\b(?:i|we)\s+(?:primarily\s+)?use\s+([a-z0-9.+#-]+)\s+for\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
+    regex: /\b(?:i|we|user)\s+(?:now\s+)?(?:primarily\s+)?uses?\s+([a-z0-9.+#-]+)\s+for\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
   },
   {
     slot: "prefer-for",
-    regex: /\b(?:i|we)\s+(?:strongly\s+)?prefer\s+([a-z0-9.+#-]+)\s+(?:for|over)\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
+    regex: /\b(?:i|we|user)\s+(?:now\s+)?(?:strongly\s+)?prefers?\s+([a-z0-9.+#-]+)\s+(?:for|over)\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
   },
   {
     slot: "prefer",
-    regex: /\b(?:i|we)\s+(?:strongly\s+)?prefer\s+([a-z0-9.+#-]+)(?:[.!]|$)/i,
+    regex: /\b(?:i|we|user)\s+(?:now\s+)?(?:strongly\s+)?prefers?\s+([a-z0-9.+#-]+)(?:[.!]|$)/i,
   },
   {
     slot: "name",
-    regex: /\bmy name is\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
+    regex: /\b(?:my|user(?:'s)?)\s+name is\s+([a-z0-9\s-]+?)(?:[.!]|$)/i,
   },
   {
     slot: "work-at",
-    regex: /\bi\s+work\s+at\s+([a-z0-9\s.-]+?)(?:[.!]|$)/i,
+    regex: /\b(?:i|user)\s+works?\s+at\s+([a-z0-9\s.-]+?)(?:[.!]|$)/i,
   },
   {
     slot: "live-in",
-    regex: /\bi\s+live\s+in\s+([a-z0-9\s.-]+?)(?:[.!]|$)/i,
+    regex: /\b(?:i|user)\s+lives?\s+in\s+([a-z0-9\s.-]+?)(?:[.!]|$)/i,
   },
 ];
 
@@ -78,7 +78,8 @@ export function detectConflicts(
   const conflicts: DetectedConflict[] = [];
 
   for (const memory of activeMemories) {
-    if ((memory.status ?? "active") !== "active") {
+    const status = memory.status ?? "active";
+    if (status !== "active" && status !== "reinforced" && status !== "consolidated") {
       continue;
     }
 

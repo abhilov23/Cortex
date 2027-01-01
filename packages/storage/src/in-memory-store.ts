@@ -48,6 +48,20 @@ export class InMemoryStore implements MemoryStore {
 
     return memories.filter((memory) => {
       if (
+        query.organizationId !== undefined &&
+        memory.scope.organizationId !== query.organizationId
+      ) {
+        return false;
+      }
+
+      if (
+        query.applicationId !== undefined &&
+        memory.scope.applicationId !== query.applicationId
+      ) {
+        return false;
+      }
+
+      if (
         query.namespace !== undefined &&
         memory.scope.namespace !== query.namespace
       ) {

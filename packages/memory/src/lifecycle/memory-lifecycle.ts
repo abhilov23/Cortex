@@ -328,11 +328,17 @@ export class MemoryLifecycle {
   }
 
   async listConflicts(scope: MemoryScope): Promise<ConflictPair[]> {
-    const memories = await this.store.list({
+    const allMemories = await this.store.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
+      namespace: scope.namespace,
       userId: scope.userId,
       agentId: scope.agentId,
       sessionId: scope.sessionId,
-      status: "active",
+    });
+    const memories = allMemories.filter((m) => {
+      const st = m.status ?? "active";
+      return st === "active" || st === "reinforced" || st === "consolidated";
     });
 
     const byId = new Map(memories.map((m) => [m.id, m]));

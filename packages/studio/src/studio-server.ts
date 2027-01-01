@@ -230,6 +230,22 @@ export function createStudioServer(service: StudioService): Server {
         return;
       }
 
+      const memAtMatch = /^\/api\/memories\/([^/]+)\/at$/.exec(path);
+      if (memAtMatch && method === "GET") {
+        const id = decodeURIComponent(memAtMatch[1]!);
+        const ts = url.searchParams.get("timestamp")?.trim();
+        if (!ts) {
+          throw new BadRequestError("Query parameter 'timestamp' is required.");
+        }
+        const snap = await service.getMemoryAt(id, ts);
+        if (!snap) {
+          sendJson(res, 404, { error: `Memory "${id}" not found.` });
+          return;
+        }
+        sendJson(res, 200, snap);
+        return;
+      }
+
       const memoryMatch = /^\/api\/memories\/([^/]+)$/.exec(path);
       if (memoryMatch) {
         const id = decodeURIComponent(memoryMatch[1]!);
@@ -565,6 +581,75 @@ export function createStudioServer(service: StudioService): Server {
           ? (body.dataset as Parameters<StudioService["compareStrategyPresets"]>[0])
           : undefined;
         sendJson(res, 200, await service.compareStrategyPresets(dataset));
+        return;
+      }
+
+      if (method === "POST" && path === "/api/replay") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        if (!query) throw new BadRequestError("Field 'query' is required.");
+        const orig = (body.original ?? {}) as Record<string, unknown>;
+        const rep = (body.replay ?? {}) as Record<string, unknown>;
+        sendJson(
+          res,
+          200,
+          await service.replay({
+            query,
+            scope: readScopeFromBody(body.scope),
+            limit: asNumber(body.limit),
+            tokenBudget: asNumber(body.tokenBudget),
+            expectedTerms: Array.isArray(body.expectedTerms)
+              ? (body.expectedTerms as string[])
+              : undefined,
+            original: {
+              search: asString(orig.search),
+              ranking: asString(orig.ranking),
+              retrieval: asString(orig.retrieval),
+              context: asString(orig.context),
+              semanticWeight: asNumber(orig.semanticWeight),
+              lambda: asNumber(orig.lambda),
+            },
+            replay: {
+              search: asString(rep.search),
+              ranking: asString(rep.ranking),
+              retrieval: asString(rep.retrieval),
+              context: asString(rep.context),
+              semanticWeight: asNumber(rep.semanticWeight),
+              lambda: asNumber(rep.lambda),
+            },
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/evals/compare") {
+        const body = await readJsonBody(req);
+        const pipelines = Array.isArray(body.pipelines)
+          ? (body.pipelines as string[])
+          : undefined;
+        const dataset =
+          Array.isArray(body.dataset) && body.dataset.length > 0
+            ? (body.dataset as Parameters<StudioService["benchmarkPipelines"]>[1])
+            : undefined;
+        sendJson(res, 200, await service.benchmarkPipelines(pipelines, dataset));
+        return;
+      }
+
+      if (method === "POST" && path === "/api/optimize") {
+        const body = await readJsonBody(req);
+        const objective =
+          body.objective && typeof body.objective === "object"
+            ? (body.objective as {
+                recall?: "maximize" | number;
+                latency?: string;
+                contextTokens?: string;
+              })
+            : undefined;
+        const dataset =
+          Array.isArray(body.dataset) && body.dataset.length > 0
+            ? (body.dataset as Parameters<StudioService["optimizeStrategies"]>[0]["dataset"])
+            : undefined;
+        sendJson(res, 200, await service.optimizeStrategies({ dataset, objective }));
         return;
       }
 

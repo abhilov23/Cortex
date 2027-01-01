@@ -25,6 +25,13 @@ export {
 } from "./metrics";
 
 export {
+  NAMED_BENCHMARK_PIPELINES,
+  benchmarkPipelines,
+  optimizePipeline,
+  CortexEvaluator,
+} from "./benchmark-and-optimizer";
+
+export {
   DEFAULT_EXPERIMENT_DATASET,
   DEFAULT_EXPERIMENT_VARIANTS,
   runExperiment,

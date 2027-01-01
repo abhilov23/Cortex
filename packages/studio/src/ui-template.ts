@@ -1604,15 +1604,18 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
     <section class="view" id="view-strategies">
       <div class="page-head">
         <div>
-          <div class="page-kicker">09 &middot; Strategy Plugins</div>
+          <div class="page-kicker">09 &middot; Replay, Benchmark &amp; Auto-Tune</div>
           <h1>Strategy Lab</h1>
-          <p>Swap algorithms across every pipeline stage, inspect per-stage traces, and compare presets side-by-side.</p>
+          <p>Swap algorithms, replay historical runs side-by-side without mutating data, benchmark pipelines, and auto-tune configurations.</p>
         </div>
         <div class="toolbar">
-          <button class="btn sm primary" id="btn-strat-compare">Compare Presets</button>
+          <button class="btn sm active" id="btn-st-tab-pipe">Custom Pipeline</button>
+          <button class="btn sm" id="btn-st-tab-replay">Replay Debugger</button>
+          <button class="btn sm" id="btn-st-tab-tune">Benchmark &amp; Auto-Tune</button>
         </div>
       </div>
 
+      <div id="st-pane-pipe">
       <div class="card card-bp">
         <div class="field-row">
           <div class="field" style="flex:1;min-width:200px;">
@@ -1694,8 +1697,60 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
         </div>
       </div>
 
-      <div id="strat-result"></div>
-      <div id="strat-compare-result"></div>
+      <div id="strat-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="st-pane-replay" style="display:none;flex-direction:column;gap:12px;">
+        <div class="card card-bp">
+          <div class="field-row">
+            <div class="field" style="flex:1;min-width:190px;">
+              <label for="rp-query">Query</label>
+              <input class="input" id="rp-query" value="server programming stack" />
+            </div>
+            <div class="field" style="width:150px;">
+              <label for="rp-terms">Expected terms (csv)</label>
+              <input class="input" id="rp-terms" value="typescript" />
+            </div>
+            <div class="field">
+              <label for="rp-limit">Top-K</label>
+              <input class="input mono" id="rp-limit" type="number" value="4" min="1" max="20" style="width:68px;" />
+            </div>
+            <div class="field">
+              <label for="rp-budget">Token budget</label>
+              <input class="input mono" id="rp-budget" type="number" value="96" min="16" style="width:84px;" />
+            </div>
+            <button class="btn primary" id="btn-rp-run">Replay Side-by-Side</button>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field-row">
+              <span class="badge b-blue">ORIGINAL</span>
+              <select class="select" id="rp-orig-search"><option value="hybrid">Hybrid</option><option value="bm25">BM25</option><option value="vector">Vector</option></select>
+              <select class="select" id="rp-orig-rank"><option value="rrf">RRF</option><option value="weighted">Weighted</option><option value="cosine">Cosine</option></select>
+              <select class="select" id="rp-orig-ret"><option value="topk">Top-K</option><option value="mmr">MMR</option><option value="threshold">Threshold</option></select>
+            </div>
+            <div class="field-row">
+              <span class="badge b-green">REPLAY</span>
+              <select class="select" id="rp-rep-search"><option value="bm25">BM25</option><option value="hybrid">Hybrid</option><option value="vector">Vector</option></select>
+              <select class="select" id="rp-rep-rank"><option value="weighted">Weighted</option><option value="rrf">RRF</option><option value="cosine">Cosine</option></select>
+              <select class="select" id="rp-rep-ret"><option value="mmr">MMR</option><option value="topk">Top-K</option><option value="threshold">Threshold</option></select>
+            </div>
+          </div>
+        </div>
+        <div id="rp-result"></div>
+      </div>
+
+      <div id="st-pane-tune" style="display:none;flex-direction:column;gap:12px;">
+        <div class="card card-bp">
+          <div class="toolbar">
+            <button class="btn primary" id="btn-strat-compare">Benchmark Pipelines (bm25 / vector / hybrid / hybrid-mmr)</button>
+            <input class="input mono" id="opt-lat" value="<50ms" style="width:92px;" title="Max latency constraint" />
+            <input class="input mono" id="opt-tok" value="<3000" style="width:92px;" title="Max context tokens constraint" />
+            <button class="btn" id="btn-opt-run">Recommend Optimal Config</button>
+          </div>
+        </div>
+        <div id="strat-compare-result"></div>
+        <div id="opt-result"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -2109,14 +2164,22 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
         '</div>';
     } else if (state.memTab === 'timeline') {
       var hist = m.history || [];
+      var timeTravel = '<div style="margin-bottom:10px;padding:8px;border:1px solid var(--border);border-radius:4px;background:var(--bg-panel-deep);">' +
+        '<div class="field-row">' +
+          '<div class="field" style="flex:1;"><label for="tt-iso">Time Travel (ISO timestamp)</label>' +
+          '<input class="input mono" id="tt-iso" value="' + esc(new Date(m.updatedAt).toISOString()) + '" /></div>' +
+          '<button class="btn sm primary" onclick="timeTravelMem(\\'' + esc(m.id) + '\\')">Inspect at time</button>' +
+        '</div>' +
+        '<div id="tt-out" class="small" style="margin-top:6px;"></div></div>';
       if (!hist.length) {
-        body = '<div class="empty">No history entries recorded.</div>';
+        body = timeTravel + '<div class="empty">No history entries recorded.</div>';
       } else {
-        body = '<div class="timeline">' + hist.map(function (h) {
+        body = timeTravel + '<div class="timeline">' + hist.map(function (h) {
           var dc = h.event === 'conflicted' ? 'amber' : (h.event === 'superseded' || h.event === 'archived') ? 'red' : h.event === 'resolved' || h.event === 'created' ? 'green' : '';
+          var trans = (h.fromStatus && h.toStatus) ? ' <span class="badge b-gray">' + esc(h.fromStatus) + ' &rarr; ' + esc(h.toStatus) + '</span>' : '';
           return '<div class="tl-item"><span class="tl-dot ' + dc + '"></span>' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;">' +
-              '<span><span class="badge b-blue">' + esc(h.event) + '</span> <span class="mono small dim">v' + (h.version || 1) + '</span></span>' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<span><span class="badge b-blue">' + esc(h.event) + '</span>' + trans + ' <span class="mono small dim">v' + (h.version || 1) + '</span></span>' +
               '<span class="small muted">' + esc(fmtDate(h.at)) + '</span>' +
             '</div>' +
             '<div style="margin-top:4px;">' + esc(h.reason) + '</div>' +
@@ -2154,6 +2217,17 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       };
     });
   }
+
+  window.timeTravelMem = async function (id) {
+    var ts = el('tt-iso') ? el('tt-iso').value.trim() : '';
+    if (!ts) { toast('Enter ISO timestamp', true); return; }
+    try {
+      var snap = await api('/api/memories/' + encodeURIComponent(id) + '/at?timestamp=' + encodeURIComponent(ts));
+      el('tt-out').innerHTML = snap.content
+        ? '<span class="badge b-green">v' + esc(snap.version || 1) + '</span> <span class="badge b-blue">' + esc(snap.status || 'active') + '</span> <span class="mono">' + esc(snap.content) + '</span>'
+        : '<span class="dim">Memory did not exist yet at that timestamp.</span>';
+    } catch (e) { toast(e.message, true); }
+  };
 
   window.updateMem = async function (id) {
     try {
@@ -2382,6 +2456,12 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
             '</div>' +
           '</div>' +
           (c.rerankReasons && c.rerankReasons.length ? '<div class="small mono dim" style="margin-top:6px;">rerank: ' + esc(c.rerankReasons.join(' | ')) + '</div>' : '') +
+          '<details><summary>Why did Cortex ' + (c.selected ? 'retrieve' : 'reject') + ' this memory?</summary>' +
+            '<div class="kv small" style="margin-top:6px;padding:8px;background:var(--bg-panel-deep);border:1px solid var(--border);border-radius:4px;">' +
+              '<div class="kv-k">Strategy</div><div class="mono">' + esc(c.strategy || tr.strategy || 'hybrid') + '</div>' +
+              '<div class="kv-k">Decision</div><div>' + (c.selected ? 'SELECTED' : 'REJECTED') + ' — ' + esc(c.reason || '') + '</div>' +
+              '<div class="kv-k">Scores</div><div class="mono">sem=' + fmtNum(sem, 3) + ' bm25/lex=' + fmtNum(lex, 3) + ' rec=' + fmtNum(rec, 3) + ' imp=' + fmtNum(imp, 3) + ' rerank=' + fmtNum(c.rerankScore == null ? c.finalScore : c.rerankScore, 3) + ' final=' + fmtNum(c.finalScore, 3) + '</div>' +
+            '</div></details>' +
         '</div>';
       }).join('');
 
@@ -2916,9 +2996,98 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
     } catch (e) { toast(e.message, true); }
   };
 
+  function switchStTab(tab) {
+    ['pipe', 'replay', 'tune'].forEach(function (k) {
+      el('st-pane-' + k).style.display = k === tab ? (k === 'pipe' ? 'block' : 'flex') : 'none';
+      el('btn-st-tab-' + k).classList.toggle('active', k === tab);
+    });
+  }
+  el('btn-st-tab-pipe').onclick = function () { switchStTab('pipe'); };
+  el('btn-st-tab-replay').onclick = function () { switchStTab('replay'); };
+  el('btn-st-tab-tune').onclick = function () { switchStTab('tune'); };
+
+  el('btn-rp-run').onclick = async function () {
+    try {
+      var terms = el('rp-terms').value.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+      var res = await api('/api/replay', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: el('rp-query').value.trim(),
+          scope: getScope(),
+          limit: Number(el('rp-limit').value) || 4,
+          tokenBudget: Number(el('rp-budget').value) || 96,
+          expectedTerms: terms,
+          original: { search: el('rp-orig-search').value, ranking: el('rp-orig-rank').value, retrieval: el('rp-orig-ret').value },
+          replay: { search: el('rp-rep-search').value, ranking: el('rp-rep-rank').value, retrieval: el('rp-rep-ret').value }
+        })
+      });
+      var o = res.original;
+      var r = res.replay;
+      var shifts = (res.rankingChanges || []).map(function (c) {
+        var bCls = c.statusChange === 'added' ? 'b-green' : c.statusChange === 'dropped' ? 'b-red' : 'b-blue';
+        return '<tr><td>' + esc(c.content) + '</td><td class="mono">' + (c.originalRank || '—') + '</td><td class="mono">' + (c.replayRank || '—') + '</td><td><span class="badge ' + bCls + '">' + esc(c.statusChange) + '</span></td></tr>';
+      }).join('');
+      el('rp-result').innerHTML =
+        '<div class="grid-2">' +
+          '<div class="card"><div class="card-head"><div class="card-title">Original (' + esc(o.label) + ')</div><span class="mono small">' + fmtNum(o.latencyMs, 2) + ' ms · ' + o.tokensUsed + ' tok</span></div>' +
+            '<div class="small muted">Recall@K: ' + fmtNum(o.recallAtK, 2) + ' · MRR: ' + fmtNum(o.mrr, 2) + ' · Context: ' + o.contextSize + ' tok</div>' +
+            '<pre class="pre-json">' + esc(o.finalContext || '(empty context)') + '</pre></div>' +
+          '<div class="card card-bp"><div class="card-head"><div class="card-title">Replay (' + esc(r.label) + ')</div><span class="mono small">' + fmtNum(r.latencyMs, 2) + ' ms · ' + r.tokensUsed + ' tok</span></div>' +
+            '<div class="small muted">Recall@K: ' + fmtNum(r.recallAtK, 2) + ' · MRR: ' + fmtNum(r.mrr, 2) + ' · Context: ' + r.contextSize + ' tok</div>' +
+            '<pre class="pre-json">' + esc(r.finalContext || '(empty context)') + '</pre></div>' +
+        '</div>' +
+        '<div class="card" style="margin-top:10px;"><div class="card-head"><div class="card-title"><span class="card-dot"></span>Ranking Changes (non-mutating replay)</div><span class="badge b-green">Production untouched</span></div>' +
+          '<div class="table-wrap" style="border:none;box-shadow:none;"><table><thead><tr><th>Memory</th><th>Original #</th><th>Replay #</th><th>Change</th></tr></thead><tbody>' + shifts + '</tbody></table></div></div>';
+      toast('Replay complete (non-mutating)');
+    } catch (e) { toast(e.message, true); }
+  };
+
+  el('btn-opt-run').onclick = async function () {
+    try {
+      var res = await api('/api/optimize', {
+        method: 'POST',
+        body: JSON.stringify({
+          objective: {
+            recall: 'maximize',
+            latency: el('opt-lat').value.trim() || '<50ms',
+            contextTokens: el('opt-tok').value.trim() || '<3000'
+          }
+        })
+      });
+      var rec = res.recommended;
+      window._lastRec = rec;
+      el('opt-result').innerHTML =
+        '<div class="card card-bp"><div class="card-head"><div class="card-title"><span class="card-dot"></span>Recommended Pipeline (' + res.evaluatedCount + ' tested)</div>' +
+          '<button class="btn sm primary" onclick="applyRec()">Load into Strategy Lab</button></div>' +
+          '<div class="small muted" style="margin-bottom:8px;">' + esc(res.explanation) + '</div>' +
+          '<div class="kv small">' +
+            '<div class="kv-k">Search</div><div class="mono">' + esc(rec.search) + ' (vec=' + rec.vectorWeight + ', bm25=' + rec.bm25Weight + ')</div>' +
+            '<div class="kv-k">Ranker</div><div class="mono">' + esc(rec.ranker) + '</div>' +
+            '<div class="kv-k">Retriever</div><div class="mono">' + esc(rec.retriever) + (rec.mmrLambda != null ? ' (lambda=' + rec.mmrLambda + ')' : '') + ' · topK=' + rec.topK + '</div>' +
+            '<div class="kv-k">Metrics</div><div class="mono">Recall@K=' + fmtNum(res.metrics.recallAtK, 2) + ' · MRR=' + fmtNum(res.metrics.mrr, 2) + ' · ' + fmtNum(res.metrics.avgLatencyMs, 2) + ' ms · ' + res.metrics.avgTokensUsed + ' tok</div>' +
+          '</div></div>';
+      toast('Generated tuning recommendation');
+    } catch (e) { toast(e.message, true); }
+  };
+
+  window.applyRec = function () {
+    var rec = window._lastRec;
+    if (!rec) return;
+    el('st-search').value = rec.search;
+    el('st-rank').value = rec.ranker === 'weighted' ? 'weighted' : 'rrf';
+    el('st-ret').value = rec.retriever === 'mmr' ? 'mmr' : 'topk';
+    el('st-semw').value = String(rec.vectorWeight);
+    if (rec.mmrLambda != null) el('st-lambda').value = String(rec.mmrLambda);
+    switchStTab('pipe');
+    toast('Loaded recommendation into Strategy Lab (review & run)');
+  };
+
   el('btn-strat-compare').onclick = async function () {
     try {
-      var res = await api('/api/strategies/compare', { method: 'POST', body: '{}' });
+      var res = await api('/api/evals/compare', {
+        method: 'POST',
+        body: JSON.stringify({ pipelines: ['bm25', 'vector', 'hybrid', 'hybrid-mmr'] })
+      });
       el('strat-compare-result').innerHTML =
         '<div class="card card-bp">' +
           '<div class="card-head"><div class="card-title"><span class="card-dot"></span>Side-by-Side Strategy Comparison</div><span class="badge b-green">Winner: ' + esc(res.winnerId) + '</span></div>' +

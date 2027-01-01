@@ -1,9 +1,19 @@
-export type MemoryStatus = "active" | "superseded" | "archived" | "expired";
+export type MemoryStatus =
+  | "candidate"
+  | "active"
+  | "reinforced"
+  | "consolidated"
+  | "decayed"
+  | "superseded"
+  | "archived"
+  | "expired";
 
 export type MemoryLifecycleEvent =
   | "created"
+  | "activated"
   | "updated"
   | "reinforced"
+  | "consolidated"
   | "conflicted"
   | "resolved"
   | "merged"
@@ -18,6 +28,9 @@ export interface MemoryHistoryEntry {
   at: Date;
   reason: string;
   version: number;
+  fromStatus?: MemoryStatus;
+  toStatus?: MemoryStatus;
+  strategy?: string;
   previousContent?: string;
   nextContent?: string;
   relatedMemoryId?: string;

@@ -134,6 +134,8 @@ export class HybridRetriever implements Retriever {
     const referenceNow = asOf ?? this.now();
 
     const candidates = await this.store.list({
+      organizationId: query.scope.organizationId,
+      applicationId: query.scope.applicationId,
       namespace: query.scope.namespace,
       userId: query.scope.userId,
       agentId: query.scope.agentId,
@@ -160,7 +162,9 @@ export class HybridRetriever implements Retriever {
           ? temporalValid
           : query.includeInactive
             ? true
-            : status === "active";
+            : status === "active" ||
+              status === "reinforced" ||
+              status === "consolidated";
 
         if (eligibleStatus) activeCount += 1;
 
