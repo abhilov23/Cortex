@@ -252,7 +252,7 @@ const cortex = new Cortex({
 const recalled = await cortex.recall({ query: "backend stack", scope, limit: 4 });
 console.log(recalled.trace.pipeline);`;
 
-const V4_RECIPES = `import {
+const PLATFORM_RECIPES = `import {
   CortexEvaluator,
   SupersedeOldResolver,
   buildReplaySpec,
@@ -555,13 +555,13 @@ export default function ApiReferencePage() {
         <CodeBlock filename="lib/strategies.ts" code={STRATEGY_PIPELINE} />
       </section>
 
-      <section className="docs-section" id="v4-platform">
-        <h2>10. V4 platform: conflicts, time travel, typed memories, hooks, replay &amp; auto-tune</h2>
+      <section className="docs-section" id="platform">
+        <h2>10. Platform: conflicts, time travel, typed memories, hooks, replay &amp; auto-tune</h2>
         <p>
-          Deep dives on every V4 contract and edge case live in the{" "}
-          <Link href="/docs/platform">Platform Guide (V4)</Link>.
+          Deep dives on every platform contract and edge case live in the{" "}
+          <Link href="/docs/platform">Platform Guide</Link>.
         </p>
-        <CodeBlock filename="lib/platform.ts" code={V4_RECIPES} />
+        <CodeBlock filename="lib/platform.ts" code={PLATFORM_RECIPES} />
       </section>
 
       <section className="docs-section" id="studio-api">

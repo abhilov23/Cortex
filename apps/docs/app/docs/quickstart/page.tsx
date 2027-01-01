@@ -208,16 +208,16 @@ export default function QuickstartPage() {
         <CodeBlock filename="evals.ts" code={EVALS_CODE} />
       </section>
 
-      <section className="docs-section" id="v4-next">
+      <section className="docs-section" id="platform-next">
         <h2>Next: time travel, typed memories, hooks &amp; replay</h2>
         <p>
           Once the basics run, explore the full observable memory workflow —
           conflict resolvers, time travel, hierarchical multi-scope isolation,
           typed schemas, 10 lifecycle hooks, non-mutating replay,{" "}
           <code>evals.compare()</code>, and <code>optimize()</code> — in the{" "}
-          <Link href="/docs/platform">Platform Guide (V4)</Link>.
+          <Link href="/docs/platform">Platform Guide</Link>.
         </p>
-        <CodeBlock filename="v4-features.ts" code={TIME_TRAVEL_REPLAY_CODE} />
+        <CodeBlock filename="platform-features.ts" code={TIME_TRAVEL_REPLAY_CODE} />
       </section>
     </DocsShell>
   );

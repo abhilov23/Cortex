@@ -626,7 +626,7 @@ export default function FunctionReferencePage() {
         <p>
           Looking for copy-paste integration recipes instead of signatures? Jump
           to <Link href="/docs/api">API Usage Reference</Link> or{" "}
-          <Link href="/docs/platform">Platform Guide (V4)</Link>.
+          <Link href="/docs/platform">Platform Guide</Link>.
         </p>
       </section>
     </DocsShell>

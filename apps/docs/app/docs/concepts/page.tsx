@@ -365,13 +365,13 @@ export default function ConceptsPage() {
           <code>inputCount</code>, <code>selectedIds</code>,{" "}
           <code>rejectedIds</code>, per-memory <code>scores</code>,{" "}
           <code>durationMs</code>, and <code>tokenUsage</code>. On top of these
-          stages, V4 adds explainable candidate attribution (
+          stages, Cortex adds explainable candidate attribution (
           <code>rerankScore</code>, <code>strategy</code>),{" "}
           <code>defineMemory()</code> typed schemas, 10 lifecycle hooks,{" "}
           non-mutating <code>replayRetrieval()</code>,{" "}
           <code>cortex.evals.compare()</code>, and{" "}
           <code>cortex.optimize()</code>. See the{" "}
-          <Link href="/docs/platform">Platform Guide (V4)</Link> for full runnable
+          <Link href="/docs/platform">Platform Guide</Link> for full runnable
           examples.
         </p>
       </section>

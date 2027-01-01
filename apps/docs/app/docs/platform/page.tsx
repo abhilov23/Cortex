@@ -4,7 +4,7 @@ import { CodeBlock } from "../../../components/code-block";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
-  title: "Platform Guide (V4) — Cortex Documentation",
+  title: "Platform Guide — Cortex Documentation",
   description:
     "In-depth developer guide for explainability, lifecycle states, conflict resolvers, time travel, hierarchical scopes, typed memories, hooks, non-mutating replay, benchmarking, and auto-tuning.",
 };
@@ -302,13 +302,13 @@ curl -X POST http://127.0.0.1:4400/api/optimize \\
 export default function PlatformGuidePage() {
   return (
     <DocsShell
-      title="Platform Guide (V4)"
+      title="Platform Guide"
       lead="Complete developer handbook for observable memory infrastructure: Store → Retrieve → Explain → Trace → Replay → Evaluate → Compare → Tune."
     >
       <section className="docs-section" id="overview">
         <h2>End-to-end debugging workflow</h2>
         <p>
-          Every V4 capability is exposed through zero-dependency contracts in{" "}
+          Every platform capability is exposed through zero-dependency contracts in{" "}
           <code>@cortex/core</code> and built-in implementations in{" "}
           <code>@cortex/memory</code>. Built-in strategies implement the exact
           same interfaces open to third-party plugins.
@@ -617,9 +617,9 @@ export default function PlatformGuidePage() {
       </section>
 
       <section className="docs-section" id="studio-http">
-        <h2>Using V4 APIs from Cortex Studio HTTP</h2>
+        <h2>Using platform APIs from Cortex Studio HTTP</h2>
         <p>
-          All V4 workflows are also exposed over local HTTP when{" "}
+          All platform workflows are also exposed over local HTTP when{" "}
           <code>npx cortex studio</code> is running at{" "}
           <code>127.0.0.1:4400</code>. See{" "}
           <Link href="/docs/playground#studio">Studio &amp; Portal</Link> for

@@ -51,7 +51,7 @@ export default function HomePage() {
                 Read the quickstart
               </Link>
               <Link href="/docs/platform" className="key">
-                Platform guide (V4)
+                Platform guide
               </Link>
               <Link href="/docs/api" className="key">
                 API reference
