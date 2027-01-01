@@ -13,15 +13,15 @@ pnpm add @cortex/core
 | Import Path | Contents |
 |---|---|
 | `@cortex/core` | Full public API barrel |
-| `@cortex/core/runtime` | `Cortex`, `CortexOptions`, `RememberResult`, `RecallResult` |
-| `@cortex/core/representation` | `Memory`, `MemoryScope`, `MemoryType`, `MemoryStatus`, `MemoryProvenance`, `MemoryHistoryEntry` |
+| `@cortex/core/runtime` | `Cortex`, `CortexOptions`, `RememberResult`, `RecallResult` (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`) |
+| `@cortex/core/representation` | `Memory`, `MemoryScope` (`organizationId`, `applicationId`, `namespace`, `userId`, `agentId`, `sessionId`), `MemoryType`, `MemoryStatus` (8 explicit states), `MemoryProvenance`, `MemoryHistoryEntry` |
 | `@cortex/core/formation` | `MemoryFormer`, `MemoryCandidate`, `FormationTrace`, `detectPotentialConflict` |
 | `@cortex/core/storage` | `MemoryStore`, `VectorStore`, `TraceStore`, `MemoryQuery` |
-| `@cortex/core/retrieval` | `Retriever`, `RetrievalQuery`, `RetrievalResult`, `RetrievalTrace`, `RetrievalStrategy` |
+| `@cortex/core/retrieval` | `Retriever`, `RetrievalQuery` (incl. `scopes[]`), `RetrievalResult`, `RetrievalTrace`, `RetrievalCandidateTrace` (incl. `rerankScore`, `strategy`), `RetrievalStrategy` |
 | `@cortex/core/context` | `ContextBuilder`, `ContextEngineTrace`, `ContextItem` |
 | `@cortex/core/providers` | `LLMProvider`, `EmbeddingProvider`, `withTimeout`, `withRetry`, `CortexProviderError` |
 | `@cortex/core/observability` | `TraceRecord`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
-| `@cortex/core/strategies` | `SearchStrategy`, `RankingStrategy`, `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy`, `ForgettingStrategy`, `ContextSelectionStrategy`, `StrategyStageTrace` |
+| `@cortex/core/strategies` | `SearchStrategy` (`Searcher`), `RankingStrategy` (`Ranker`), `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy` (`Consolidator`), `ConflictResolverStrategy` (`ConflictResolver`), `ForgettingStrategy` (`DecayStrategy`), `ContextSelectionStrategy` (`ContextSelector`), `EvaluatorStrategy` (`Evaluator`), `Tracer`, `MemoryHooks`, `TypedMemoryDefinition`, `EvalCompare*`, `Optimize*`, `StrategyStageTrace` |
 
 ## Usage
 

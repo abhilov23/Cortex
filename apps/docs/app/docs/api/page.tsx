@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CodeBlock } from "../../../components/code-block";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
   title: "API Usage Reference — Cortex Documentation",
   description:
-    "Practical integration examples showing how to use Cortex inside AI apps, chat APIs, agent loops, MCP servers, and eval pipelines.",
+    "Complete TypeScript API reference, CortexOptions, strategy interfaces, integration recipes, and Cortex Studio local HTTP/SSE endpoints.",
 };
 
 const QUICK_SETUP = `import { Cortex, redactSensitiveText } from "@cortex/core";
@@ -251,6 +252,56 @@ const cortex = new Cortex({
 const recalled = await cortex.recall({ query: "backend stack", scope, limit: 4 });
 console.log(recalled.trace.pipeline);`;
 
+const V4_RECIPES = `import {
+  CortexEvaluator,
+  SupersedeOldResolver,
+  buildReplaySpec,
+  replayRetrieval,
+} from "@cortex/memory";
+
+// Attach conflictResolver, hooks, and evaluator on CortexOptions
+const cortex = new Cortex({
+  store,
+  former: new BasicMemoryFormer(),
+  searcher: new HybridSearch({ semanticWeight: 0.7, keywordWeight: 0.3 }),
+  ranker: new ReciprocalRankFusion({ k: 60 }),
+  retriever: new MMRRetriever({ lambda: 0.6 }),
+  conflictResolver: new SupersedeOldResolver(),
+  evaluator: new CortexEvaluator(),
+  hooks: {
+    beforeRemember: async (input) => input,
+    afterRank: async ({ hits }) => hits,
+  },
+  embedder,
+  traceStore,
+});
+
+// Hierarchical scope + controlled multi-scope read
+const scope = { organizationId: "org_1", applicationId: "app_1", userId: "u_1" };
+const saved = await cortex.remember({ content: "User prefers Python.", scope });
+const memId = saved.memories[0]!.id;
+
+// Time travel & typed schema registration
+const history = await cortex.memory.history(memId);
+const atPoint = await cortex.memory.at({ memoryId: memId, timestamp: new Date() });
+
+const Pref = cortex.defineMemory({
+  name: "preference",
+  schema: { subject: "string", preference: "string", confidence: "number" },
+});
+await Pref.create({ subject: "runtime", preference: "Node 22+", confidence: 0.95 }, scope);
+
+// Non-mutating replay, benchmarking & auto-tuning (never mutates production config)
+const replay = await replayRetrieval({
+  memories: await store.list(scope),
+  query: "runtime preference",
+  scope,
+  original: buildReplaySpec({ search: "hybrid", ranking: "rrf", retrieval: "topk" }),
+  replay: buildReplaySpec({ search: "bm25", ranking: "weighted", retrieval: "mmr", lambda: 0.6 }),
+});
+const bench = await cortex.evals.compare({ pipelines: ["bm25", "vector", "hybrid", "hybrid-mmr"] });
+const rec = await cortex.optimize({ objective: { recall: "maximize", latency: "<50ms", contextTokens: "<3000" } });`;
+
 export default function ApiReferencePage() {
   return (
     <DocsShell
@@ -292,13 +343,137 @@ export default function ApiReferencePage() {
               </tr>
               <tr>
                 <td><code>cortex.recall(query)</code></td>
-                <td><code>query</code>, <code>scope</code>, <code>strategy</code>, <code>limit</code>, <code>asOf</code></td>
+                <td><code>query</code>, <code>scope</code>, <code>scopes[]</code>, <code>strategy</code>, <code>limit</code>, <code>asOf</code>, <code>includeInactive</code></td>
                 <td><code>memories[]</code> + <code>RetrievalTrace</code></td>
               </tr>
               <tr>
                 <td><code>cortex.forget(id)</code></td>
                 <td><code>memoryId</code></td>
                 <td><code>boolean</code> + emits storage trace</td>
+              </tr>
+              <tr>
+                <td><code>cortex.memory.history(id)</code></td>
+                <td><code>memoryId</code></td>
+                <td><code>MemoryHistoryEntry[]</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.memory.at(params)</code></td>
+                <td><code>memoryId</code>, <code>timestamp</code> (<code>Date | string</code>)</td>
+                <td>Point-in-time <code>content</code>, <code>status</code>, <code>version</code>, <code>entry</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.defineMemory(def)</code></td>
+                <td><code>name</code>, <code>schema</code> (<code>string|number|boolean</code>), optional <code>format()</code></td>
+                <td><code>&#123; validate(), create() &#125;</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.consolidate(scope, opts?)</code></td>
+                <td><code>dryRun</code> (default <code>true</code>), <code>correlationId</code></td>
+                <td><code>plan</code> + <code>StrategyStageTrace</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.forgetStale(scope, opts?)</code></td>
+                <td><code>dryRun</code> (default <code>true</code>), <code>correlationId</code></td>
+                <td><code>decisions[]</code> + <code>StrategyStageTrace</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.selectContext(q, mems, budget)</code></td>
+                <td><code>query</code>, <code>memories[]</code>, <code>tokenBudget</code>, <code>scope</code></td>
+                <td><code>selected[]</code>, <code>dropped[]</code>, <code>tokensUsed</code>, <code>trace</code></td>
+              </tr>
+              <tr>
+                <td><code>cortex.evals.compare(req?)</code></td>
+                <td><code>dataset?</code>, <code>pipelines?: string[]</code></td>
+                <td><code>EvalCompareResult</code> (<code>winnerId</code>, <code>rows[]</code>)</td>
+              </tr>
+              <tr>
+                <td><code>cortex.optimize(req?)</code></td>
+                <td><code>dataset?</code>, <code>objective: &#123; recall, latency, contextTokens &#125;</code></td>
+                <td><code>OptimizeRecommendation</code> (non-mutating)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>CortexOptions configuration</h3>
+        <div className="table-wrap">
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Required</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>store</code></td>
+                <td>Yes</td>
+                <td><code>MemoryStore</code> persistence adapter.</td>
+              </tr>
+              <tr>
+                <td><code>former</code></td>
+                <td>Yes</td>
+                <td><code>MemoryFormer</code> candidate extractor (e.g., <code>BasicMemoryFormer</code> or <code>LLMMemoryFormer</code>).</td>
+              </tr>
+              <tr>
+                <td><code>retriever</code> / <code>searcher</code></td>
+                <td>One required</td>
+                <td>Monolithic <code>Retriever</code>, pluggable <code>SelectionStrategy</code>, or <code>SearchStrategy</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ranker</code></td>
+                <td>Optional</td>
+                <td><code>RankingStrategy</code> (<code>CosineRanking</code>, <code>WeightedFusionRanker</code>, <code>ReciprocalRankFusion</code>).</td>
+              </tr>
+              <tr>
+                <td><code>deduplicator</code></td>
+                <td>Optional</td>
+                <td><code>DeduplicationStrategy</code> used during <code>remember()</code> before reinforcement.</td>
+              </tr>
+              <tr>
+                <td><code>conflictResolver</code></td>
+                <td>Optional</td>
+                <td><code>ConflictResolverStrategy</code> (<code>keep_both</code>, <code>supersede_old</code>, <code>prefer_recent</code>, <code>prefer_high_confidence</code>, <code>custom</code>).</td>
+              </tr>
+              <tr>
+                <td><code>consolidator</code></td>
+                <td>Optional</td>
+                <td><code>ConsolidationStrategy</code> invoked by <code>cortex.consolidate()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>forgetter</code></td>
+                <td>Optional</td>
+                <td><code>ForgettingStrategy</code> invoked by <code>cortex.forgetStale()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>contextSelector</code></td>
+                <td>Optional</td>
+                <td><code>ContextSelectionStrategy</code> invoked by <code>cortex.selectContext()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>evaluator</code></td>
+                <td>Optional</td>
+                <td><code>EvaluatorStrategy</code> backing <code>evals.compare()</code> and <code>optimize()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>hooks</code></td>
+                <td>Optional</td>
+                <td><code>MemoryHooks</code> (all 10 <code>before/after</code> pipeline middleware hooks).</td>
+              </tr>
+              <tr>
+                <td><code>embedder</code> / <code>traceStore</code></td>
+                <td>Optional</td>
+                <td><code>EmbeddingProvider</code> and <code>TraceStore</code> for vectors and structured event capture.</td>
+              </tr>
+              <tr>
+                <td><code>redactor</code> / <code>defaultTtlMs</code></td>
+                <td>Optional</td>
+                <td>Pre-storage PII scrubbing function and default expiry TTL in ms.</td>
+              </tr>
+              <tr>
+                <td><code>idGenerator</code> / <code>now</code></td>
+                <td>Optional</td>
+                <td>Deterministic ID and clock overrides for unit tests.</td>
               </tr>
             </tbody>
           </table>
@@ -359,7 +534,7 @@ export default function ApiReferencePage() {
         <h2>8. Swap in SQLite, Postgres, or LLM adapters</h2>
         <p>
           Switch persistence or models without changing application call sites.
-          See <a href="/docs/mcp">MCP &amp; External Adapters</a> for
+          See <Link href="/docs/mcp">MCP &amp; External Adapters</Link> for
           Supermemory and Mem0 setup.
         </p>
         <CodeBlock filename="lib/adapters.ts" code={REAL_ADAPTERS} />
@@ -376,6 +551,52 @@ export default function ApiReferencePage() {
           <strong>Strategy Lab</strong> (<code>9</code>).
         </p>
         <CodeBlock filename="lib/strategies.ts" code={STRATEGY_PIPELINE} />
+      </section>
+
+      <section className="docs-section" id="v4-platform">
+        <h2>10. V4 platform: conflicts, time travel, typed memories, hooks, replay &amp; auto-tune</h2>
+        <p>
+          Deep dives on every V4 contract and edge case live in the{" "}
+          <Link href="/docs/platform">Platform Guide (V4)</Link>.
+        </p>
+        <CodeBlock filename="lib/platform.ts" code={V4_RECIPES} />
+      </section>
+
+      <section className="docs-section" id="studio-api">
+        <h2>11. Cortex Studio local HTTP &amp; SSE API</h2>
+        <p>
+          When running <code>npx cortex studio</code> (default{" "}
+          <code>http://127.0.0.1:4400</code>), every Studio UI panel is backed
+          by these local JSON endpoints:
+        </p>
+        <div className="table-wrap">
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th>Method &amp; Route</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>GET /api/events</code></td><td>Server-Sent Events live watcher (JSON + SQLite <code>-wal</code>/<code>-shm</code>).</td></tr>
+              <tr><td><code>GET /api/health</code> &amp; <code>GET /api/overview</code></td><td>Server mode/paths and scoped metrics rollup.</td></tr>
+              <tr><td><code>GET /api/memories</code> &amp; <code>POST /api/memories</code></td><td>Filter/search stored memories or run <code>remember()</code>.</td></tr>
+              <tr><td><code>GET|PATCH|DELETE /api/memories/:id</code></td><td>Inspect details/history, update or archive, or forget by ID.</td></tr>
+              <tr><td><code>GET /api/memories/:id/at?timestamp=...</code></td><td>Time-travel snapshot reconstructing state at an ISO timestamp.</td></tr>
+              <tr><td><code>POST /api/lifecycle/supersede</code> &amp; <code>resolve-conflict</code></td><td>Explicit superseding and conflict resolution (<code>supersede | archive-other | keep-both</code>).</td></tr>
+              <tr><td><code>POST /api/lifecycle/consolidate</code> &amp; <code>decay</code></td><td>Dry-run preview or apply consolidation / half-life decay policies.</td></tr>
+              <tr><td><code>POST /api/recall</code> &amp; <code>POST /api/context</code></td><td>Execute scoped retrieval or multi-source prompt context assembly.</td></tr>
+              <tr><td><code>GET|DELETE /api/traces</code> &amp; <code>GET /api/requests</code></td><td>Query/clear structured traces or list correlated request pipelines.</td></tr>
+              <tr><td><code>POST /api/diagnose</code> &amp; <code>POST /api/evals</code> &amp; <code>/api/experiments</code></td><td>7-stage failure diagnosis, 14-case eval suite, and A/B experiments.</td></tr>
+              <tr><td><code>POST /api/strategies/run</code> &amp; <code>/api/strategies/compare</code></td><td>Run a custom Strategy Lab pipeline or compare built-in presets.</td></tr>
+              <tr><td><code>POST /api/replay</code></td><td>Non-mutating side-by-side replay comparing Original vs Replay pipelines.</td></tr>
+              <tr><td><code>POST /api/evals/compare</code></td><td>Benchmark named pipelines (<code>bm25</code>, <code>vector</code>, <code>hybrid</code>, <code>hybrid-mmr</code>).</td></tr>
+              <tr><td><code>POST /api/optimize</code></td><td>Run 16-combo grid search against latency/token objectives (recommendation only).</td></tr>
+              <tr><td><code>GET /api/connectors</code> &amp; <code>POST /api/connectors/ping</code></td><td>Safe credential status checks and live reachability/latency pings.</td></tr>
+              <tr><td><code>GET /api/export</code> &amp; <code>POST /api/import</code> &amp; <code>POST /api/seed</code></td><td>Backup/import JSON memories and seed demo data.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </DocsShell>
   );

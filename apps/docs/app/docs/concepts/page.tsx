@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DocsShell } from "../../../components/docs-shell";
 
 export const metadata: Metadata = {
@@ -21,10 +22,24 @@ export default function ConceptsPage() {
         </p>
         <ul>
           <li>
-            <code>status</code>: <code>&quot;active&quot;</code>,{" "}
-            <code>&quot;superseded&quot;</code>, or{" "}
-            <code>&quot;archived&quot;</code> (omitted defaults to{" "}
-            <code>&quot;active&quot;</code>).
+            <code>status</code>: explicit lifecycle state —{" "}
+            <code>&quot;candidate&quot;</code>,{" "}
+            <code>&quot;active&quot;</code>,{" "}
+            <code>&quot;reinforced&quot;</code>,{" "}
+            <code>&quot;consolidated&quot;</code>,{" "}
+            <code>&quot;decayed&quot;</code>,{" "}
+            <code>&quot;superseded&quot;</code>,{" "}
+            <code>&quot;archived&quot;</code>, or{" "}
+            <code>&quot;expired&quot;</code> (omitted defaults to{" "}
+            <code>&quot;active&quot;</code>). Only{" "}
+            <code>active</code>, <code>reinforced</code>, and{" "}
+            <code>consolidated</code> are recallable by default.
+          </li>
+          <li>
+            <code>scope</code>: hierarchical tenant isolation across{" "}
+            <code>organizationId</code>, <code>applicationId</code>,{" "}
+            <code>namespace</code>, <code>userId</code>, <code>agentId</code>,
+            and <code>sessionId</code>.
           </li>
           <li>
             <code>version</code>: integer starting at <code>1</code>,
@@ -43,10 +58,15 @@ export default function ConceptsPage() {
           <li>
             <code>history</code>: ordered list of{" "}
             <code>MemoryHistoryEntry</code> events (<code>created</code>,{" "}
-            <code>updated</code>, <code>reinforced</code>,{" "}
-            <code>conflicted</code>, <code>superseded</code>,{" "}
-            <code>archived</code>, <code>deleted</code>) preserving reasons and
-            before/after content.
+            <code>activated</code>, <code>updated</code>,{" "}
+            <code>reinforced</code>, <code>consolidated</code>,{" "}
+            <code>conflicted</code>, <code>resolved</code>, <code>merged</code>,{" "}
+            <code>decayed</code>, <code>superseded</code>,{" "}
+            <code>archived</code>, <code>expired</code>, <code>deleted</code>)
+            with <code>fromStatus</code>, <code>toStatus</code>,{" "}
+            <code>strategy</code>, reasons, and before/after content. Query via{" "}
+            <code>cortex.memory.history()</code> and reconstruct point-in-time
+            state via <code>cortex.memory.at()</code>.
           </li>
         </ul>
       </section>
@@ -89,29 +109,42 @@ export default function ConceptsPage() {
         <h2>Reinforcement, conflicts, and superseding</h2>
         <p>
           During <code>Cortex.remember()</code>, normalized content is compared
-          against active memories in the exact same scope (<code>userId</code>,{" "}
-          <code>agentId</code>, <code>sessionId</code>):
+          against recallable memories (<code>active</code>,{" "}
+          <code>reinforced</code>, <code>consolidated</code>) in the exact same{" "}
+          <code>MemoryScope</code> (<code>organizationId</code>,{" "}
+          <code>applicationId</code>, <code>namespace</code>,{" "}
+          <code>userId</code>, <code>agentId</code>, <code>sessionId</code>):
         </p>
         <ul>
           <li>
             <strong>Exact duplicate:</strong> skipped for creation (
             <code>decision: &quot;skip&quot;</code>,{" "}
-            <code>duplicateOfMemoryId</code>), while incrementing{" "}
-            <code>reinforcementCount</code> and recording a{" "}
+            <code>duplicateOfMemoryId</code>), transitions status to{" "}
+            <code>reinforced</code>, increments <code>reinforcementCount</code>,
+            boosts <code>strength</code> by <code>+0.15</code>, and records a{" "}
             <code>reinforced</code> history entry and trace.
           </li>
           <li>
-            <strong>Conflict detection:</strong> deterministic slot matching (
-            <code>use-for</code>, <code>prefer-for</code>, <code>prefer</code>,{" "}
-            <code>name</code>, <code>work-at</code>, <code>live-in</code>)
-            flags opposing active claims with mutual <code>conflictsWith</code>{" "}
-            links and <code>conflicted</code> history entries.
+            <strong>Conflict detection &amp; resolution:</strong> deterministic
+            slot matching (<code>use-for</code>, <code>prefer-for</code>,{" "}
+            <code>prefer</code>, <code>name</code>, <code>work-at</code>,{" "}
+            <code>live-in</code>, supporting first- and third-person phrasing
+            like <em>&ldquo;User prefers Python&rdquo;</em> vs{" "}
+            <em>&ldquo;User now prefers TypeScript&rdquo;</em>) flags opposing
+            claims with mutual <code>conflictsWith</code> links. Pass a{" "}
+            <code>conflictResolver</code> (<code>KeepBothResolver</code>,{" "}
+            <code>SupersedeOldResolver</code>,{" "}
+            <code>PreferRecentResolver</code>,{" "}
+            <code>PreferHighConfidenceResolver</code>, or{" "}
+            <code>CustomConflictResolver</code>) to automate resolution while
+            preserving history.
           </li>
           <li>
             <strong>Explicit lifecycle actions:</strong>{" "}
             <code>MemoryLifecycle</code> provides <code>update()</code>,{" "}
-            <code>archive()</code>, and <code>supersede(oldId, newId)</code>.
-            Superseding marks the old memory <code>superseded</code>, sets{" "}
+            <code>archive()</code>, <code>supersede(oldId, newId)</code>, and{" "}
+            <code>resolveConflict()</code>. Superseding marks the old memory{" "}
+            <code>superseded</code>, sets <code>validUntil</code>,{" "}
             <code>supersedes</code>/<code>supersededBy</code>, and clears the
             resolved conflict link.
           </li>
@@ -331,11 +364,15 @@ export default function ConceptsPage() {
           <code>strategy</code> name, <code>config</code> parameters,{" "}
           <code>inputCount</code>, <code>selectedIds</code>,{" "}
           <code>rejectedIds</code>, per-memory <code>scores</code>,{" "}
-          <code>durationMs</code>, and <code>tokenUsage</code>. Use{" "}
-          <code>compareStrategies()</code> or Cortex Studio&apos;s{" "}
-          <strong>Strategy Lab</strong> (<code>9</code>) to benchmark presets
-          side-by-side on <code>Recall@K</code>, <code>Precision@K</code>,{" "}
-          <code>MRR</code>, latency, tokens, and context size.
+          <code>durationMs</code>, and <code>tokenUsage</code>. On top of these
+          stages, V4 adds explainable candidate attribution (
+          <code>rerankScore</code>, <code>strategy</code>),{" "}
+          <code>defineMemory()</code> typed schemas, 10 lifecycle hooks,{" "}
+          non-mutating <code>replayRetrieval()</code>,{" "}
+          <code>cortex.evals.compare()</code>, and{" "}
+          <code>cortex.optimize()</code>. See the{" "}
+          <Link href="/docs/platform">Platform Guide (V4)</Link> for full runnable
+          examples.
         </p>
       </section>
     </DocsShell>

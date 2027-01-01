@@ -21,7 +21,7 @@ pnpm --filter web exec next dev --port 3002
 # Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Typecheck, build all 15 workspaces & run all 75 tests
+# Typecheck, build all 15 workspaces & run all 82 tests
 pnpm check-types
 pnpm build
 pnpm test`;
@@ -49,10 +49,15 @@ export default function PlaygroundPage() {
         </p>
         <ul>
           <li>
-            <strong>Memory Explorer, Details &amp; Timeline:</strong> search and
-            filter by scope, status, type, source, and conflicts; inspect
-            provenance, diffs, related traces; update, archive, supersede,
-            resolve conflicts, consolidate, decay, or forget records inline.
+            <strong>Memory Explorer, Details &amp; Time Travel:</strong> search
+            and filter by scope, status (<code>candidate</code>,{" "}
+            <code>active</code>, <code>reinforced</code>,{" "}
+            <code>consolidated</code>, <code>decayed</code>,{" "}
+            <code>superseded</code>, <code>archived</code>,{" "}
+            <code>expired</code>), type, source, and conflicts; inspect
+            provenance, <code>fromStatus &rarr; toStatus</code> badges, diffs,
+            and scrub memory state at any ISO timestamp via{" "}
+            <code>GET /api/memories/:id/at</code>.
           </li>
           <li>
             <strong>Formation Inspector:</strong> run <code>remember()</code>{" "}
@@ -60,9 +65,11 @@ export default function PlaygroundPage() {
             links, confidence, and importance.
           </li>
           <li>
-            <strong>Retrieval &amp; Context Inspectors:</strong> compare{" "}
-            <code>hybrid</code>, <code>semantic</code>, and <code>lexical</code>{" "}
-            scores with pre/post rerank deltas, and trace{" "}
+            <strong>Retrieval Explainability &amp; Context Inspectors:</strong>{" "}
+            click any selected or rejected memory inside Retrieval Explorer to
+            open the <em>&ldquo;Why did Cortex retrieve/reject this?&rdquo;</em>{" "}
+            drawer with semantic/lexical/importance/recency/rerank scores and
+            responsible strategy; trace{" "}
             <code>available &rarr; retrieved &rarr; selected &rarr; compressed &rarr; injected</code>{" "}
             plus exact token usage and dropped reasons.
           </li>
@@ -92,16 +99,32 @@ export default function PlaygroundPage() {
             <code>-wal</code> / <code>-shm</code> sidecars.
           </li>
           <li>
-            <strong>Strategy Lab (<code>9</code>):</strong> pick custom
-            algorithms per stage (<code>BM25</code> / <code>Vector</code> /{" "}
-            <code>Hybrid</code>, <code>RRF</code> / <code>Cosine</code> /{" "}
-            <code>Weighted Fusion</code>, <code>MMR</code> /{" "}
-            <code>Threshold</code> / <code>Top-K</code>, dedup, consolidation,
-            forgetting, context selection), tune parameters like{" "}
-            <code>semanticWeight</code> and <code>MMR &lambda;</code>, inspect
-            every <code>StrategyStageTrace</code>, and compare presets
-            side-by-side on <code>Recall@K</code>, <code>Precision@K</code>,{" "}
-            <code>MRR</code>, latency, tokens, and context size.
+            <strong>Strategy Lab (<code>9</code>) — 3 Tabs:</strong>
+            <ul>
+              <li>
+                <em>Custom Pipeline:</em> mix and match <code>BM25</code> /{" "}
+                <code>Vector</code> / <code>Hybrid</code>, <code>RRF</code> /{" "}
+                <code>Cosine</code> / <code>Weighted Fusion</code>,{" "}
+                <code>MMR</code> / <code>Threshold</code> / <code>Top-K</code>,
+                dedup, consolidation, forgetting, and context selection, tune{" "}
+                <code>semanticWeight</code> / <code>MMR &lambda;</code>, and
+                inspect every <code>StrategyStageTrace</code>.
+              </li>
+              <li>
+                <em>Replay Debugger:</em> rerun any query over a frozen
+                non-mutating snapshot comparing Original vs Replay pipelines
+                side-by-side with rank shifts, added/dropped items, latency,
+                tokens, and Recall@K/MRR deltas (<code>POST /api/replay</code>).
+              </li>
+              <li>
+                <em>Benchmark &amp; Auto-Tune:</em> benchmark named pipelines (
+                <code>bm25</code>, <code>vector</code>, <code>hybrid</code>,{" "}
+                <code>hybrid-mmr</code>) via <code>POST /api/evals/compare</code>,
+                run the 16-combo optimizer via <code>POST /api/optimize</code>,
+                and click <strong>Load into Strategy Lab</strong> to preview
+                the recommended pipeline before adopting it.
+              </li>
+            </ul>
           </li>
         </ul>
       </section>

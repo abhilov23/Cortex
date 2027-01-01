@@ -74,13 +74,11 @@ export default function ArchitecturePage() {
                   <code>packages/memory/src</code>
                 </td>
                 <td>
-                  Formation, <code>HybridRetriever</code>, 22 pluggable
-                  strategies (<code>BM25Search</code>, <code>MMRRetriever</code>,{" "}
-                  <code>ReciprocalRankFusion</code>,{" "}
-                  <code>SemanticConsolidator</code>,{" "}
-                  <code>DiversityAwareSelector</code>, etc.),{" "}
-                  <code>compareStrategies</code>, lifecycle, context, diagnosis,
-                  governance, and evals.
+                  Formation, <code>HybridRetriever</code>, 22+ pluggable
+                  strategies, 5 conflict resolvers,{" "}
+                  <code>replayRetrieval</code>, <code>benchmarkPipelines</code>,{" "}
+                  <code>optimizePipeline</code>, <code>CortexEvaluator</code>,{" "}
+                  lifecycle, context, diagnosis, governance, and evals.
                 </td>
               </tr>
               <tr>
@@ -130,15 +128,22 @@ export default function ArchitecturePage() {
         <h2>Design guardrails</h2>
         <ul>
           <li>
-            <strong>Minimal public SDK:</strong> lifecycle management, context
-            building, diagnosis, and evals compose on core contracts instead of
-            bloating <code>Cortex</code> beyond <code>remember</code>,{" "}
-            <code>recall</code>, and <code>forget</code>.
+            <strong>Minimal public SDK:</strong> keep the happy path to{" "}
+            <code>remember</code>, <code>recall</code>, and <code>forget</code>,
+            while exposing opt-in platform namespaces (
+            <code>memory.history</code>, <code>memory.at</code>,{" "}
+            <code>defineMemory</code>, <code>consolidate</code>,{" "}
+            <code>forgetStale</code>, <code>selectContext</code>,{" "}
+            <code>evals.compare</code>, <code>optimize</code>) on core
+            contracts.
           </li>
           <li>
-            <strong>Hard scope isolation:</strong> namespace, user, agent, and
-            session filters run during candidate listing, never as ranking
-            weights.
+            <strong>Hard scope isolation:</strong>{" "}
+            <code>organizationId</code>, <code>applicationId</code>,{" "}
+            <code>namespace</code>, <code>userId</code>, <code>agentId</code>,
+            and <code>sessionId</code> filters run during storage listing, never
+            as ranking weights. Use <code>RetrievalQuery.scopes</code> only to
+            explicitly opt into multi-scope retrieval.
           </li>
           <li>
             <strong>History over silent overwrites:</strong> duplicates

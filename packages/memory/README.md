@@ -19,7 +19,9 @@ pnpm add @cortex/core @cortex/storage @cortex/memory
 | Diagnostics | `diagnosePipelineFailure` (7-stage root-cause analysis) |
 | Privacy & Governance | `MemoryGovernance` (export, purge, retention) |
 | Runtime & Sinks | `AsyncMemoryQueue`, `createCortexTurnRunner`, `createJsonlTraceSink`, `createWebhookTraceSink`, `createOtlpTraceSink` |
-| Strategy Plugins | Search (`BM25Search`, `VectorSearch`, `HybridSearch`), Ranking (`CosineRanking`, `WeightedFusionRanker`, `ReciprocalRankFusion`), Retrieval (`TopKRetriever`, `ThresholdRetriever`, `MMRRetriever`), Dedup (`ExactHashDeduplicator`, `CosineDeduplicator`, `SemanticDeduplicator`), Consolidation (`SimilarityConsolidator`, `SemanticConsolidator`, `TimeWindowConsolidator`), Forgetting (`TTLForgetter`, `LRUForgetter`, `ImportanceDecayForgetter`, `TemporalDecayForgetter`), Context (`RelevanceFirstSelector`, `TokenBudgetGreedySelector`, `DiversityAwareSelector`), `compareStrategies` |
+| Strategy Plugins | Search (`BM25Search`, `VectorSearch`, `HybridSearch`), Ranking (`CosineRanking`, `WeightedFusionRanker`, `ReciprocalRankFusion`), Retrieval (`TopKRetriever`, `ThresholdRetriever`, `MMRRetriever`), Dedup (`ExactHashDeduplicator`, `CosineDeduplicator`, `SemanticDeduplicator`), Conflict Resolution (`KeepBothResolver`, `SupersedeOldResolver`, `PreferRecentResolver`, `PreferHighConfidenceResolver`, `CustomConflictResolver`), Consolidation (`SimilarityConsolidator`, `SemanticConsolidator`, `TimeWindowConsolidator`), Forgetting (`TTLForgetter`, `LRUForgetter`, `ImportanceDecayForgetter`, `TemporalDecayForgetter`), Context (`RelevanceFirstSelector`, `TokenBudgetGreedySelector`, `DiversityAwareSelector`), `compareStrategies` |
+| Replay Debugger | `replayRetrieval`, `buildReplaySpec` (non-mutating isolated snapshot replay with rank shifts and metric deltas) |
+| Benchmarking & Auto-Tuning | `NAMED_BENCHMARK_PIPELINES`, `benchmarkPipelines`, `optimizePipeline`, `CortexEvaluator` |
 | Evals & Experiments | `DEFAULT_EVAL_CASES`, `runEvalSuite`, `runExperiment`, `checkRegression` |
 
 ## OpenTelemetry OTLP Trace Sink

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CodeBlock } from "../../../components/code-block";
 import { DocsShell } from "../../../components/docs-shell";
 
@@ -103,6 +104,23 @@ const EVALS_CODE = `import { DEFAULT_EVAL_CASES, runEvalSuite } from "@cortex/me
 const summary = await runEvalSuite(DEFAULT_EVAL_CASES);
 console.log(\`\${summary.passed}/\${summary.total} passed (\${Math.round(summary.passRate * 100)}%)\`);`;
 
+const TIME_TRAVEL_REPLAY_CODE = `// Inspect full version trail & reconstruct state at any timestamp
+const history = await cortex.memory.history(memoryId);
+const past = await cortex.memory.at({
+  memoryId,
+  timestamp: "2027-01-01T00:00:00.000Z",
+});
+
+// Register typed schemas with runtime validation
+const PreferenceMemory = cortex.defineMemory({
+  name: "preference",
+  schema: { subject: "string", preference: "string", confidence: "number" },
+});
+await PreferenceMemory.create(
+  { subject: "backend", preference: "TypeScript", confidence: 0.95 },
+  { userId: "user_1" },
+);`;
+
 export default function QuickstartPage() {
   return (
     <DocsShell
@@ -112,8 +130,9 @@ export default function QuickstartPage() {
       <section className="docs-section" id="prerequisites">
         <h2>Prerequisites</h2>
         <p>
-          The Cortex monorepo targets Node.js 24+ and pnpm 11, using TypeScript
-          strict mode and Vitest for unit and integration tests.
+          The Cortex monorepo targets Node.js 22.5+ and pnpm 11, using
+          TypeScript strict mode and Vitest for unit and integration tests (82
+          tests across 27 test files).
         </p>
         <CodeBlock filename="terminal" code={INSTALL_CODE} />
       </section>
@@ -182,11 +201,23 @@ export default function QuickstartPage() {
       <section className="docs-section" id="evals">
         <h2>Run built-in evals</h2>
         <p>
-          <code>runEvalSuite()</code> executes seven isolated end-to-end checks
+          <code>runEvalSuite()</code> executes 14 isolated end-to-end checks
           covering formation, reinforcement, conflicts, superseded exclusion,
-          scope isolation, ranking, and token budgets.
+          scope isolation, ranking, context budgets, and diagnosis.
         </p>
         <CodeBlock filename="evals.ts" code={EVALS_CODE} />
+      </section>
+
+      <section className="docs-section" id="v4-next">
+        <h2>Next: time travel, typed memories, hooks &amp; replay</h2>
+        <p>
+          Once the basics run, explore the full observable memory workflow —
+          conflict resolvers, time travel, hierarchical multi-scope isolation,
+          typed schemas, 10 lifecycle hooks, non-mutating replay,{" "}
+          <code>evals.compare()</code>, and <code>optimize()</code> — in the{" "}
+          <Link href="/docs/platform">Platform Guide (V4)</Link>.
+        </p>
+        <CodeBlock filename="v4-features.ts" code={TIME_TRAVEL_REPLAY_CODE} />
       </section>
     </DocsShell>
   );

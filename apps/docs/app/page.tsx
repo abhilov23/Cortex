@@ -43,12 +43,15 @@ export default function HomePage() {
           <div className="hero-copy">
             <h1 className="hero-title">Observable memory for AI agents.</h1>
             <p className="hero-lead">
-              Store, retrieve, consolidate, and trace every memory decision in
-              TypeScript.
+              Store, retrieve, explain, trace, replay, evaluate, compare, and
+              tune every agent memory decision in TypeScript.
             </p>
             <div className="hero-actions">
               <Link href="/docs/quickstart" className="key key--primary">
                 Read the quickstart
+              </Link>
+              <Link href="/docs/platform" className="key">
+                Platform guide (V4)
               </Link>
               <Link href="/docs/api" className="key">
                 API reference
@@ -118,19 +121,20 @@ export default function HomePage() {
 
             <BlueprintReveal className="bento-card bento-span-4" delay={0.08}>
               <div className="bento-copy">
-                <h3 className="bento-title">Conflicts &amp; lifecycle history</h3>
+                <h3 className="bento-title">Conflicts &amp; time travel</h3>
                 <p className="bento-text">
-                  Reinforces duplicates, links contradictions, and tracks
-                  validFrom to validUntil windows without silent overwrites.
+                  Resolves contradictions via 5 pluggable strategies and lets
+                  you scrub history via <code>memory.at()</code> without silent
+                  overwrites.
                 </p>
               </div>
               <div className="mini-conflict">
                 <div className="mini-conflict-row">
-                  <code>I prefer npm.</code>
+                  <code>User prefers Python.</code>
                   <span className="mini-tag mini-tag--warn">superseded</span>
                 </div>
                 <div className="mini-conflict-row">
-                  <code>I prefer pnpm.</code>
+                  <code>User prefers TypeScript.</code>
                   <span className="mini-tag mini-tag--ok">active</span>
                 </div>
               </div>
@@ -183,6 +187,57 @@ export default function HomePage() {
                     <code className="mini-signal-val">{row.count}</code>
                   </div>
                 ))}
+              </div>
+            </BlueprintReveal>
+
+            <BlueprintReveal className="bento-card bento-span-6" delay={0.18}>
+              <div className="bento-copy">
+                <h3 className="bento-title">Scopes, typed memories &amp; hooks</h3>
+                <p className="bento-text">
+                  Isolate tenants across <code>org &rarr; app &rarr; ns &rarr; user &rarr; agent &rarr; session</code>,
+                  validate structured schemas with <code>defineMemory()</code>,
+                  and intercept all 10 lifecycle hooks.
+                </p>
+              </div>
+              <div className="plugin-stack">
+                <div className="plugin-row">
+                  <span className="plugin-name">Multi-scope allow-list</span>
+                  <code className="plugin-path">query.scopes</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">Typed memory schemas</span>
+                  <code className="plugin-path">defineMemory()</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">Middleware hooks</span>
+                  <code className="plugin-path">before/after × 5</code>
+                </div>
+              </div>
+            </BlueprintReveal>
+
+            <BlueprintReveal className="bento-card bento-span-6" delay={0.2}>
+              <div className="bento-copy">
+                <h3 className="bento-title">Replay, benchmark &amp; auto-tune</h3>
+                <p className="bento-text">
+                  Rerun frozen snapshots non-mutatingly with{" "}
+                  <code>replayRetrieval()</code>, compare named pipelines on
+                  Recall@K &amp; MRR, and get constraint-aware recommendations
+                  via <code>optimize()</code>.
+                </p>
+              </div>
+              <div className="plugin-stack">
+                <div className="plugin-row">
+                  <span className="plugin-name">Non-mutating replay</span>
+                  <code className="plugin-path">POST /api/replay</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">Pipeline benchmark</span>
+                  <code className="plugin-path">evals.compare()</code>
+                </div>
+                <div className="plugin-row">
+                  <span className="plugin-name">Auto-tune grid (16×)</span>
+                  <code className="plugin-path">cortex.optimize()</code>
+                </div>
               </div>
             </BlueprintReveal>
           </div>
@@ -254,12 +309,14 @@ export default function HomePage() {
                     <code>@cortex/core</code>
                   </td>
                   <td>
-                    <code>Cortex</code>, adapters, trace &amp; resilience types
+                    <code>Cortex</code>, <code>strategies</code>, hooks, typed
+                    schemas, time-travel &amp; resilience types
                   </td>
                   <td>None (zero deps)</td>
                   <td>
-                    Public SDK plus representation, formation, storage,
-                    retrieval, context, provider, and observability contracts.
+                    Public SDK plus representation, lifecycle, hierarchical
+                    scope, formation, storage, retrieval, context, provider,
+                    observability, and pluggable strategy contracts.
                   </td>
                 </tr>
                 <tr>
@@ -274,8 +331,9 @@ export default function HomePage() {
                     <code>@cortex/core</code>
                   </td>
                   <td>
-                    CRUD, trace sinks, and vector search adapters with
-                    namespace, source, time, and metadata filtering.
+                    CRUD, trace sinks, and vector search adapters with org,
+                    app, namespace, user, agent, session, source, time, and
+                    metadata filtering.
                   </td>
                 </tr>
                 <tr>
@@ -283,15 +341,17 @@ export default function HomePage() {
                     <code>@cortex/memory</code>
                   </td>
                   <td>
-                    Hybrid retrieval, consolidation, decay,{" "}
-                    <code>ContextEngine</code>, diagnosis, governance, evals
+                    22+ strategies, 5 conflict resolvers,{" "}
+                    <code>replayRetrieval</code>, <code>CortexEvaluator</code>,{" "}
+                    <code>optimizePipeline</code>, <code>ContextEngine</code>
                   </td>
                   <td>
                     <code>@cortex/core</code>, <code>@cortex/storage</code>
                   </td>
                   <td>
-                    Memory and context engines, turn runner, trace sinks, IR
-                    metrics, A/B experiments, and PII/TTL governance.
+                    Memory &amp; context engines, non-mutating replay debugger,
+                    benchmarking &amp; auto-tuner, turn runner, OTLP/JSONL
+                    sinks, 14-case evals, and PII/TTL governance.
                   </td>
                 </tr>
                 <tr>
@@ -323,9 +383,10 @@ export default function HomePage() {
                     <code>@cortex/memory</code>, <code>@cortex/mcp</code>
                   </td>
                   <td>
-                    Local-first, account-free DevTools UI at{" "}
-                    <code>127.0.0.1:4400</code> with optional{" "}
-                    <code>--sqlite</code> and live trace streaming.
+                    Local-first DevTools at <code>127.0.0.1:4400</code> with
+                    Time Travel scrubber, explainability drawer, Strategy Lab,
+                    Replay Debugger, Benchmark &amp; Auto-Tune, and SQLite WAL
+                    live streaming.
                   </td>
                 </tr>
               </tbody>

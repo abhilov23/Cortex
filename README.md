@@ -25,11 +25,11 @@ Cortex consists of two complementary systems:
 
 | Package / App | Purpose |
 |---|---|
-| [`packages/core`](./packages/core/README.md) (`@cortex/core`) | Zero-dep contracts, `@cortex/core/strategies` plugin interfaces, `Cortex` SDK (`remember`, `recall`, `forget`, `consolidate`, `forgetStale`, `selectContext`), conflict detector, resilience helpers, `aggregateTraceStats` |
-| [`packages/storage`](./packages/storage/README.md) (`@cortex/storage`) | `InMemoryStore`, `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
-| [`packages/memory`](./packages/memory/README.md) (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, **22 pluggable strategies** (`BM25`, `Vector`, `Hybrid`, `RRF`, `MMR`, `SemanticDedup`, `SemanticConsolidator`, `TTL`/`LRU`/`Decay`, `DiversityAware`, etc.), `compareStrategies`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
+| [`packages/core`](./packages/core/README.md) (`@cortex/core`) | Zero-dep contracts, `@cortex/core/strategies` plugin interfaces & aliases, `Cortex` SDK (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`), 10 lifecycle hooks, hierarchical `MemoryScope` (`organizationId`/`applicationId`), conflict detector, resilience helpers, `aggregateTraceStats` |
+| [`packages/storage`](./packages/storage/README.md) (`@cortex/storage`) | `InMemoryStore` (org/app/ns/user/agent/session filtering), `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
+| [`packages/memory`](./packages/memory/README.md) (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, **22+ pluggable strategies**, **5 conflict resolvers** (`KeepBoth`, `SupersedeOld`, `PreferRecent`, `PreferHighConfidence`, `Custom`), non-mutating `replayRetrieval`, `benchmarkPipelines`, `optimizePipeline`, `CortexEvaluator`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
 | [`packages/mcp`](./packages/mcp/README.md) (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (7 tools incl. `cortex_get_traces`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
-| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with Blueprint Navy UI, span waterfall, SVG rings, **Strategy Lab (`9`)**, Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
+| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with Blueprint Navy UI, span waterfall, SVG rings, Time Travel ISO scrubber, Retrieval Explainability drawer, **Strategy Lab (`9`)** (Custom Pipeline, side-by-side **Replay Debugger**, **Benchmark & Auto-Tune**), Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
 | [`packages/adapter-providers`](./packages/adapter-providers/README.md) | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
 | [`packages/adapter-sqlite`](./packages/adapter-sqlite/README.md) | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
 | [`packages/adapter-postgres`](./packages/adapter-postgres/README.md) | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
@@ -41,7 +41,7 @@ Cortex consists of two complementary systems:
 | `apps/playground` | 7-view **Cortex Portal** browser debugger |
 
 ```bash
-# Install, typecheck, build all 15 workspaces & run all 75 tests
+# Install, typecheck, build all 15 workspaces & run all 82 tests (27 test files)
 pnpm install
 pnpm check-types
 pnpm build
