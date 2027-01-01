@@ -1,11 +1,33 @@
-# `@cortex/storage`
+<p align="center">
+  <a href="https://cortex-three-livid.vercel.app">
+    <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
+  </a>
+</p>
+
+<h1 align="center">@cortex/storage</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@cortex/storage"><img src="https://img.shields.io/npm/v/@cortex/storage?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
+  <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
+</p>
 
 Built-in in-memory adapters implementing the `MemoryStore`, `TraceStore` (with observer sinks), and `VectorStore` contracts from `@cortex/core`.
+
+**Docs:** [cortex-three-livid.vercel.app](https://cortex-three-livid.vercel.app) · **Architecture:** [/docs/architecture](https://cortex-three-livid.vercel.app/docs/architecture) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
+
+```text
+  @cortex/core contracts
+         ├── MemoryStore   ──► InMemoryStore       (6-level scope filtering)
+         ├── TraceStore    ──► InMemoryTraceStore  (live sink fan-out)
+         └── VectorStore   ──► InMemoryVectorStore (cosine similarity)
+```
 
 ## Install
 
 ```bash
 pnpm add @cortex/core @cortex/storage
+# or: npm install @cortex/core @cortex/storage
 ```
 
 ## Exports

@@ -1,18 +1,52 @@
-# `@cortex/studio`
+<p align="center">
+  <a href="https://cortex-three-livid.vercel.app/docs/playground">
+    <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
+  </a>
+</p>
 
-Local-first, account-free DevTools UI for **Cortex** — inspired by Prisma Studio. Bound strictly to `127.0.0.1` with zero external CDN dependencies.
+<h1 align="center">@cortex/studio</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@cortex/studio"><img src="https://img.shields.io/npm/v/@cortex/studio?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://cortex-three-livid.vercel.app/docs/playground"><img src="https://img.shields.io/badge/docs-Cortex%20Studio-0562ef" alt="Studio Docs" /></a>
+  <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
+</p>
+
+Local-first, account-free DevTools UI for **Cortex** — inspired by Prisma Studio × LangSmith for agent memory. Bound strictly to `127.0.0.1` with zero external CDN dependencies.
+
+**Interactive UI Preview & Docs:** [cortex-three-livid.vercel.app/docs/playground](https://cortex-three-livid.vercel.app/docs/playground) · **API:** [/docs/api#studio-api](https://cortex-three-livid.vercel.app/docs/api#studio-api)
+
+```text
+  Your App / MCP / Playground
+               │
+               ▼
+        Cortex Runtime (@cortex/core + @cortex/memory)
+               │
+               ▼
+   .cortex-memory.json + .cortex-traces.json   (or SQLite WAL)
+               │  (live SSE /api/events)
+               ▼
+   Cortex Studio UI (http://127.0.0.1:4400)
+     ├── Overview (1)        ├── Context (5)
+     ├── Playground (P)      ├── Request Traces & Replay (6)
+     ├── Memories (2)        ├── Diagnostics (7)
+     ├── Formation (3)       ├── Connectors (8)
+     └── Retrieval (4)       └── Strategy Lab (9)
+```
 
 ## Launch
 
+> Note: unscoped `cortex` on npm belongs to a different package — launch with `@cortex/studio`.
+
 ```bash
 # JSON storage with demo dataset
-npx cortex studio --seed
+npx @cortex/studio studio --seed
 
 # Custom JSON files (shared with @cortex/mcp)
-npx cortex studio --data .cortex-memory.json --traces .cortex-traces.json
+npx @cortex/studio studio --data .cortex-memory.json --traces .cortex-traces.json
 
 # SQLite WAL storage (Node >= 22.5) with live WAL SSE refresh
-npx cortex studio --sqlite ./cortex.db
+npx @cortex/studio studio --sqlite ./cortex.db
 ```
 
 ## CLI Flags
@@ -24,20 +58,21 @@ npx cortex studio --sqlite ./cortex.db
 | `--data <path>` | JSON memory store path (default `.cortex-memory.json`) |
 | `--traces <path>` | JSON trace store path (default `.cortex-traces.json`) |
 | `--sqlite <path>` | Use SQLite WAL for both memories & traces (Node >= 22.5) |
-| `--seed` | Seed demo memories, conflicts, and a correlated pipeline trace |
+| `--seed` | Seed demo memories, conflicts, and a correlated pipeline trace when empty |
 | `--no-redact` | Disable automatic PII redaction on `remember()` |
 
-## Views (Hotkeys `1`–`9`, `/` search)
+## Screens (Hotkeys `1`–`9`, `P` Playground, `/` search, `Esc` close)
 
-1. **Overview** — KPIs, SVG status ring, clickable trace-kind filters, and per-request stage timelines.
-2. **Memories** — search, filter, edit, archive, supersede, resolve conflicts, consolidate, decay, import/export JSON, inspect `fromStatus → toStatus` transitions, and scrub state with the **Time Travel** ISO picker (`GET /api/memories/:id/at`).
-3. **Formation** — run `remember()` and inspect store/skip/reinforce/conflict decisions.
-4. **Retrieval** — compare `hybrid`, `semantic`, and `lexical` recall with stacked signal-mix bars, rerank deltas, and the click-to-inspect **“Why did Cortex retrieve/reject this memory?”** explainability drawer.
-5. **Context** — budget utilization ring, `available → injected` funnel, dropped reasons, and final prompt copy.
-6. **Request Traces** — proportional **span waterfall**, `correlationId` filtering, **Compare Runs** side-by-side latency diff, and raw log view.
-7. **Diagnostics** — 7-stage failure diagnosis, 14-case eval suite, and A/B experiments (supports custom JSON `ExperimentSample[]`).
-8. **Connectors** — config status and live reachability/latency **Ping** for `local`, `supermemory`, `mem0`, `openai`, and `anthropic` (never exposes API keys).
-9. **Strategy Lab** — 3 tabs: **Custom Pipeline** (mix algorithms per stage & inspect `StrategyStageTrace`), **Replay Debugger** (non-mutating side-by-side Original vs Replay diff via `POST /api/replay`), and **Benchmark & Auto-Tune** (`POST /api/evals/compare`, 16-combo `POST /api/optimize` grid search, and **Load into Strategy Lab**).
+- **Overview (`1`)** — KPIs, status/type distribution, local storage paths, connector state, and recent correlated pipelines.
+- **Playground (`P`)** — live `Input → Remember → Inspect → Query → Recall → Trace` loop with registered strategy dropdowns (`GET /api/strategies/registry`), real candidate scores, final context, and jump to Traces / Replay.
+- **Memories (`2`)** — search, filter, clickable relationships (`supersedes`, `supersededBy`, `mergedFrom`, `conflictsWith`), lifecycle timeline, consolidate/decay preview & apply, import/export JSON, and ISO **Time Travel** scrubber (`GET /api/memories/:id/at`).
+- **Formation (`3`)** — run `remember()` and inspect store/skip/reinforce/conflict decisions.
+- **Retrieval (`4`)** — compare `hybrid`, `semantic`, and `lexical` recall with explainability drawer showing semantic, lexical, recency, importance, rerank, and final scores.
+- **Context (`5`)** — budget utilization ring, `available → injected` funnel, dropped reasons, and final prompt copy.
+- **Request Traces (`6`)** — proportional **span waterfall**, `correlationId` filtering, **Compare Runs**, inline non-mutating **Trace Replay** (`POST /api/traces/:id/replay`, labeled `current_state`), 3-column memory diff (`UNCHANGED` / `NEWLY SELECTED` / `REMOVED`), and **Replay Lineage** tree (`GET /api/traces/:id/lineage`).
+- **Diagnostics (`7`)** — 7-stage failure diagnosis, 14-case eval suite, and A/B experiments (supports custom JSON datasets).
+- **Connectors (`8`)** — config status and live reachability/latency **Ping** for `local`, `supermemory`, `mem0`, `openai`, and `anthropic` (never exposes API keys).
+- **Strategy Lab (`9`)** — 3 tabs: **Custom Pipeline**, **Replay Debugger**, and **Benchmark & Auto-Tune** (16-combo grid search + **Load into Strategy Lab**).
 
 ## License
 

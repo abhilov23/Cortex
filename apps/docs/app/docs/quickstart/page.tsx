@@ -9,9 +9,16 @@ export const metadata: Metadata = {
     "Install Cortex packages, initialize the runtime with tracing, manage lifecycle, build model context, and run evals.",
 };
 
-const INSTALL_CODE = `pnpm install
-pnpm --filter @cortex/storage test
-pnpm --filter @cortex/memory test`;
+const INSTALL_CODE = `# Install published packages from npm
+pnpm add @cortex/core @cortex/storage @cortex/memory
+
+# Optional adapters & tooling
+pnpm add @cortex/adapter-sqlite @cortex/adapter-postgres @cortex/adapter-providers
+pnpm add @cortex/adapter-supermemory @cortex/adapter-mem0
+pnpm add @cortex/mcp
+
+# Launch local-first Cortex Studio DevTools
+npx @cortex/studio studio --seed`;
 
 const SETUP_CODE = `import { Cortex } from "@cortex/core";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";

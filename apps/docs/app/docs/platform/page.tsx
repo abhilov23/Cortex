@@ -620,7 +620,7 @@ export default function PlatformGuidePage() {
         <h2>Using platform APIs from Cortex Studio HTTP</h2>
         <p>
           All platform workflows are also exposed over local HTTP when{" "}
-          <code>npx cortex studio</code> is running at{" "}
+          <code>npx @cortex/studio studio</code> is running at{" "}
           <code>127.0.0.1:4400</code>. See{" "}
           <Link href="/docs/playground#studio">Studio &amp; Portal</Link> for
           the interactive UI tabs and <Link href="/docs/api#studio-api">API Reference</Link>{" "}

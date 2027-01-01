@@ -1,11 +1,40 @@
-# `@cortex/core`
+<p align="center">
+  <a href="https://cortex-three-livid.vercel.app">
+    <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
+  </a>
+</p>
+
+<h1 align="center">@cortex/core</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@cortex/core"><img src="https://img.shields.io/npm/v/@cortex/core?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
+  <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
+</p>
 
 Zero-dependency contracts, runtime orchestrator, conflict detection, resilience helpers, redaction, and trace statistics for the **Cortex** observable memory framework.
+
+**Docs:** [cortex-three-livid.vercel.app](https://cortex-three-livid.vercel.app) · **API Reference:** [/docs/reference](https://cortex-three-livid.vercel.app/docs/reference) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
+
+```text
+  Your Agent / App
+         │
+         ▼
+  ┌─────────────────────────┐
+  │  @cortex/core  (0 deps) │ ◄── Cortex runtime, contracts, hooks, traces
+  └─────────────────────────┘
+         ▲            ▲
+   ┌─────┴────┐ ┌─────┴────────────┐
+   │ @cortex/ │ │ @cortex/memory   │  (@cortex/mcp, @cortex/studio,
+   │ storage  │ │ & adapters       │   @cortex/adapter-*)
+   └──────────┘ └──────────────────┘
+```
 
 ## Install
 
 ```bash
 pnpm add @cortex/core
+# or: npm install @cortex/core
 ```
 
 ## Subpath Exports
@@ -20,7 +49,7 @@ pnpm add @cortex/core
 | `@cortex/core/retrieval` | `Retriever`, `RetrievalQuery` (incl. `scopes[]`), `RetrievalResult`, `RetrievalTrace`, `RetrievalCandidateTrace` (incl. `rerankScore`, `strategy`), `RetrievalStrategy` |
 | `@cortex/core/context` | `ContextBuilder`, `ContextEngineTrace`, `ContextItem` |
 | `@cortex/core/providers` | `LLMProvider`, `EmbeddingProvider`, `withTimeout`, `withRetry`, `CortexProviderError` |
-| `@cortex/core/observability` | `TraceRecord`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
+| `@cortex/core/observability` | `TraceRecord`, `TraceConfigurationSnapshot`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
 | `@cortex/core/strategies` | `SearchStrategy` (`Searcher`), `RankingStrategy` (`Ranker`), `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy` (`Consolidator`), `ConflictResolverStrategy` (`ConflictResolver`), `ForgettingStrategy` (`DecayStrategy`), `ContextSelectionStrategy` (`ContextSelector`), `EvaluatorStrategy` (`Evaluator`), `Tracer`, `MemoryHooks`, `TypedMemoryDefinition`, `EvalCompare*`, `Optimize*`, `StrategyStageTrace` |
 
 ## Usage

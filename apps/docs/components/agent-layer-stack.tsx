@@ -29,7 +29,7 @@ const INTRO: Omit<StackEntry, "num" | "edgeLabel" | "pattern"> = {
   body: "Each stage emits structured traces instead of opaque logs. Hover or click any plate to pin it, or step through with arrow keys.",
   metric: "5 layers · 8 traces",
   emits: ["formation", "retrieval", "context"],
-  snippet: "npx cortex studio --sqlite ./cortex.db",
+  snippet: "npx @cortex/studio studio --sqlite ./cortex.db",
 };
 
 // Ordered bottom (01: Storage) to top (05: Agents)
@@ -102,7 +102,7 @@ const LAYERS: StackEntry[] = [
     body: "Antigravity, Claude, and ChatGPT share seven MCP tools while Cortex Studio streams updates live over SSE at 127.0.0.1:4400.",
     metric: "7 MCP · live SSE",
     emits: ["model_call", "correlationId", "SSE"],
-    snippet: "npx cortex studio --seed",
+    snippet: "npx @cortex/studio studio --seed",
   },
 ];
 

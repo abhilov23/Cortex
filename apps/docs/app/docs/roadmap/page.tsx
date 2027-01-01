@@ -24,7 +24,7 @@ export default function RoadmapPage() {
           <li>Memory versioning &amp; time travel (<code>cortex.memory.history()</code>, <code>cortex.memory.at()</code>), typed schemas (<code>defineMemory()</code>), and all 10 lifecycle hooks.</li>
           <li>Non-mutating Replay Debugger (<code>replayRetrieval()</code>) and benchmarking (<code>cortex.evals.compare()</code>, <code>cortex.eval()</code>, <code>ndcgAtK</code>, <code>duplicateRate</code>, <code>contradictionRate</code>, <code>contextPollution</code>, <code>tokenEfficiency</code>).</li>
           <li>5 zero-dependency adapters: SQLite (WAL + idempotent migrations), Postgres + <code>pgvector</code>, OpenAI-compatible/Anthropic/Ollama, Supermemory, and Mem0.</li>
-          <li><code>@cortex/mcp</code> (12 tools over stdio &amp; HTTP/OpenAPI 3.1), Antigravity/Claude/ChatGPT plugins, and local-first <strong>Cortex Studio</strong> (<code>npx cortex studio</code>) with Relationships, Time Travel, Explainability, Span Waterfall, Replay, Benchmark, and <code>GET /api/runs</code>.</li>
+          <li><code>@cortex/mcp</code> (12 tools over stdio &amp; HTTP/OpenAPI 3.1), Antigravity/Claude/ChatGPT plugins, and local-first <strong>Cortex Studio</strong> (<code>npx @cortex/studio studio</code>) with Relationships, Time Travel, Explainability, Span Waterfall, Replay, Benchmark, and <code>GET /api/runs</code>.</li>
         </ul>
       </section>
 

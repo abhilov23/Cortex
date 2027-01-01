@@ -251,7 +251,7 @@ export function StudioVisualTour() {
         Click any highlighted rail tab (<strong>Overview</strong>, <strong>Playground</strong>,{" "}
         <strong>Memories</strong>, <strong>Context</strong>, <strong>Request Traces</strong>,{" "}
         <strong>Strategy Lab</strong>) to preview the actual panel layout. Sample records and scores
-        above are illustrative schematics mirroring <code>npx cortex studio --seed</code>.
+        above are illustrative schematics mirroring <code>npx @cortex/studio studio --seed</code>.
       </p>
     </div>
   );

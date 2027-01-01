@@ -14,10 +14,10 @@ export const metadata: Metadata = {
 };
 
 const RUN_ALL = `# Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
-npx cortex studio --seed
+npx @cortex/studio studio --seed
 
 # Or persist memories & traces in SQLite WAL with live SSE updates (Node >= 22.5)
-npx cortex studio --sqlite ./cortex.db
+npx @cortex/studio studio --sqlite ./cortex.db
 
 # Or run inside this monorepo directly
 pnpm --filter @cortex/studio studio -- --seed
@@ -29,7 +29,7 @@ pnpm --filter web exec next dev --port 3002
 pnpm --filter docs dev`;
 
 const PLAYGROUND_TRACE_WORKFLOW = `# 1. Start Studio against a clean file with seeded examples
-npx cortex studio --seed --data ./dev-memory.json --traces ./dev-traces.json
+npx @cortex/studio studio --seed --data ./dev-memory.json --traces ./dev-traces.json
 
 # 2. Press P to open Playground
 #    - Remember: "User prefers PostgreSQL for relational transactional workloads."

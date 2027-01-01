@@ -567,7 +567,7 @@ export default function ApiReferencePage() {
       <section className="docs-section" id="studio-api">
         <h2>11. Cortex Studio local HTTP &amp; SSE API</h2>
         <p>
-          When running <code>npx cortex studio</code> (default{" "}
+          When running <code>npx @cortex/studio studio</code> (default{" "}
           <code>http://127.0.0.1:4400</code>), every Studio UI panel is backed
           by these local JSON endpoints:
         </p>

@@ -1,22 +1,49 @@
-# `@cortex/mcp`
+<p align="center">
+  <a href="https://cortex-three-livid.vercel.app">
+    <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
+  </a>
+</p>
+
+<h1 align="center">@cortex/mcp</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@cortex/mcp"><img src="https://img.shields.io/npm/v/@cortex/mcp?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://cortex-three-livid.vercel.app/docs/mcp"><img src="https://img.shields.io/badge/docs-MCP%20%26%20Plugins-0562ef" alt="MCP Docs" /></a>
+  <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
+</p>
 
 Shared **Model Context Protocol (MCP)** stdio and HTTP / OpenAPI 3.1 server for **Cortex**, plus persistent `JsonFileMemoryStore` and `JsonFileTraceStore`.
 
 Backs the `plugins/antigravity`, `plugins/claude`, and `plugins/chatgpt` integrations and streams live traces into `@cortex/studio`.
 
+**Docs:** [cortex-three-livid.vercel.app/docs/mcp](https://cortex-three-livid.vercel.app/docs/mcp) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
+
+```text
+  Antigravity / Claude / ChatGPT
+                │  (stdio or HTTP / OpenAPI 3.1)
+                ▼
+         ┌─────────────┐
+         │ @cortex/mcp │  12 tools
+         └──────┬──────┘
+                ▼
+    .cortex-memory.json + .cortex-traces.json  (or SQLite WAL)
+                │
+                ▼  (live SSE)
+         @cortex/studio (127.0.0.1:4400)
+```
+
 ## Install & Run
 
 ```bash
 pnpm add @cortex/mcp
-
-# Stdio server (MCP hosts)
+# or run directly:
 CORTEX_DATA_PATH=.cortex-memory.json \
 CORTEX_TRACE_PATH=.cortex-traces.json \
-cortex-mcp-stdio
+npx -p @cortex/mcp cortex-mcp-stdio
 
 # HTTP + OpenAPI 3.1 server (default port 3333)
 CORTEX_API_KEY=optional-secret \
-cortex-mcp-http
+npx -p @cortex/mcp cortex-mcp-http
 ```
 
 Pass `CORTEX_SQLITE_PATH=./cortex.db` (Node >= 22.5) to back MCP directly with `@cortex/adapter-sqlite`.

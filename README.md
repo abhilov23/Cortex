@@ -2,9 +2,39 @@
   <img src="./assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
 </p>
 
+<p align="center">
+  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/Docs-cortex--three--livid.vercel.app-0562ef?style=flat-square" alt="Live Documentation" /></a>
+  <a href="https://www.npmjs.com/package/@cortex/core"><img src="https://img.shields.io/npm/v/@cortex/core?color=0562ef&label=%40cortex%2Fcore&style=flat-square" alt="npm @cortex/core" /></a>
+  <a href="https://www.npmjs.com/package/@cortex/studio"><img src="https://img.shields.io/npm/v/@cortex/studio?color=0562ef&label=%40cortex%2Fstudio&style=flat-square" alt="npm @cortex/studio" /></a>
+  <a href="https://github.com/abhilov23/Cortex/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b1b41?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://cortex-three-livid.vercel.app">Documentation Website</a></strong> &middot;
+  <a href="https://cortex-three-livid.vercel.app/docs/playground">Cortex Studio Preview</a> &middot;
+  <a href="https://cortex-three-livid.vercel.app/docs/reference">API Reference</a> &middot;
+  <a href="https://www.npmjs.com/org/cortex">npm @cortex/* Packages</a>
+</p>
+
 # Cortex
 
 ### Observable, composable, and reliable memory infrastructure for AI agents.
+
+```text
+  Design ──► Run ──► Observe ──► Evaluate ──► Optimize ──┐
+     ▲                                                   │
+     └───────────────────────────────────────────────────┘
+
+  Your Agent / MCP / Playground
+              │
+              ▼
+       @cortex/core  (0 deps · runtime, contracts, hooks, traces)
+        ├── @cortex/storage  (in-memory store, trace store, vector store)
+        ├── @cortex/memory   (27 strategies, ContextEngine, replay, evals, optimizer)
+        ├── @cortex/mcp      (12-tool stdio + HTTP/OpenAPI 3.1 server)
+        ├── @cortex/studio   (local-first DevTools at 127.0.0.1:4400)
+        └── @cortex/adapter-{sqlite,postgres,providers,supermemory,mem0}
+```
 
 Cortex is an open-source, model-independent memory framework designed to provide AI agents with persistent, adaptive, and reliable memory, alongside native developer tools for inspecting, debugging, evaluating, and improving memory behavior.
 
@@ -29,7 +59,7 @@ Cortex consists of two complementary systems:
 | [`packages/storage`](./packages/storage/README.md) (`@cortex/storage`) | `InMemoryStore` (org/app/ns/user/agent/session filtering), `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
 | [`packages/memory`](./packages/memory/README.md) (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, **22+ pluggable strategies**, **5 conflict resolvers** (`KeepBoth`, `SupersedeOld`, `PreferRecent`, `PreferHighConfidence`, `Custom`), non-mutating `replayRetrieval`, `benchmarkPipelines`, `optimizePipeline`, `CortexEvaluator`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
 | [`packages/mcp`](./packages/mcp/README.md) (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (**12 tools** incl. `cortex_get_traces`, `cortex_memory_history`, `cortex_memory_at`, `cortex_replay`, `cortex_eval_compare`, `cortex_optimize`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
-| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with Blueprint Navy UI, span waterfall, SVG rings, Time Travel ISO scrubber, Retrieval Explainability drawer, **Strategy Lab (`9`)** (Custom Pipeline, side-by-side **Replay Debugger**, **Benchmark & Auto-Tune**), Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
+| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with **Memory Playground (`P`)**, inline **Trace Replay / Time Travel & Lineage**, Blueprint Navy UI, span waterfall, SVG rings, ISO scrubber, Retrieval Explainability drawer, **Strategy Lab (`9`)**, Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
 | [`packages/adapter-providers`](./packages/adapter-providers/README.md) | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
 | [`packages/adapter-sqlite`](./packages/adapter-sqlite/README.md) | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
 | [`packages/adapter-postgres`](./packages/adapter-postgres/README.md) | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
@@ -41,7 +71,14 @@ Cortex consists of two complementary systems:
 | `apps/playground` | 7-view **Cortex Portal** browser debugger |
 
 ```bash
-# Install, typecheck, build all 15 workspaces & run all 84 tests (27 test files)
+# Install from npm (in your own project)
+pnpm add @cortex/core @cortex/storage @cortex/memory
+# Optional adapters & tooling:
+pnpm add @cortex/adapter-sqlite @cortex/adapter-postgres @cortex/adapter-providers
+pnpm add @cortex/mcp @cortex/adapter-supermemory @cortex/adapter-mem0
+npx @cortex/studio studio --seed
+
+# Or develop inside this monorepo
 pnpm install
 pnpm check-types
 pnpm build
