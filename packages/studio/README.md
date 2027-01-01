@@ -16,22 +16,13 @@ Local-first, account-free DevTools UI for **Cortex** — inspired by Prisma Stud
 
 **Interactive UI Preview & Docs:** [cortex-three-livid.vercel.app/docs/playground](https://cortex.abhilov.me/docs/playground) · **API:** [/docs/api#studio-api](https://cortex.abhilov.me/docs/api#studio-api)
 
-```text
-  Your App / MCP / Playground
-               │
-               ▼
-        Cortex Runtime (@abhilov/cortex-core + @abhilov/cortex-memory)
-               │
-               ▼
-   .cortex-memory.json + .cortex-traces.json   (or SQLite WAL)
-               │  (live SSE /api/events)
-               ▼
-   Cortex Studio UI (http://127.0.0.1:4400)
-     ├── Overview (1)        ├── Context (5)
-     ├── Playground (P)      ├── Request Traces & Replay (6)
-     ├── Memories (2)        ├── Diagnostics (7)
-     ├── Formation (3)       ├── Connectors (8)
-     └── Retrieval (4)       └── Strategy Lab (9)
+```mermaid
+flowchart TD
+  Client["Your App / MCP / Playground"] --> Runtime["Cortex Runtime (@abhilov/cortex-core + @abhilov/cortex-memory)"]
+  Runtime --> Store[".cortex-memory.json + .cortex-traces.json (or SQLite WAL)"]
+  Store -->|"live SSE /api/events"| Studio["Cortex Studio UI (http://127.0.0.1:4400)"]
+  Studio --> Inspect["Overview (1) · Playground (P) · Memories (2) · Formation (3) · Retrieval (4)"]
+  Studio --> Verify["Context (5) · Request Traces & Replay (6) · Diagnostics (7) · Connectors (8) · Strategy Lab (9)"]
 ```
 
 ## Launch

@@ -20,20 +20,19 @@
 
 ### Observable, composable, and reliable memory infrastructure for AI agents.
 
-```text
-  Design ──► Run ──► Observe ──► Evaluate ──► Optimize ──┐
-     ▲                                                   │
-     └───────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  D["Design"] --> R["Run"] --> O["Observe"] --> E["Evaluate"] --> OP["Optimize"] --> D
+```
 
-  Your Agent / MCP / Playground
-              │
-              ▼
-       @abhilov/cortex-core  (0 deps · runtime, contracts, hooks, traces)
-        ├── @abhilov/cortex-storage  (in-memory store, trace store, vector store)
-        ├── @abhilov/cortex-memory   (27 strategies, ContextEngine, replay, evals, optimizer)
-        ├── @abhilov/cortex-mcp      (12-tool stdio + HTTP/OpenAPI 3.1 server)
-        ├── @abhilov/cortex-studio   (local-first DevTools at 127.0.0.1:4400)
-        └── @abhilov/cortex-adapter-{sqlite,postgres,providers,supermemory,mem0}
+```mermaid
+flowchart TD
+  App["Your Agent / MCP / Playground"] --> Core["@abhilov/cortex-core (0 deps)"]
+  Core --> Storage["@abhilov/cortex-storage"]
+  Core --> Memory["@abhilov/cortex-memory (27 strategies)"]
+  Core --> MCP["@abhilov/cortex-mcp (12 tools)"]
+  Core --> Studio["@abhilov/cortex-studio (127.0.0.1:4400)"]
+  Core --> Adapters["@abhilov/cortex-adapter-{sqlite,postgres,providers,supermemory,mem0}"]
 ```
 
 Cortex is an open-source, model-independent memory framework designed to provide AI agents with persistent, adaptive, and reliable memory, alongside native developer tools for inspecting, debugging, evaluating, and improving memory behavior.

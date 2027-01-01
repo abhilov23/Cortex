@@ -16,11 +16,11 @@ Zero-dependency SQLite WAL storage adapter for **Cortex** using Node's built-in 
 
 **Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex.abhilov.me/docs/guides/custom-former)
 
-```text
-  @abhilov/cortex-core ──► SqliteMemoryStore / SqliteTraceStore
-                          │
-                          ▼
-               cortex.db (WAL mode) ──► live SSE in @abhilov/cortex-studio
+```mermaid
+flowchart LR
+  Core["@abhilov/cortex-core"] --> Adapter["SqliteMemoryStore / SqliteTraceStore"]
+  Adapter --> DB["cortex.db (WAL mode)"]
+  DB -->|"live SSE"| Studio["@abhilov/cortex-studio"]
 ```
 
 ## Install

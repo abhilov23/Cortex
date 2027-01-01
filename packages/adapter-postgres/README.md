@@ -16,11 +16,10 @@ Zero-dependency Postgres + `pgvector` adapter for **Cortex**. Uses a duck-typed 
 
 **Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex.abhilov.me/docs/guides/custom-former)
 
-```text
-  @abhilov/cortex-core ──► PostgresMemoryStore / PostgresVectorStore
-                          │
-                          ▼
-            PostgreSQL + pgvector (HNSW index)
+```mermaid
+flowchart LR
+  Core["@abhilov/cortex-core"] --> Adapter["PostgresMemoryStore / PostgresVectorStore"]
+  Adapter --> PG["PostgreSQL + pgvector (HNSW index)"]
 ```
 
 ## Install

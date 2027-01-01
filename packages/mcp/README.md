@@ -18,18 +18,11 @@ Backs the `plugins/antigravity`, `plugins/claude`, and `plugins/chatgpt` integra
 
 **Docs:** [cortex-three-livid.vercel.app/docs/mcp](https://cortex.abhilov.me/docs/mcp) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
 
-```text
-  Antigravity / Claude / ChatGPT
-                │  (stdio or HTTP / OpenAPI 3.1)
-                ▼
-         ┌─────────────┐
-         │ @abhilov/cortex-mcp │  12 tools
-         └──────┬──────┘
-                ▼
-    .cortex-memory.json + .cortex-traces.json  (or SQLite WAL)
-                │
-                ▼  (live SSE)
-         @abhilov/cortex-studio (127.0.0.1:4400)
+```mermaid
+flowchart TD
+  Hosts["Antigravity / Claude / ChatGPT"] -->|"stdio or HTTP / OpenAPI 3.1"| MCP["@abhilov/cortex-mcp (12 tools)"]
+  MCP --> Store[".cortex-memory.json + .cortex-traces.json (or SQLite WAL)"]
+  Store -->|"live SSE"| Studio["@abhilov/cortex-studio (127.0.0.1:4400)"]
 ```
 
 ## Install & Run

@@ -16,18 +16,12 @@ Zero-dependency contracts, runtime orchestrator, conflict detection, resilience 
 
 **Docs:** [cortex-three-livid.vercel.app](https://cortex.abhilov.me) · **API Reference:** [/docs/reference](https://cortex.abhilov.me/docs/reference) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
 
-```text
-  Your Agent / App
-         │
-         ▼
-  ┌──────────────────────────────┐
-  │ @abhilov/cortex-core (0 dep) │ ◄── Cortex runtime, contracts, hooks, traces
-  └──────────────────────────────┘
-           ▲              ▲
-   ┌───────┴───────┐ ┌────┴───────────────────┐
-   │ @abhilov/     │ │ @abhilov/cortex-memory │  (cortex-mcp, cortex-studio,
-   │ cortex-storage│ │ & adapters             │   cortex-adapter-*)
-   └───────────────┘ └────────────────────────┘
+```mermaid
+flowchart TD
+  App["Your Agent / App"] --> Core["@abhilov/cortex-core (0 deps · contracts, hooks, traces)"]
+  Storage["@abhilov/cortex-storage"] --> Core
+  Memory["@abhilov/cortex-memory & adapters"] --> Core
+  Tools["@abhilov/cortex-mcp & @abhilov/cortex-studio"] --> Core
 ```
 
 ## Install

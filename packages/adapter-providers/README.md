@@ -16,11 +16,11 @@ Zero-dependency LLM and embedding provider adapters for **Cortex** — supportin
 
 **Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex.abhilov.me/docs/guides/custom-former)
 
-```text
-  Cortex Runtime
-     ├── LLMProvider       ──► OpenAI / Ollama / vLLM / Groq / Anthropic
-     ├── EmbeddingProvider ──► OpenAICompatibleEmbedder
-     └── MemoryFormer      ──► LLMMemoryFormer (emits model_call traces)
+```mermaid
+flowchart LR
+  Runtime["Cortex Runtime"] --> LLM["LLMProvider -> OpenAI / Ollama / vLLM / Groq / Anthropic"]
+  Runtime --> Emb["EmbeddingProvider -> OpenAICompatibleEmbedder"]
+  Runtime --> Form["MemoryFormer -> LLMMemoryFormer (model_call traces)"]
 ```
 
 ## Install

@@ -16,11 +16,11 @@ Built-in in-memory adapters implementing the `MemoryStore`, `TraceStore` (with o
 
 **Docs:** [cortex-three-livid.vercel.app](https://cortex.abhilov.me) · **Architecture:** [/docs/architecture](https://cortex.abhilov.me/docs/architecture) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
 
-```text
-  @abhilov/cortex-core contracts
-         ├── MemoryStore   ──► InMemoryStore       (6-level scope filtering)
-         ├── TraceStore    ──► InMemoryTraceStore  (live sink fan-out)
-         └── VectorStore   ──► InMemoryVectorStore (cosine similarity)
+```mermaid
+flowchart LR
+  Core["@abhilov/cortex-core"] --> MS["MemoryStore -> InMemoryStore (6-level scope)"]
+  Core --> TS["TraceStore -> InMemoryTraceStore (sink fan-out)"]
+  Core --> VS["VectorStore -> InMemoryVectorStore (cosine)"]
 ```
 
 ## Install

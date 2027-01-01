@@ -16,10 +16,17 @@ Complete observable memory, lifecycle, context, diagnostics, evaluation, strateg
 
 **Docs:** [cortex-three-livid.vercel.app](https://cortex.abhilov.me) · **Designing Memory:** [/docs/designing-memory](https://cortex.abhilov.me/docs/designing-memory) · **Evals:** [/docs/evaluations](https://cortex.abhilov.me/docs/evaluations)
 
-```text
-  Remember: Input ─► Extract ─► Classify ─► Dedup ─► Conflict ─► Store ─► Index
-  Recall:   Query ─► Process ─► Candidates ─► Retrieve ─► Rank ─► Filter ─► Context
-  Observe:  Trace ─► Replay ─► Evaluate (P@K, R@K, MRR, nDCG) ─► Optimize
+```mermaid
+flowchart LR
+  subgraph Remember["Remember Pipeline"]
+    R1["Input"] --> R2["Extract"] --> R3["Classify"] --> R4["Dedup"] --> R5["Conflict"] --> R6["Store"] --> R7["Index"]
+  end
+  subgraph Recall["Recall Pipeline"]
+    Q1["Query"] --> Q2["Process"] --> Q3["Candidates"] --> Q4["Retrieve"] --> Q5["Rank"] --> Q6["Filter"] --> Q7["Context"]
+  end
+  subgraph Loop["Observability Loop"]
+    L1["Trace"] --> L2["Replay"] --> L3["Evaluate"] --> L4["Optimize"]
+  end
 ```
 
 ## Install
