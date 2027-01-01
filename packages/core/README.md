@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://cortex-three-livid.vercel.app">
+  <a href="https://cortex.abhilov.me">
     <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
   </a>
 </p>
@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@abhilov/cortex-core"><img src="https://img.shields.io/npm/v/@abhilov/cortex-core?color=0562ef&label=npm" alt="npm version" /></a>
-  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
+  <a href="https://cortex.abhilov.me"><img src="https://img.shields.io/badge/docs-cortex.abhilov.me-0562ef" alt="Documentation" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
 
 Zero-dependency contracts, runtime orchestrator, conflict detection, resilience helpers, redaction, and trace statistics for the **Cortex** observable memory framework.
 
-**Docs:** [cortex-three-livid.vercel.app](https://cortex-three-livid.vercel.app) · **API Reference:** [/docs/reference](https://cortex-three-livid.vercel.app/docs/reference) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
+**Docs:** [cortex-three-livid.vercel.app](https://cortex.abhilov.me) · **API Reference:** [/docs/reference](https://cortex.abhilov.me/docs/reference) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
 
 ```text
   Your Agent / App

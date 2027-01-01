@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://cortex-three-livid.vercel.app">
+  <a href="https://cortex.abhilov.me">
     <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
   </a>
 </p>
@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@abhilov/cortex-storage"><img src="https://img.shields.io/npm/v/@abhilov/cortex-storage?color=0562ef&label=npm" alt="npm version" /></a>
-  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
+  <a href="https://cortex.abhilov.me"><img src="https://img.shields.io/badge/docs-cortex.abhilov.me-0562ef" alt="Documentation" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
 
 Built-in in-memory adapters implementing the `MemoryStore`, `TraceStore` (with observer sinks), and `VectorStore` contracts from `@abhilov/cortex-core`.
 
-**Docs:** [cortex-three-livid.vercel.app](https://cortex-three-livid.vercel.app) · **Architecture:** [/docs/architecture](https://cortex-three-livid.vercel.app/docs/architecture) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
+**Docs:** [cortex-three-livid.vercel.app](https://cortex.abhilov.me) · **Architecture:** [/docs/architecture](https://cortex.abhilov.me/docs/architecture) · **Repo:** [github.com/abhilov23/Cortex](https://github.com/abhilov23/Cortex)
 
 ```text
   @abhilov/cortex-core contracts

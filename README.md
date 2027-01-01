@@ -3,16 +3,16 @@
 </p>
 
 <p align="center">
-  <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/Docs-cortex--three--livid.vercel.app-0562ef?style=flat-square" alt="Live Documentation" /></a>
+  <a href="https://cortex.abhilov.me"><img src="https://img.shields.io/badge/Docs-cortex.abhilov.me-0562ef?style=flat-square" alt="Live Documentation" /></a>
   <a href="https://www.npmjs.com/package/@abhilov/cortex-core"><img src="https://img.shields.io/npm/v/@abhilov/cortex-core?color=0562ef&label=%40abhilov%2Fcortex-core&style=flat-square" alt="npm @abhilov/cortex-core" /></a>
   <a href="https://www.npmjs.com/package/@abhilov/cortex-studio"><img src="https://img.shields.io/npm/v/@abhilov/cortex-studio?color=0562ef&label=%40abhilov%2Fcortex-studio&style=flat-square" alt="npm @abhilov/cortex-studio" /></a>
   <a href="https://github.com/abhilov23/Cortex/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b1b41?style=flat-square" alt="MIT License" /></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://cortex-three-livid.vercel.app">Documentation Website</a></strong> &middot;
-  <a href="https://cortex-three-livid.vercel.app/docs/playground">Cortex Studio Preview</a> &middot;
-  <a href="https://cortex-three-livid.vercel.app/docs/reference">API Reference</a> &middot;
+  <strong><a href="https://cortex.abhilov.me">Documentation Website</a></strong> &middot;
+  <a href="https://cortex.abhilov.me/docs/playground">Cortex Studio Preview</a> &middot;
+  <a href="https://cortex.abhilov.me/docs/reference">API Reference</a> &middot;
   <a href="https://www.npmjs.com/~abhilov">npm @abhilov/cortex-* Packages</a>
 </p>
 

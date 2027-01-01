@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://cortex-three-livid.vercel.app/docs/guides/custom-former">
+  <a href="https://cortex.abhilov.me/docs/guides/custom-former">
     <img src="https://raw.githubusercontent.com/abhilov23/Cortex/main/assets/cortex-github-card.jpg" alt="Cortex — Observable memory for AI agents" width="100%" />
   </a>
 </p>
@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-providers"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-providers?color=0562ef&label=npm" alt="npm version" /></a>
-  <a href="https://cortex-three-livid.vercel.app/docs/guides/custom-former"><img src="https://img.shields.io/badge/docs-Adapters-0562ef" alt="Docs" /></a>
+  <a href="https://cortex.abhilov.me/docs/guides/custom-former"><img src="https://img.shields.io/badge/docs-Adapters-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
 
 Zero-dependency LLM and embedding provider adapters for **Cortex** — supporting **OpenAI**, **Ollama** (or any OpenAI-compatible server), and **Anthropic**.
 
-**Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex-three-livid.vercel.app/docs/guides/custom-former)
+**Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex.abhilov.me/docs/guides/custom-former)
 
 ```text
   Cortex Runtime
