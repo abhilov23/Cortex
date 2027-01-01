@@ -69,11 +69,17 @@ export class MemoryConsolidator {
     const dryRun = options.dryRun ?? false;
     const at = this.now();
 
-    const active = await this.store.list({
+    const scopedAll = await this.store.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
+      namespace: scope.namespace,
       userId: scope.userId,
       agentId: scope.agentId,
       sessionId: scope.sessionId,
-      status: "active",
+    });
+    const active = scopedAll.filter((m) => {
+      const s = m.status ?? "active";
+      return s === "active" || s === "reinforced" || s === "consolidated";
     });
 
     const vectors = new Map<string, number[]>();

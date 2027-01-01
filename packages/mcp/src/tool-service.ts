@@ -174,9 +174,12 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
             "model_call",
           ],
         },
-        correlationId: { type: "string" },
+        organizationId: { type: "string" },
+        applicationId: { type: "string" },
         namespace: { type: "string" },
         userId: { type: "string" },
+        agentId: { type: "string" },
+        correlationId: { type: "string" },
         limit: { type: "number", default: 50 },
       },
     },
@@ -512,8 +515,11 @@ export class CortexToolService {
             typeof rawArgs.correlationId === "string"
               ? rawArgs.correlationId
               : undefined,
+          organizationId: scope.organizationId,
+          applicationId: scope.applicationId,
           namespace: scope.namespace,
           userId: scope.userId,
+          agentId: scope.agentId,
           limit: typeof rawArgs.limit === "number" ? rawArgs.limit : 50,
         });
         return { count: traces.length, traces };

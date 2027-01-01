@@ -446,16 +446,22 @@ export function createStudioServer(service: StudioService): Server {
       if (method === "GET" && path === "/api/traces") {
         const kind = url.searchParams.get("kind")?.trim() as TraceRecordKind | undefined;
         const correlationId = url.searchParams.get("correlationId")?.trim() || undefined;
+        const organizationId = url.searchParams.get("organizationId")?.trim() || undefined;
+        const applicationId = url.searchParams.get("applicationId")?.trim() || undefined;
         const userId = url.searchParams.get("userId")?.trim() || undefined;
         const namespace = url.searchParams.get("namespace")?.trim() || undefined;
+        const agentId = url.searchParams.get("agentId")?.trim() || undefined;
         const limitRaw = Number(url.searchParams.get("limit") ?? "200");
         const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 200;
 
         const traces = await service.listTraces({
           kind: kind || undefined,
           correlationId,
+          organizationId,
+          applicationId,
           userId,
           namespace,
+          agentId,
           limit,
         });
         sendJson(res, 200, { count: traces.length, traces });

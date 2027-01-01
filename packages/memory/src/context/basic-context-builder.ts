@@ -96,6 +96,9 @@ export class BasicContextBuilder implements ContextBuilder {
     const startedAt = performance.now();
 
     const available = await this.store.list({
+      organizationId: request.scope.organizationId,
+      applicationId: request.scope.applicationId,
+      namespace: request.scope.namespace,
       userId: request.scope.userId,
       agentId: request.scope.agentId,
       sessionId: request.scope.sessionId,

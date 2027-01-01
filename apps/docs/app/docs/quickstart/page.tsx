@@ -131,7 +131,7 @@ export default function QuickstartPage() {
         <h2>Prerequisites</h2>
         <p>
           The Cortex monorepo targets Node.js 22.5+ and pnpm 11, using
-          TypeScript strict mode and Vitest for unit and integration tests (82
+          TypeScript strict mode and Vitest for unit and integration tests (83
           tests across 27 test files).
         </p>
         <CodeBlock filename="terminal" code={INSTALL_CODE} />

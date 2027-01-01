@@ -35,15 +35,33 @@ export class InMemoryTraceStore implements TraceStore {
       result = result.filter((entry) => entry.kind === filter.kind);
     }
 
-    if (filter.userId !== undefined) {
+    if (filter.organizationId !== undefined) {
       result = result.filter(
-        (entry) => entry.scope?.userId === filter.userId,
+        (entry) => entry.scope?.organizationId === filter.organizationId,
+      );
+    }
+
+    if (filter.applicationId !== undefined) {
+      result = result.filter(
+        (entry) => entry.scope?.applicationId === filter.applicationId,
       );
     }
 
     if (filter.namespace !== undefined) {
       result = result.filter(
         (entry) => entry.scope?.namespace === filter.namespace,
+      );
+    }
+
+    if (filter.userId !== undefined) {
+      result = result.filter(
+        (entry) => entry.scope?.userId === filter.userId,
+      );
+    }
+
+    if (filter.agentId !== undefined) {
+      result = result.filter(
+        (entry) => entry.scope?.agentId === filter.agentId,
       );
     }
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Cortex } from "@cortex/core";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { MemoryConsolidator } from "../consolidation";
+import { MemoryDecayEngine } from "../decay";
 import { CortexEvaluator } from "../eval";
 import { BasicMemoryFormer } from "../formation";
+import { MemoryGovernance } from "../privacy";
 import { buildReplaySpec, replayRetrieval } from "../replay";
 import { LocalHashEmbedder } from "../retrieval";
 import {
@@ -203,5 +206,47 @@ describe("Observable Memory Infrastructure (V4)", () => {
     expect(opt.evaluatedCount).toBe(16);
     expect(opt.recommended.search).toBeTruthy();
     expect(opt.metrics.recallAtK).toBeGreaterThanOrEqual(0);
+  });
+
+  it("isolates governance purge/export, consolidator, decay, and TraceFilter across org/app/agent and reinforced records", async () => {
+    const store = new InMemoryStore();
+    const traceStore = new InMemoryTraceStore();
+    const now = new Date("2027-01-01T00:00:00Z");
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      searcher: new HybridSearch(),
+      traceStore,
+      now: () => now,
+    });
+
+    const scopeA = { organizationId: "org_a", applicationId: "app_1", namespace: "prod", userId: "u1", agentId: "ag_1" };
+    const scopeB = { organizationId: "org_b", applicationId: "app_1", namespace: "prod", userId: "u1", agentId: "ag_2" };
+
+    // Reinforce a memory in org_a so its status transitions active -> reinforced
+    await cortex.remember({ content: "Org A prefers TypeScript for APIs.", scope: scopeA });
+    await cortex.remember({ content: "Org A prefers TypeScript for APIs.", scope: scopeA });
+    await cortex.remember({ content: "Org B prefers Rust for APIs.", scope: scopeB });
+
+    const traceA = await traceStore.list({ organizationId: "org_a", applicationId: "app_1", agentId: "ag_1" });
+    const traceB = await traceStore.list({ organizationId: "org_b", agentId: "ag_2" });
+    expect(traceA.length).toBeGreaterThan(0);
+    expect(traceB.length).toBeGreaterThan(0);
+    expect(traceA.every((t) => t.scope?.organizationId === "org_a")).toBe(true);
+
+    // Consolidator & Decay must evaluate reinforced records in org_a without touching org_b
+    const consolidator = new MemoryConsolidator({ store, traceStore, now: () => now });
+    const consol = await consolidator.consolidate(scopeA, { dryRun: true });
+    expect(consol.evaluatedCount).toBe(1);
+
+    const decay = new MemoryDecayEngine({ store, traceStore, now: () => now });
+    const decayReport = await decay.evaluate(scopeA);
+    expect(decayReport.evaluatedCount).toBe(1);
+
+    // Governance purgeScope must only delete org_a, leaving org_b intact
+    const gov = new MemoryGovernance({ store, traceStore, now: () => now });
+    const deleted = await gov.purgeScope({ organizationId: "org_a", userId: "u1" });
+    expect(deleted).toBe(1);
+    expect(await store.list({ organizationId: "org_b", userId: "u1" })).toHaveLength(1);
   });
 });

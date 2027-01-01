@@ -1,5 +1,12 @@
 {
   "name": "Cortex",
+  "description": "Observable, composable, and reliable memory infrastructure for AI agents.",
+  "license": "MIT",
+  "homepage": "https://github.com/abhilov23/Cortex",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhilov23/Cortex.git"
+  },
   "private": true,
   "scripts": {
     "build": "turbo run build",

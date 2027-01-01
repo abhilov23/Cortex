@@ -5,7 +5,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --clean --external @cortex/core && tsc -p tsconfig.build.json",
     "test": "vitest run",
@@ -20,5 +22,12 @@
   "devDependencies": {
     "@types/node": "26.4.1",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/abhilov23/Cortex",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhilov23/Cortex.git",
+    "directory": "packages/adapter-mem0"
   }
 }

@@ -109,6 +109,8 @@ export class SqliteMemoryStore implements MemoryStore {
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS cortex_memories (
         id TEXT PRIMARY KEY,
+        organization_id TEXT,
+        application_id TEXT,
         namespace TEXT,
         user_id TEXT,
         agent_id TEXT,
@@ -120,9 +122,19 @@ export class SqliteMemoryStore implements MemoryStore {
         updated_at TEXT NOT NULL,
         payload TEXT NOT NULL
       );
-      CREATE INDEX IF NOT EXISTS idx_cortex_mem_scope ON cortex_memories (namespace, user_id, agent_id, session_id);
       CREATE INDEX IF NOT EXISTS idx_cortex_mem_status ON cortex_memories (status);
     `);
+    // Idempotent column migration for databases created before hierarchical scopes
+    for (const col of ["organization_id", "application_id"]) {
+      try {
+        this.db.exec(`ALTER TABLE cortex_memories ADD COLUMN ${col} TEXT;`);
+      } catch {
+        // Column already exists
+      }
+    }
+    this.db.exec(
+      "CREATE INDEX IF NOT EXISTS idx_cortex_mem_scope ON cortex_memories (organization_id, application_id, namespace, user_id, agent_id, session_id);",
+    );
   }
 
   close(): void {
@@ -133,11 +145,13 @@ export class SqliteMemoryStore implements MemoryStore {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO cortex_memories
-         (id, namespace, user_id, agent_id, session_id, type, status, source, created_at, updated_at, payload)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, organization_id, application_id, namespace, user_id, agent_id, session_id, type, status, source, created_at, updated_at, payload)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         memory.id,
+        memory.scope.organizationId ?? null,
+        memory.scope.applicationId ?? null,
         memory.scope.namespace ?? null,
         memory.scope.userId ?? null,
         memory.scope.agentId ?? null,
@@ -182,6 +196,14 @@ export class SqliteMemoryStore implements MemoryStore {
   async list(query: MemoryQuery): Promise<Memory[]> {
     const clauses: string[] = [];
     const params: Array<string> = [];
+    if (query.organizationId !== undefined) {
+      clauses.push("organization_id = ?");
+      params.push(query.organizationId);
+    }
+    if (query.applicationId !== undefined) {
+      clauses.push("application_id = ?");
+      params.push(query.applicationId);
+    }
     if (query.namespace !== undefined) {
       clauses.push("namespace = ?");
       params.push(query.namespace);
@@ -257,14 +279,27 @@ export class SqliteTraceStore implements TraceStore {
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL,
         correlation_id TEXT,
+        organization_id TEXT,
+        application_id TEXT,
         namespace TEXT,
         user_id TEXT,
+        agent_id TEXT,
         timestamp TEXT NOT NULL,
         payload TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_cortex_tr_corr ON cortex_traces (correlation_id);
       CREATE INDEX IF NOT EXISTS idx_cortex_tr_kind ON cortex_traces (kind);
     `);
+    for (const col of ["organization_id", "application_id", "agent_id"]) {
+      try {
+        this.db.exec(`ALTER TABLE cortex_traces ADD COLUMN ${col} TEXT;`);
+      } catch {
+        // Column already exists
+      }
+    }
+    this.db.exec(
+      "CREATE INDEX IF NOT EXISTS idx_cortex_tr_scope ON cortex_traces (organization_id, application_id, namespace, user_id, agent_id);",
+    );
   }
 
   close(): void {
@@ -279,15 +314,18 @@ export class SqliteTraceStore implements TraceStore {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO cortex_traces
-         (id, kind, correlation_id, namespace, user_id, timestamp, payload)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (id, kind, correlation_id, organization_id, application_id, namespace, user_id, agent_id, timestamp, payload)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         entry.id,
         entry.kind,
         entry.correlationId ?? null,
+        entry.scope?.organizationId ?? null,
+        entry.scope?.applicationId ?? null,
         entry.scope?.namespace ?? null,
         entry.scope?.userId ?? null,
+        entry.scope?.agentId ?? null,
         entry.timestamp.toISOString(),
         serialized,
       );
@@ -305,6 +343,14 @@ export class SqliteTraceStore implements TraceStore {
       clauses.push("correlation_id = ?");
       params.push(filter.correlationId);
     }
+    if (filter.organizationId) {
+      clauses.push("organization_id = ?");
+      params.push(filter.organizationId);
+    }
+    if (filter.applicationId) {
+      clauses.push("application_id = ?");
+      params.push(filter.applicationId);
+    }
     if (filter.namespace) {
       clauses.push("namespace = ?");
       params.push(filter.namespace);
@@ -312,6 +358,10 @@ export class SqliteTraceStore implements TraceStore {
     if (filter.userId) {
       clauses.push("user_id = ?");
       params.push(filter.userId);
+    }
+    if (filter.agentId) {
+      clauses.push("agent_id = ?");
+      params.push(filter.agentId);
     }
     const limitSql =
       filter.limit && filter.limit > 0 ? ` LIMIT ${Math.floor(filter.limit)}` : "";

@@ -188,17 +188,30 @@ export class StudioService {
 
   async getOverview(scope: MemoryScope = {}) {
     const memories = await this.store.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
       namespace: scope.namespace,
       userId: scope.userId,
       agentId: scope.agentId,
       sessionId: scope.sessionId,
     });
-    const traces = await this.traceStore.list({ limit: 500 });
+    const traces = await this.traceStore.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
+      namespace: scope.namespace,
+      userId: scope.userId,
+      agentId: scope.agentId,
+      limit: 500,
+    });
     const conflicts = await this.lifecycle.listConflicts(scope);
     const stats = aggregateTraceStats(traces);
 
     const byStatus: Record<string, number> = {
+      candidate: 0,
       active: 0,
+      reinforced: 0,
+      consolidated: 0,
+      decayed: 0,
       superseded: 0,
       archived: 0,
       expired: 0,
@@ -225,6 +238,8 @@ export class StudioService {
   }
 
   async listMemories(params: {
+    organizationId?: string;
+    applicationId?: string;
     namespace?: string;
     userId?: string;
     agentId?: string;
@@ -236,6 +251,8 @@ export class StudioService {
     conflictsOnly?: boolean;
   }): Promise<{ count: number; memories: Memory[] }> {
     const raw = await this.store.list({
+      organizationId: params.organizationId || undefined,
+      applicationId: params.applicationId || undefined,
       namespace: params.namespace || undefined,
       userId: params.userId || undefined,
       agentId: params.agentId || undefined,

@@ -21,7 +21,7 @@ pnpm --filter web exec next dev --port 3002
 # Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Typecheck, build all 15 workspaces & run all 82 tests
+# Typecheck, build all 15 workspaces & run all 83 tests
 pnpm check-types
 pnpm build
 pnpm test`;

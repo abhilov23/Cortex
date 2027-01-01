@@ -5,7 +5,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "bin": {
     "cortex-mcp-stdio": "./dist/bin/stdio.js",
     "cortex-mcp-http": "./dist/bin/http.js"
@@ -13,7 +15,10 @@
   "publishConfig": {
     "access": "public",
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "scripts": {
@@ -34,5 +39,12 @@
   "devDependencies": {
     "@types/node": "26.4.1",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/abhilov23/Cortex",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhilov23/Cortex.git",
+    "directory": "packages/mcp"
   }
 }

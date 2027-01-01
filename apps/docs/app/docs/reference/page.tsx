@@ -347,7 +347,7 @@ export default function FunctionReferencePage() {
               <tr>
                 <td><code>MemoryGovernance</code></td>
                 <td><code>exportMemories(scope)</code>, <code>purgeExpired(scope)</code>, <code>purgeScope(scope)</code>.</td>
-                <td>Emits audited <code>storage</code> traces (<code>operation: &quot;export&quot; | &quot;purge&quot;</code>). Note: currently filters on <code>namespace</code>, <code>userId</code>, <code>agentId</code>, <code>sessionId</code>.</td>
+                <td>Emits audited <code>storage</code> traces (<code>operation: &quot;export&quot; | &quot;purge&quot;</code>). Enforces all 6 hierarchical scope keys (<code>organizationId</code>, <code>applicationId</code>, <code>namespace</code>, <code>userId</code>, <code>agentId</code>, <code>sessionId</code>).</td>
               </tr>
               <tr>
                 <td><code>BasicContextBuilder</code></td>

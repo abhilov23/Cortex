@@ -5,7 +5,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup src/index.ts src/representation/index.ts src/formation/index.ts src/storage/index.ts src/providers/index.ts src/retrieval/index.ts src/context/index.ts src/observability/index.ts src/strategies/index.ts src/runtime/index.ts --format esm --clean && tsc -p tsconfig.build.json",
     "check-types": "tsc --noEmit"
@@ -13,16 +15,46 @@
   "publishConfig": {
     "access": "public",
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "./representation": { "types": "./dist/representation/index.d.ts", "default": "./dist/representation/index.js" },
-      "./formation": { "types": "./dist/formation/index.d.ts", "default": "./dist/formation/index.js" },
-      "./storage": { "types": "./dist/storage/index.d.ts", "default": "./dist/storage/index.js" },
-      "./providers": { "types": "./dist/providers/index.d.ts", "default": "./dist/providers/index.js" },
-      "./retrieval": { "types": "./dist/retrieval/index.d.ts", "default": "./dist/retrieval/index.js" },
-      "./context": { "types": "./dist/context/index.d.ts", "default": "./dist/context/index.js" },
-      "./observability": { "types": "./dist/observability/index.d.ts", "default": "./dist/observability/index.js" },
-      "./strategies": { "types": "./dist/strategies/index.d.ts", "default": "./dist/strategies/index.js" },
-      "./runtime": { "types": "./dist/runtime/index.d.ts", "default": "./dist/runtime/index.js" }
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./representation": {
+        "types": "./dist/representation/index.d.ts",
+        "default": "./dist/representation/index.js"
+      },
+      "./formation": {
+        "types": "./dist/formation/index.d.ts",
+        "default": "./dist/formation/index.js"
+      },
+      "./storage": {
+        "types": "./dist/storage/index.d.ts",
+        "default": "./dist/storage/index.js"
+      },
+      "./providers": {
+        "types": "./dist/providers/index.d.ts",
+        "default": "./dist/providers/index.js"
+      },
+      "./retrieval": {
+        "types": "./dist/retrieval/index.d.ts",
+        "default": "./dist/retrieval/index.js"
+      },
+      "./context": {
+        "types": "./dist/context/index.d.ts",
+        "default": "./dist/context/index.js"
+      },
+      "./observability": {
+        "types": "./dist/observability/index.d.ts",
+        "default": "./dist/observability/index.js"
+      },
+      "./strategies": {
+        "types": "./dist/strategies/index.d.ts",
+        "default": "./dist/strategies/index.js"
+      },
+      "./runtime": {
+        "types": "./dist/runtime/index.d.ts",
+        "default": "./dist/runtime/index.js"
+      }
     }
   },
   "exports": {
@@ -36,5 +68,12 @@
     "./observability": "./src/observability/index.ts",
     "./strategies": "./src/strategies/index.ts",
     "./runtime": "./src/runtime/index.ts"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/abhilov23/Cortex",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhilov23/Cortex.git",
+    "directory": "packages/core"
   }
 }

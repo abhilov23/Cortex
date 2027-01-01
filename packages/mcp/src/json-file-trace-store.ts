@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { TraceFilter, TraceRecord, TraceStore } from "@cortex/core";
 import { InMemoryTraceStore } from "@cortex/storage";
@@ -43,7 +43,18 @@ export class JsonFileTraceStore extends InMemoryTraceStore implements TraceStore
 
   private writeDisk(): void {
     mkdirSync(dirname(this.filePath), { recursive: true });
-    writeFileSync(this.filePath, JSON.stringify(this.persisted, null, 2), "utf8");
+    const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
+    try {
+      writeFileSync(tmpPath, JSON.stringify(this.persisted, null, 2), "utf8");
+      renameSync(tmpPath, this.filePath);
+    } catch (err) {
+      try {
+        if (existsSync(tmpPath)) unlinkSync(tmpPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+      throw err;
+    }
   }
 
   override async record(entry: TraceRecord): Promise<TraceRecord> {

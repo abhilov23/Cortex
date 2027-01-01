@@ -244,8 +244,11 @@
                     ]
                   },
                   "correlationId": { "type": "string" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
                   "limit": { "type": "number" }
                 }
               }

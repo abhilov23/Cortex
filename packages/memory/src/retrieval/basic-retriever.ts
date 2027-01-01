@@ -18,19 +18,26 @@ export class BasicRetriever implements Retriever {
     const startedAt = performance.now();
 
     const candidates = await this.store.list({
+      organizationId: query.scope.organizationId,
+      applicationId: query.scope.applicationId,
       namespace: query.scope.namespace,
       userId: query.scope.userId,
       agentId: query.scope.agentId,
       sessionId: query.scope.sessionId,
     });
 
+    const isRecallable = (m: Memory) => {
+      const s = m.status ?? "active";
+      return s === "active" || s === "reinforced" || s === "consolidated";
+    };
+
     const scored = candidates.map((memory) => {
       return this.scoreMemory(query.query, memory);
     });
 
     scored.sort((a, b) => {
-      const aActive = (a.memory.status ?? "active") === "active";
-      const bActive = (b.memory.status ?? "active") === "active";
+      const aActive = isRecallable(a.memory);
+      const bActive = isRecallable(b.memory);
       if (aActive !== bActive) {
         return aActive ? -1 : 1;
       }
@@ -38,9 +45,7 @@ export class BasicRetriever implements Retriever {
     });
 
     const limit = Math.max(0, query.limit ?? 5);
-    const activeScored = scored.filter(
-      ({ memory }) => (memory.status ?? "active") === "active",
-    );
+    const activeScored = scored.filter(({ memory }) => isRecallable(memory));
     const selected = activeScored.slice(0, limit);
 
     const selectedIds = new Set(selected.map(({ memory }) => memory.id));
@@ -51,7 +56,7 @@ export class BasicRetriever implements Retriever {
         const isSelected = selectedIds.has(memory.id);
 
         let reason: string;
-        if (status !== "active") {
+        if (!isRecallable(memory)) {
           reason = `Excluded: memory status is ${status}.`;
         } else if (isSelected) {
           reason = "Selected within retrieval limit.";

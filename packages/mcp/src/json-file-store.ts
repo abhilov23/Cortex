@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Memory, MemoryHistoryEntry } from "@cortex/core";
 import { InMemoryStore } from "@cortex/storage";
@@ -120,11 +120,22 @@ export class JsonFileMemoryStore extends InMemoryStore {
   private async persist(): Promise<void> {
     const all = await super.list({});
     mkdirSync(dirname(this.filePath), { recursive: true });
-    writeFileSync(
-      this.filePath,
-      JSON.stringify(all.map(serializeMemory), null, 2),
-      "utf8",
-    );
+    const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
+    try {
+      writeFileSync(
+        tmpPath,
+        JSON.stringify(all.map(serializeMemory), null, 2),
+        "utf8",
+      );
+      renameSync(tmpPath, this.filePath);
+    } catch (err) {
+      try {
+        if (existsSync(tmpPath)) unlinkSync(tmpPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+      throw err;
+    }
   }
 
   override async create(memory: Memory): Promise<Memory> {

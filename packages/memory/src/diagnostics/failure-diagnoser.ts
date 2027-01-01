@@ -105,6 +105,8 @@ export async function diagnosePipelineFailure(
   // Stage 2: Storage (check across all scopes to detect scope mismatch!)
   const allMemories = await request.store.list({});
   const scopedMemories = await request.store.list({
+    organizationId: request.scope.organizationId,
+    applicationId: request.scope.applicationId,
     namespace: request.scope.namespace,
     userId: request.scope.userId,
     agentId: request.scope.agentId,
@@ -158,7 +160,9 @@ export async function diagnosePipelineFailure(
   const status = matchInScope.status ?? "active";
   const expired =
     matchInScope.expiresAt && matchInScope.expiresAt.getTime() <= Date.now();
-  if (!request.asOf && (status !== "active" || expired)) {
+  const recallable =
+    status === "active" || status === "reinforced" || status === "consolidated";
+  if (!request.asOf && (!recallable || expired)) {
     const reason = expired
       ? `Memory TTL expired at ${matchInScope.expiresAt!.toISOString()}.`
       : `Memory status is "${status}"${matchInScope.supersededBy ? ` (superseded by ${matchInScope.supersededBy})` : ""}.`;

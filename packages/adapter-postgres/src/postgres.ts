@@ -20,6 +20,8 @@ CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE IF NOT EXISTS cortex_memories (
   id TEXT PRIMARY KEY,
+  organization_id TEXT,
+  application_id TEXT,
   namespace TEXT,
   user_id TEXT,
   agent_id TEXT,
@@ -32,8 +34,11 @@ CREATE TABLE IF NOT EXISTS cortex_memories (
   payload JSONB NOT NULL
 );
 
+ALTER TABLE cortex_memories ADD COLUMN IF NOT EXISTS organization_id TEXT;
+ALTER TABLE cortex_memories ADD COLUMN IF NOT EXISTS application_id TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_pg_cortex_scope
-  ON cortex_memories (namespace, user_id, agent_id, session_id);
+  ON cortex_memories (organization_id, application_id, namespace, user_id, agent_id, session_id);
 
 CREATE TABLE IF NOT EXISTS cortex_vectors (
   id TEXT PRIMARY KEY,
@@ -89,14 +94,18 @@ export class PostgresMemoryStore implements MemoryStore {
   async create(memory: Memory): Promise<Memory> {
     await this.db.query(
       `INSERT INTO cortex_memories
-       (id, namespace, user_id, agent_id, session_id, type, status, source, created_at, updated_at, payload)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)
+       (id, organization_id, application_id, namespace, user_id, agent_id, session_id, type, status, source, created_at, updated_at, payload)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
        ON CONFLICT (id) DO UPDATE SET
+         organization_id = EXCLUDED.organization_id,
+         application_id = EXCLUDED.application_id,
          status = EXCLUDED.status,
          updated_at = EXCLUDED.updated_at,
          payload = EXCLUDED.payload`,
       [
         memory.id,
+        memory.scope.organizationId ?? null,
+        memory.scope.applicationId ?? null,
         memory.scope.namespace ?? null,
         memory.scope.userId ?? null,
         memory.scope.agentId ?? null,
@@ -146,6 +155,8 @@ export class PostgresMemoryStore implements MemoryStore {
       values.push(val);
       clauses.push(`${col} ${op} $${values.length}`);
     };
+    if (query.organizationId !== undefined) add("organization_id", "=", query.organizationId);
+    if (query.applicationId !== undefined) add("application_id", "=", query.applicationId);
     if (query.namespace !== undefined) add("namespace", "=", query.namespace);
     if (query.userId !== undefined) add("user_id", "=", query.userId);
     if (query.agentId !== undefined) add("agent_id", "=", query.agentId);

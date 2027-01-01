@@ -59,8 +59,11 @@ export interface TraceRecord<
 
 export interface TraceFilter {
   kind?: TraceRecordKind;
-  userId?: string;
+  organizationId?: string;
+  applicationId?: string;
   namespace?: string;
+  userId?: string;
+  agentId?: string;
   correlationId?: string;
   limit?: number;
 }

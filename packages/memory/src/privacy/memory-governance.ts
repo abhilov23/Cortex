@@ -57,13 +57,19 @@ export class MemoryGovernance {
     });
   }
 
-  async exportMemories(scope: MemoryScope): Promise<MemoryExportBundle> {
-    const memories = await this.store.list({
+  private listByScope(scope: MemoryScope): Promise<Memory[]> {
+    return this.store.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
       namespace: scope.namespace,
       userId: scope.userId,
       agentId: scope.agentId,
       sessionId: scope.sessionId,
     });
+  }
+
+  async exportMemories(scope: MemoryScope): Promise<MemoryExportBundle> {
+    const memories = await this.listByScope(scope);
 
     await this.emitAudit(
       "export",
@@ -83,12 +89,7 @@ export class MemoryGovernance {
 
   async purgeExpired(scope: MemoryScope): Promise<string[]> {
     const at = this.now();
-    const memories = await this.store.list({
-      namespace: scope.namespace,
-      userId: scope.userId,
-      agentId: scope.agentId,
-      sessionId: scope.sessionId,
-    });
+    const memories = await this.listByScope(scope);
 
     const deletedIds: string[] = [];
     for (const memory of memories) {
@@ -111,12 +112,7 @@ export class MemoryGovernance {
   }
 
   async purgeScope(scope: MemoryScope): Promise<number> {
-    const memories = await this.store.list({
-      namespace: scope.namespace,
-      userId: scope.userId,
-      agentId: scope.agentId,
-      sessionId: scope.sessionId,
-    });
+    const memories = await this.listByScope(scope);
 
     let count = 0;
     for (const memory of memories) {
