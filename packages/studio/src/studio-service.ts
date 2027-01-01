@@ -12,6 +12,7 @@ import {
   type ModelCallTracePayload,
   type RetrievalStrategy,
   type RetrievalTrace,
+  type TraceConfigurationSnapshot,
   type TraceFilter,
   type TraceRecord,
   type TraceStore,
@@ -88,11 +89,16 @@ export interface RequestPipelineTrace {
   hasError: boolean;
   scope?: MemoryScope;
   stages: Array<{
+    id: string;
     stage: string;
     kind: TraceRecord["kind"];
     timestamp: string;
     durationMs: number;
     summary: string;
+    parentTraceId?: string;
+    replayOf?: string;
+    replayMode?: "current_state";
+    configurationSnapshot?: TraceConfigurationSnapshot;
     error?: string;
     payload: unknown;
   }>;
@@ -554,11 +560,18 @@ export class StudioService {
         hasError: sorted.some((r) => Boolean(r.error)),
         scope: sorted[0]?.scope,
         stages: sorted.map((r) => ({
+          id: r.id,
           stage: STAGE_ORDER[r.kind],
           kind: r.kind,
           timestamp: r.timestamp.toISOString(),
           durationMs: r.durationMs,
           summary: r.summary,
+          ...(r.parentTraceId ? { parentTraceId: r.parentTraceId } : {}),
+          ...(r.replayOf ? { replayOf: r.replayOf } : {}),
+          ...(r.replayMode ? { replayMode: r.replayMode } : {}),
+          ...(r.configurationSnapshot
+            ? { configurationSnapshot: r.configurationSnapshot }
+            : {}),
           ...(r.error ? { error: r.error } : {}),
           payload: r.payload,
         })),
@@ -1062,5 +1075,457 @@ export class StudioService {
     };
   }) {
     return optimizePipeline(params);
+  }
+
+  getStrategyRegistry() {
+    return {
+      search: [
+        { id: "hybrid", label: "Hybrid (Semantic + Keyword)" },
+        { id: "bm25", label: "BM25 (Keyword)" },
+        { id: "vector", label: "Vector (Semantic)" },
+      ],
+      retrieval: [
+        { id: "topk", label: "Top-K" },
+        { id: "mmr", label: "MMR (Diversity)" },
+        { id: "threshold", label: "Score Threshold" },
+      ],
+      ranking: [
+        { id: "rrf", label: "Reciprocal Rank Fusion (RRF)" },
+        { id: "weighted", label: "Weighted Fusion" },
+        { id: "cosine", label: "Cosine Similarity" },
+      ],
+      context: [
+        { id: "relevance", label: "Relevance-First" },
+        { id: "greedy", label: "Token-Budget Greedy" },
+        { id: "diversity", label: "Diversity-Aware" },
+      ],
+      embedder: "LocalHashEmbedder(128)",
+    };
+  }
+
+  private wrapTraceStoreWithSnapshot(
+    snapshot: TraceConfigurationSnapshot,
+    lineage?: { parentTraceId?: string; replayOf?: string; replayMode?: "current_state"; correlationId?: string },
+  ): { store: TraceStore; emitted: TraceRecord[] } {
+    const base = this.traceStore;
+    const emitted: TraceRecord[] = [];
+    const wrapped: TraceStore = {
+      record: async (entry) => {
+        const enriched: TraceRecord = {
+          ...entry,
+          configurationSnapshot: snapshot,
+          ...(lineage?.correlationId ? { correlationId: lineage.correlationId } : {}),
+          ...(lineage?.parentTraceId ? { parentTraceId: lineage.parentTraceId } : {}),
+          ...(lineage?.replayOf ? { replayOf: lineage.replayOf } : {}),
+          ...(lineage?.replayMode ? { replayMode: lineage.replayMode } : {}),
+        };
+        emitted.push(enriched);
+        return base.record(enriched);
+      },
+      list: (filter) => base.list(filter),
+      clear: () => base.clear(),
+    };
+    return { store: wrapped, emitted };
+  }
+
+  async playgroundRemember(params: {
+    content: string;
+    scope: MemoryScope;
+    source?: string;
+    metadata?: Record<string, unknown>;
+    correlationId?: string;
+  }) {
+    const correlationId = params.correlationId ?? `pg_${Date.now()}`;
+    const snapshot: TraceConfigurationSnapshot = {
+      searchStrategy: "hybrid",
+      rankingStrategy: "weighted",
+      retrievalStrategy: "topk",
+      embedder: "LocalHashEmbedder(128)",
+      filters: params.scope as Record<string, unknown>,
+    };
+    const { store: traceProxy, emitted } = this.wrapTraceStoreWithSnapshot(
+      snapshot,
+      { correlationId },
+    );
+    const pgCortex = new Cortex({
+      store: this.store,
+      former: new BasicMemoryFormer(),
+      retriever: this.retriever,
+      embedder: this.embedder,
+      traceStore: traceProxy,
+      redactor: redactSensitiveText,
+    });
+    const result = await pgCortex.remember({
+      content: params.content,
+      scope: params.scope,
+      source: params.source ?? "playground",
+      metadata: params.metadata,
+      correlationId,
+    });
+    const formationTraceRecord = emitted.find((t) => t.kind === "formation");
+    return {
+      correlationId,
+      traceId: formationTraceRecord?.id,
+      configurationSnapshot: snapshot,
+      memories: result.memories,
+      trace: result.trace,
+    };
+  }
+
+  async playgroundRecall(params: {
+    query: string;
+    scope: MemoryScope;
+    search?: string;
+    ranking?: string;
+    retrieval?: string;
+    context?: string;
+    limit?: number;
+    tokenBudget?: number;
+    semanticWeight?: number;
+    lambda?: number;
+    minScore?: number;
+    correlationId?: string;
+  }) {
+    const correlationId = params.correlationId ?? `pg_${Date.now()}`;
+    const searchId = params.search ?? "hybrid";
+    const rankingId = params.ranking ?? "rrf";
+    const retrievalId = params.retrieval ?? "topk";
+    const contextId = params.context ?? "relevance";
+    const limit = params.limit ?? 5;
+    const tokenBudget = params.tokenBudget ?? 96;
+    const semanticWeight = params.semanticWeight ?? 0.7;
+    const lambda = params.lambda ?? 0.65;
+    const minScore = params.minScore ?? 0.25;
+
+    const spec = buildReplaySpec({
+      search: searchId,
+      ranking: rankingId,
+      retrieval: retrievalId,
+      context: contextId,
+      semanticWeight,
+      lambda,
+      threshold: minScore,
+    });
+
+    const snapshot: TraceConfigurationSnapshot = {
+      searchStrategy: spec.searcher.name,
+      rankingStrategy: spec.ranker.name,
+      retrievalStrategy: spec.retriever.name,
+      contextStrategy: spec.contextSelector?.name ?? "relevance-first",
+      topK: limit,
+      tokenBudget,
+      semanticWeight,
+      lambda,
+      minScore,
+      filters: params.scope as Record<string, unknown>,
+      embedder: "LocalHashEmbedder(128)",
+    };
+
+    const { store: traceProxy, emitted } = this.wrapTraceStoreWithSnapshot(
+      snapshot,
+      { correlationId },
+    );
+
+    const pgCortex = new Cortex({
+      store: this.store,
+      former: new BasicMemoryFormer(),
+      searcher: spec.searcher,
+      ranker: spec.ranker,
+      retriever: spec.retriever,
+      contextSelector: spec.contextSelector,
+      embedder: this.embedder,
+      traceStore: traceProxy,
+    });
+
+    const recalled = await pgCortex.recall({
+      query: params.query,
+      scope: params.scope,
+      limit,
+    });
+
+    const ctx = await pgCortex.selectContext(
+      params.query,
+      recalled.memories,
+      tokenBudget,
+      { scope: params.scope, correlationId },
+    );
+
+    const retrievalTraceRecord = emitted.find((t) => t.kind === "retrieval");
+    return {
+      correlationId,
+      traceId: retrievalTraceRecord?.id,
+      configurationSnapshot: snapshot,
+      memories: recalled.memories,
+      trace: recalled.trace,
+      context: {
+        finalContext: ctx.selected.map((h) => `- ${h.memory.content}`).join("\n"),
+        selectedCount: ctx.selected.length,
+        droppedCount: ctx.dropped.length,
+        tokensUsed: ctx.tokensUsed,
+        tokenBudget: ctx.tokenBudget,
+        dropped: ctx.dropped.map((d) => ({
+          memoryId: d.hit.memory.id,
+          content: d.hit.memory.content,
+          tokens: d.tokens,
+          reason: d.reason,
+        })),
+      },
+    };
+  }
+
+  async getTraceLineage(traceId: string) {
+    const all = await this.traceStore.list({ limit: 500 });
+    const target = all.find((t) => t.id === traceId) ?? null;
+    if (!target) return null;
+    const rootId = target.replayOf ?? target.parentTraceId ?? target.id;
+    const root = all.find((t) => t.id === rootId) ?? target;
+    const children = all
+      .filter((t) => t.id !== root.id && (t.replayOf === root.id || t.parentTraceId === root.id))
+      .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+      .map((t) => ({
+        id: t.id,
+        kind: t.kind,
+        timestamp: t.timestamp.toISOString(),
+        durationMs: t.durationMs,
+        summary: t.summary,
+        replayMode: t.replayMode ?? "current_state",
+        configurationSnapshot: t.configurationSnapshot,
+      }));
+    return {
+      root: {
+        id: root.id,
+        kind: root.kind,
+        timestamp: root.timestamp.toISOString(),
+        durationMs: root.durationMs,
+        summary: root.summary,
+        configurationSnapshot: root.configurationSnapshot,
+      },
+      replays: children,
+    };
+  }
+
+  async replayTraceById(
+    traceId: string,
+    overrides: {
+      search?: string;
+      ranking?: string;
+      retrieval?: string;
+      context?: string;
+      limit?: number;
+      tokenBudget?: number;
+      semanticWeight?: number;
+      lambda?: number;
+      threshold?: number;
+    } = {},
+  ) {
+    const all = await this.traceStore.list({ limit: 500 });
+    const orig = all.find((t) => t.id === traceId);
+    if (!orig) return null;
+    const scope: MemoryScope = orig.scope ?? {};
+    const rootId = orig.replayOf ?? orig.parentTraceId ?? orig.id;
+
+    if (orig.kind === "formation") {
+      const payload = (orig.payload ?? {}) as FormationTrace;
+      const inputText = payload.input ?? "";
+      const isolatedStore = new InMemoryStore();
+      const isoCortex = new Cortex({
+        store: isolatedStore,
+        former: new BasicMemoryFormer(),
+        search: { strategy: "hybrid" },
+        embedder: this.embedder,
+        redactor: redactSensitiveText,
+      });
+      const rep = await isoCortex.remember({
+        content: inputText,
+        scope,
+        source: "replay",
+      });
+      const replayRecord = await this.traceStore.record({
+        id: `tr_rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: "formation",
+        timestamp: new Date(),
+        durationMs: rep.trace.durationMs,
+        correlationId: `replay_${rootId}`,
+        parentTraceId: orig.id,
+        replayOf: rootId,
+        replayMode: "current_state",
+        summary: `Replay (Remember) of ${orig.id}: ${rep.trace.acceptedCount} accepted, ${rep.trace.skippedCount} skipped.`,
+        scope: { ...scope },
+        configurationSnapshot: {
+          embedder: "LocalHashEmbedder(128)",
+          filters: scope as Record<string, unknown>,
+        },
+        payload: rep.trace,
+      });
+      return {
+        kind: "formation" as const,
+        replayMode: "current_state" as const,
+        note: "Replay executed non-mutatingly in an isolated store against fresh state.",
+        parentTraceId: orig.id,
+        replayOf: rootId,
+        replayTraceId: replayRecord.id,
+        input: inputText,
+        original: payload,
+        replay: rep.trace,
+      };
+    }
+
+    if (orig.kind !== "retrieval") {
+      throw new Error(
+        `Trace "${traceId}" has kind "${orig.kind}". Only "retrieval" and "formation" traces are replayable.`,
+      );
+    }
+
+    const payload = (orig.payload ?? {}) as RetrievalTrace;
+    const query = payload.originalQuery ?? payload.query ?? "";
+    const snap = orig.configurationSnapshot;
+    const mapSearch = (s?: string) =>
+      s?.includes("bm25") ? "bm25" : s?.includes("vector") ? "vector" : "hybrid";
+    const mapRank = (s?: string) =>
+      s?.includes("cosine")
+        ? "cosine"
+        : s?.includes("weighted")
+          ? "weighted"
+          : s?.includes("reciprocal") || s?.includes("rrf")
+            ? "rrf"
+            : "rrf";
+    const mapRet = (s?: string) =>
+      s?.includes("mmr")
+        ? "mmr"
+        : s?.includes("threshold")
+          ? "threshold"
+          : s?.includes("top-k") || s?.includes("topk")
+            ? "topk"
+            : "topk";
+    const mapCtx = (s?: string) =>
+      s?.includes("greedy") ? "greedy" : s?.includes("diversity") ? "diversity" : "relevance";
+
+    const origParams = {
+      search: mapSearch(snap?.searchStrategy ?? payload.strategy),
+      ranking: mapRank(snap?.rankingStrategy),
+      retrieval: mapRet(snap?.retrievalStrategy),
+      context: mapCtx(snap?.contextStrategy),
+      semanticWeight: snap?.semanticWeight ?? 0.7,
+      lambda: snap?.lambda ?? 0.65,
+      threshold: snap?.minScore ?? 0.25,
+    };
+    const replayParams = {
+      search: overrides.search ?? origParams.search,
+      ranking: overrides.ranking ?? origParams.ranking,
+      retrieval: overrides.retrieval ?? origParams.retrieval,
+      context: overrides.context ?? origParams.context,
+      semanticWeight: overrides.semanticWeight ?? origParams.semanticWeight,
+      lambda: overrides.lambda ?? origParams.lambda,
+      threshold: overrides.threshold ?? origParams.threshold,
+    };
+    const origLimit = snap?.topK ?? Math.max(5, payload.selectedCount || 5);
+    const replayLimit = overrides.limit ?? origLimit;
+    const tokenBudget = overrides.tokenBudget ?? snap?.tokenBudget ?? 96;
+
+    const memories = await this.store.list({
+      organizationId: scope.organizationId,
+      applicationId: scope.applicationId,
+      namespace: scope.namespace,
+      userId: scope.userId,
+      agentId: scope.agentId,
+      sessionId: scope.sessionId,
+    });
+
+    const comparison = await replayRetrieval({
+      memories,
+      query,
+      scope,
+      limit: replayLimit,
+      tokenBudget,
+      original: buildReplaySpec(origParams),
+      replay: buildReplaySpec(replayParams),
+    });
+
+    const origIds = new Set(comparison.original.selected.map((c) => c.memoryId));
+    const repIds = new Set(comparison.replay.selected.map((c) => c.memoryId));
+    const origScoreById = new Map(comparison.original.selected.map((c) => [c.memoryId, c.finalScore]));
+    const repScoreById = new Map(comparison.replay.selected.map((c) => [c.memoryId, c.finalScore]));
+
+    const unchanged = comparison.replay.selected
+      .filter((c) => origIds.has(c.memoryId))
+      .map((c) => ({
+        memoryId: c.memoryId,
+        content: c.content,
+        originalScore: origScoreById.get(c.memoryId) ?? null,
+        replayScore: c.finalScore,
+        scoreDelta:
+          origScoreById.get(c.memoryId) !== undefined
+            ? c.finalScore - origScoreById.get(c.memoryId)!
+            : null,
+      }));
+    const added = comparison.replay.selected
+      .filter((c) => !origIds.has(c.memoryId))
+      .map((c) => ({ memoryId: c.memoryId, content: c.content, replayScore: c.finalScore }));
+    const removed = comparison.original.selected
+      .filter((c) => !repIds.has(c.memoryId))
+      .map((c) => ({
+        memoryId: c.memoryId,
+        content: c.content,
+        originalScore: c.finalScore,
+        replayScore: repScoreById.get(c.memoryId) ?? null,
+      }));
+
+    const replaySnap: TraceConfigurationSnapshot = {
+      searchStrategy: comparison.replay.strategies.search,
+      rankingStrategy: comparison.replay.strategies.ranking,
+      retrievalStrategy: comparison.replay.strategies.retrieval,
+      contextStrategy: comparison.replay.strategies.context,
+      topK: replayLimit,
+      tokenBudget,
+      semanticWeight: replayParams.semanticWeight,
+      lambda: replayParams.lambda,
+      minScore: replayParams.threshold,
+      filters: scope as Record<string, unknown>,
+      embedder: "LocalHashEmbedder(128)",
+    };
+
+    const replayTraceRecord = await this.traceStore.record({
+      id: `tr_rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: "retrieval",
+      timestamp: new Date(),
+      durationMs: comparison.replay.latencyMs,
+      correlationId: `replay_${rootId}`,
+      parentTraceId: orig.id,
+      replayOf: rootId,
+      replayMode: "current_state",
+      summary: `Replay of ${orig.id} (${replaySnap.searchStrategy} -> ${replaySnap.rankingStrategy} -> ${replaySnap.retrievalStrategy}): overlap ${unchanged.length}/${origIds.size}.`,
+      scope: { ...scope },
+      configurationSnapshot: replaySnap,
+      payload: {
+        query,
+        originalQuery: query,
+        processedQuery: query.toLowerCase().trim(),
+        candidateCount: comparison.replay.selected.length + comparison.replay.rejected.length,
+        selectedCount: comparison.replay.selected.length,
+        candidates: [...comparison.replay.selected, ...comparison.replay.rejected],
+        durationMs: comparison.replay.latencyMs,
+      } satisfies RetrievalTrace,
+    });
+
+    return {
+      kind: "retrieval" as const,
+      replayMode: "current_state" as const,
+      note: "Replay against current memory state (true historical snapshot replay is not yet enabled).",
+      parentTraceId: orig.id,
+      replayOf: rootId,
+      replayTraceId: replayTraceRecord.id,
+      query,
+      originalConfig: { ...origParams, topK: origLimit, tokenBudget },
+      replayConfig: { ...replayParams, topK: replayLimit, tokenBudget },
+      comparison,
+      overlap: {
+        count: unchanged.length,
+        total: Math.max(origIds.size, 0),
+        label: `${unchanged.length}/${origIds.size}`,
+      },
+      unchanged,
+      added,
+      removed,
+    };
   }
 }

@@ -366,6 +366,146 @@ describe("Cortex Studio HTTP server", () => {
       expect(optRes.evaluatedCount).toBe(16);
       expect(optRes.recommended.search).toBeTruthy();
 
+      // Strategy Registry
+      const registry = await (
+        await fetch(`${url}/api/strategies/registry`)
+      ).json();
+      expect(Array.isArray(registry.search)).toBe(true);
+      expect(Array.isArray(registry.retrieval)).toBe(true);
+      expect(Array.isArray(registry.ranking)).toBe(true);
+      expect(Array.isArray(registry.context)).toBe(true);
+      expect(registry.search.length).toBeGreaterThanOrEqual(3);
+
+      // Memory Playground: Remember + Recall (real runtime & traces)
+      const countBeforePg = (
+        await (await fetch(`${url}/api/memories?namespace=demo&userId=user_1`)).json()
+      ).count as number;
+
+      const pgRemember = await (
+        await fetch(`${url}/api/playground/remember`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            content: "User prefers PostgreSQL for relational transactional workloads.",
+            scope: { namespace: "demo", userId: "user_1" },
+            source: "playground-test",
+            metadata: { tag: "database" },
+          }),
+        })
+      ).json();
+      expect(pgRemember.memories.length).toBeGreaterThanOrEqual(1);
+      expect(pgRemember.memories[0].metadata?.tag).toBe("database");
+      expect(pgRemember.traceId).toBeTruthy();
+      expect(pgRemember.configurationSnapshot?.embedder).toBeTruthy();
+      expect(pgRemember.trace.stages?.length).toBe(7);
+
+      const pgRecall = await (
+        await fetch(`${url}/api/playground/recall`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "What database does the user prefer?",
+            scope: { namespace: "demo", userId: "user_1" },
+            search: "hybrid",
+            retrieval: "topk",
+            ranking: "rrf",
+            context: "relevance",
+            limit: 5,
+            tokenBudget: 96,
+          }),
+        })
+      ).json();
+      expect(pgRecall.traceId).toBeTruthy();
+      expect(pgRecall.configurationSnapshot?.searchStrategy).toBe("hybrid-search");
+      expect(pgRecall.configurationSnapshot?.rankingStrategy).toBe("reciprocal-rank-fusion");
+      expect(pgRecall.configurationSnapshot?.retrievalStrategy).toBe("top-k");
+      expect(pgRecall.trace.stages?.length).toBe(7);
+      expect(pgRecall.memories.length).toBeGreaterThan(0);
+      expect(typeof pgRecall.context.finalContext).toBe("string");
+
+      const countAfterPg = (
+        await (await fetch(`${url}/api/memories?namespace=demo&userId=user_1`)).json()
+      ).count as number;
+      expect(countAfterPg).toBeGreaterThan(countBeforePg);
+
+      // Trace Replay / Time Travel: Recall Replay with config overrides (non-mutating)
+      const recallReplay = await (
+        await fetch(
+          `${url}/api/traces/${encodeURIComponent(pgRecall.traceId)}/replay`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              search: "bm25",
+              ranking: "weighted",
+              retrieval: "mmr",
+              limit: 3,
+            }),
+          },
+        )
+      ).json();
+      expect(recallReplay.kind).toBe("retrieval");
+      expect(recallReplay.replayMode).toBe("current_state");
+      expect(recallReplay.parentTraceId).toBe(pgRecall.traceId);
+      expect(recallReplay.replayOf).toBe(pgRecall.traceId);
+      expect(recallReplay.replayTraceId).toBeTruthy();
+      expect(recallReplay.overlap.label).toMatch(/^\d+\/\d+$/);
+      expect(Array.isArray(recallReplay.unchanged)).toBe(true);
+      expect(Array.isArray(recallReplay.added)).toBe(true);
+      expect(Array.isArray(recallReplay.removed)).toBe(true);
+      expect(recallReplay.replayConfig.search).toBe("bm25");
+      expect(recallReplay.replayConfig.ranking).toBe("weighted");
+      expect(recallReplay.replayConfig.retrieval).toBe("mmr");
+      expect(recallReplay.replayConfig.topK).toBe(3);
+
+      // Remember Replay (isolated non-mutating store)
+      const rememberReplay = await (
+        await fetch(
+          `${url}/api/traces/${encodeURIComponent(pgRemember.traceId)}/replay`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({}),
+          },
+        )
+      ).json();
+      expect(rememberReplay.kind).toBe("formation");
+      expect(rememberReplay.replayMode).toBe("current_state");
+      expect(rememberReplay.parentTraceId).toBe(pgRemember.traceId);
+      expect(rememberReplay.replayTraceId).toBeTruthy();
+
+      // Verify neither replay mutated production memories
+      const countAfterReplays = (
+        await (await fetch(`${url}/api/memories?namespace=demo&userId=user_1`)).json()
+      ).count as number;
+      expect(countAfterReplays).toBe(countAfterPg);
+
+      // Replay Lineage
+      const recallLineage = await (
+        await fetch(
+          `${url}/api/traces/${encodeURIComponent(pgRecall.traceId)}/lineage`,
+        )
+      ).json();
+      expect(recallLineage.root.id).toBe(pgRecall.traceId);
+      expect(recallLineage.replays.length).toBeGreaterThanOrEqual(1);
+      expect(
+        recallLineage.replays.some(
+          (r: { id: string }) => r.id === recallReplay.replayTraceId,
+        ),
+      ).toBe(true);
+
+      // Requests API exposes Playground & Replay lineage fields without secrets
+      const reqsAfterPg = await (await fetch(`${url}/api/requests`)).json();
+      const replayPipeline = reqsAfterPg.requests.find(
+        (r: { correlationId: string }) =>
+          r.correlationId === `replay_${pgRecall.traceId}`,
+      );
+      expect(replayPipeline).toBeTruthy();
+      expect(replayPipeline.stages[0].parentTraceId).toBe(pgRecall.traceId);
+      expect(replayPipeline.stages[0].replayMode).toBe("current_state");
+      expect(replayPipeline.stages[0].configurationSnapshot?.searchStrategy).toBe("bm25");
+      expect(JSON.stringify(reqsAfterPg)).not.toContain("apiKey");
+
       // Delete & 404
       const del = await fetch(
         `${url}/api/memories/${encodeURIComponent(memId)}`,

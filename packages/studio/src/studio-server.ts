@@ -568,6 +568,97 @@ export function createStudioServer(service: StudioService): Server {
         return;
       }
 
+      if (method === "GET" && path === "/api/strategies/registry") {
+        sendJson(res, 200, service.getStrategyRegistry());
+        return;
+      }
+
+      if (method === "POST" && path === "/api/playground/remember") {
+        const body = await readJsonBody(req);
+        const content = asString(body.content)?.trim();
+        if (!content) {
+          throw new BadRequestError("Field 'content' must be a non-empty string.");
+        }
+        const meta =
+          body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
+            ? (body.metadata as Record<string, unknown>)
+            : undefined;
+        sendJson(
+          res,
+          201,
+          await service.playgroundRemember({
+            content,
+            scope: readScopeFromBody(body.scope),
+            source: asString(body.source)?.trim() || undefined,
+            metadata: meta,
+            correlationId: asString(body.correlationId)?.trim() || undefined,
+          }),
+        );
+        return;
+      }
+
+      if (method === "POST" && path === "/api/playground/recall") {
+        const body = await readJsonBody(req);
+        const query = asString(body.query)?.trim();
+        if (!query) {
+          throw new BadRequestError("Field 'query' must be a non-empty string.");
+        }
+        sendJson(
+          res,
+          200,
+          await service.playgroundRecall({
+            query,
+            scope: readScopeFromBody(body.scope),
+            search: asString(body.search),
+            ranking: asString(body.ranking),
+            retrieval: asString(body.retrieval),
+            context: asString(body.context),
+            limit: asNumber(body.limit),
+            tokenBudget: asNumber(body.tokenBudget),
+            semanticWeight: asNumber(body.semanticWeight),
+            lambda: asNumber(body.lambda),
+            minScore: asNumber(body.minScore),
+            correlationId: asString(body.correlationId)?.trim() || undefined,
+          }),
+        );
+        return;
+      }
+
+      const traceReplayMatch = /^\/api\/traces\/([^/]+)\/replay$/.exec(path);
+      if (traceReplayMatch && method === "POST") {
+        const id = decodeURIComponent(traceReplayMatch[1]!);
+        const body = await readJsonBody(req);
+        const out = await service.replayTraceById(id, {
+          search: asString(body.search),
+          ranking: asString(body.ranking),
+          retrieval: asString(body.retrieval),
+          context: asString(body.context),
+          limit: asNumber(body.limit),
+          tokenBudget: asNumber(body.tokenBudget),
+          semanticWeight: asNumber(body.semanticWeight),
+          lambda: asNumber(body.lambda),
+          threshold: asNumber(body.threshold),
+        });
+        if (!out) {
+          sendJson(res, 404, { error: `Trace "${id}" not found.` });
+          return;
+        }
+        sendJson(res, 200, out);
+        return;
+      }
+
+      const traceLineageMatch = /^\/api\/traces\/([^/]+)\/lineage$/.exec(path);
+      if (traceLineageMatch && method === "GET") {
+        const id = decodeURIComponent(traceLineageMatch[1]!);
+        const out = await service.getTraceLineage(id);
+        if (!out) {
+          sendJson(res, 404, { error: `Trace "${id}" not found.` });
+          return;
+        }
+        sendJson(res, 200, out);
+        return;
+      }
+
       if (method === "POST" && path === "/api/strategies/run") {
         const body = await readJsonBody(req);
         const query = asString(body.query)?.trim();

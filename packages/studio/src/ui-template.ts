@@ -547,6 +547,12 @@ export function renderStudioHtml(): string {
     gap: 12px;
   }
 
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
   .split-explorer {
     display: grid;
     grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.98fr);
@@ -1072,7 +1078,7 @@ export function renderStudioHtml(): string {
 
   @media (max-width: 980px) {
     .app { grid-template-columns: 176px minmax(0, 1fr); }
-    .split-explorer, .split-requests, .grid-2 { grid-template-columns: 1fr; }
+    .split-explorer, .split-requests, .grid-2, .grid-3 { grid-template-columns: 1fr; }
     .scope-bar { display: none; }
     .dist-layout { grid-template-columns: 1fr; justify-items: start; }
     .wf-header, .wf-row { grid-template-columns: 126px minmax(0, 1fr) 56px; }
@@ -1122,6 +1128,10 @@ export function renderStudioHtml(): string {
       <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Overview</span></span>
       <span class="nav-kbd">1</span>
     </button>
+    <button class="nav-btn" data-view="playground">
+      <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Playground</span></span>
+      <span class="nav-kbd">P</span>
+    </button>
     <button class="nav-btn" data-view="memories">
       <span class="nav-left"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Memories</span></span>
       <span class="nav-kbd">2</span>
@@ -1160,7 +1170,7 @@ export function renderStudioHtml(): string {
     <div class="rail-foot">
       <div><strong>100% local &amp; account-free</strong></div>
       <div id="rail-paths" class="rail-paths">Loading storage...</div>
-      <div style="margin-top:8px;">Keys: <span class="nav-kbd">/</span> search &middot; <span class="nav-kbd">1-7</span> tabs &middot; <span class="nav-kbd">Esc</span> close</div>
+      <div style="margin-top:8px;">Keys: <span class="nav-kbd">/</span> search &middot; <span class="nav-kbd">P</span> playground &middot; <span class="nav-kbd">1-9</span> tabs &middot; <span class="nav-kbd">Esc</span> close</div>
     </div>
   </aside>
 
@@ -1496,6 +1506,97 @@ export function renderStudioHtml(): string {
         </div>
         <div id="raw-list"></div>
       </div>
+    </section>
+
+    <!-- MEMORY PLAYGROUND -->
+    <section class="view" id="view-playground">
+      <div class="page-head">
+        <div>
+          <div class="page-kicker">Interactive Laboratory</div>
+          <h1>Memory Playground</h1>
+          <p>Test <code>Input &rarr; Remember &rarr; Inspect &rarr; Query &rarr; Recall &rarr; Trace</code> directly against the real Cortex runtime. Every run emits real traces into Request Traces.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn sm" onclick="nav('requests')">Open Traces</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:12px;margin-bottom:12px;">
+        <div class="card card-bp">
+          <div class="card-head">
+            <div class="card-title"><span class="card-dot"></span>INPUT &middot; Remember</div>
+            <span class="badge b-blue">Real runtime</span>
+          </div>
+          <div class="field">
+            <label for="pg-content">Plain text or conversation snippet</label>
+            <textarea class="textarea" id="pg-content" style="min-height:84px;">User prefers PostgreSQL and primarily writes TypeScript for backend APIs.</textarea>
+          </div>
+          <div class="grid-2" style="gap:8px;margin-top:8px;">
+            <div class="field">
+              <label for="pg-source">Source</label>
+              <input class="input mono" id="pg-source" value="playground" />
+            </div>
+            <div class="field">
+              <label for="pg-meta">Metadata JSON (optional)</label>
+              <input class="input mono" id="pg-meta" placeholder='{"channel":"lab"}' />
+            </div>
+          </div>
+          <div class="toolbar" style="margin-top:10px;justify-content:space-between;">
+            <span class="small muted">Uses global scope bar above</span>
+            <button class="btn primary" id="btn-pg-remember">Remember</button>
+          </div>
+        </div>
+
+        <div class="card card-bp">
+          <div class="card-head">
+            <div class="card-title"><span class="card-dot"></span>EXTRACTED MEMORY</div>
+            <span class="mono small muted" id="pg-rem-meta">Ready</span>
+          </div>
+          <div id="pg-rem-out"><div class="empty">Click <strong>Remember</strong> to run the real Cortex remember pipeline and inspect extracted memories, IDs, confidence, metadata, and trace.</div></div>
+        </div>
+      </div>
+
+      <div class="card card-bp" style="margin-bottom:12px;">
+        <div class="card-head">
+          <div class="card-title"><span class="card-dot"></span>STRATEGY CONFIGURATION &amp; QUERY</div>
+          <span class="small muted">Populated from live Cortex strategy registry</span>
+        </div>
+        <div class="field-row" style="margin-bottom:10px;">
+          <div class="field" style="min-width:160px;">
+            <label for="pg-search">Search</label>
+            <select class="select" id="pg-search"></select>
+          </div>
+          <div class="field" style="min-width:160px;">
+            <label for="pg-retrieval">Retrieval</label>
+            <select class="select" id="pg-retrieval"></select>
+          </div>
+          <div class="field" style="min-width:170px;">
+            <label for="pg-ranking">Ranking</label>
+            <select class="select" id="pg-ranking"></select>
+          </div>
+          <div class="field" style="min-width:160px;">
+            <label for="pg-context">Context</label>
+            <select class="select" id="pg-context"></select>
+          </div>
+          <div class="field">
+            <label for="pg-topk">Top K</label>
+            <input class="input mono" id="pg-topk" type="number" value="5" min="1" max="50" style="width:72px;" />
+          </div>
+          <div class="field">
+            <label for="pg-budget">Token Budget</label>
+            <input class="input mono" id="pg-budget" type="number" value="96" min="16" max="4096" style="width:88px;" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field" style="flex:1;min-width:220px;">
+            <label for="pg-query">Query</label>
+            <input class="input" id="pg-query" value="What database does the user prefer?" />
+          </div>
+          <button class="btn primary" id="btn-pg-recall">Run Recall</button>
+        </div>
+      </div>
+
+      <div id="pg-rec-out"><div class="empty">Click <strong>Run Recall</strong> to inspect the full retrieval pipeline, candidate scores, filtering decisions, and final context.</div></div>
     </section>
 
     <!-- DIAGNOSTICS -->
@@ -1929,9 +2030,10 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       b.classList.toggle('active', b.dataset.view === view);
     });
     if (view === 'overview') loadOverview();
+    if (view === 'playground') loadStrategyRegistry();
     if (view === 'memories') loadMemories();
     if (view === 'formation') loadFormationHistory();
-    if (view === 'requests') loadRequests();
+    if (view === 'requests') { loadStrategyRegistry(); loadRequests(); }
     if (view === 'connectors') loadConnectors();
   };
 
@@ -2679,17 +2781,30 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       wfRows +
     '</div>';
 
+    var canReplay = activeStage && (activeStage.kind === 'retrieval' || activeStage.kind === 'formation') && activeStage.id;
+    var replayLineageBadge = activeStage && activeStage.parentTraceId
+      ? '<span class="badge b-purple">replay of ' + esc(activeStage.parentTraceId) + '</span>'
+      : '';
     var detailPane = activeStage ? (
       '<div style="margin-top:12px;border:1px solid var(--border-strong);border-radius:4px;padding:12px;background:var(--bg-panel-deep);">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">' +
           '<span class="toolbar"><span class="badge b-blue">' + esc(activeStage.stage) + '</span><span class="badge b-purple">' + esc(activeStage.kind) + '</span>' +
+          replayLineageBadge +
+          (activeStage.replayMode ? '<span class="badge b-amber">current_state replay</span>' : '') +
           (activeStage.error ? '<span class="badge b-red">ERROR</span>' : '<span class="badge b-green">OK</span>') + '</span>' +
-          '<span class="mono small muted">' + fmtNum(activeStage.durationMs, 2) + ' ms &middot; ' + esc(new Date(activeStage.timestamp).toLocaleTimeString()) + '</span>' +
+          '<span class="toolbar">' +
+            '<span class="mono small muted">' + fmtNum(activeStage.durationMs, 2) + ' ms &middot; ' + esc(new Date(activeStage.timestamp).toLocaleTimeString()) + '</span>' +
+            (canReplay ? '<button class="btn sm primary" id="btn-span-replay">Replay</button>' : '') +
+          '</span>' +
         '</div>' +
         '<div style="margin-top:6px;font-weight:500;">' + esc(activeStage.summary) + '</div>' +
+        (activeStage.configurationSnapshot
+          ? '<div class="mono small dim" style="margin-top:4px;">Config snapshot: ' + esc(JSON.stringify(activeStage.configurationSnapshot)) + '</div>'
+          : '') +
         (activeStage.error ? '<div class="small" style="color:var(--red);margin-top:4px;">' + esc(activeStage.error) + '</div>' : '') +
         '<pre class="pre-json" style="margin-top:8px;">' + esc(JSON.stringify(activeStage.payload, null, 2)) + '</pre>' +
-      '</div>'
+      '</div>' +
+      (canReplay ? '<div id="trace-replay-drawer" style="margin-top:12px;"></div>' : '')
     ) : '';
 
     el('req-detail').innerHTML =
@@ -2715,6 +2830,10 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
         renderRequestDetail(req);
       };
     });
+    var btnRep = el('btn-span-replay');
+    if (btnRep && activeStage) {
+      btnRep.onclick = function () { openTraceReplay(activeStage); };
+    }
   }
 
   async function loadRawTraces() {
@@ -3181,6 +3300,268 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       });
     };
   });
+  // PLAYGROUND & TRACE REPLAY / TIME TRAVEL
+  var cachedRegistry = null;
+  function fillSelect(node, items, selectedId) {
+    if (!node || !items) return;
+    node.innerHTML = items.map(function (it) {
+      return '<option value="' + esc(it.id) + '"' + (it.id === selectedId ? ' selected' : '') + '>' + esc(it.label) + '</option>';
+    }).join('');
+  }
+  async function loadStrategyRegistry() {
+    if (!cachedRegistry) {
+      try { cachedRegistry = await api('/api/strategies/registry'); } catch (e) { return null; }
+    }
+    fillSelect(el('pg-search'), cachedRegistry.search, 'hybrid');
+    fillSelect(el('pg-retrieval'), cachedRegistry.retrieval, 'topk');
+    fillSelect(el('pg-ranking'), cachedRegistry.ranking, 'rrf');
+    fillSelect(el('pg-context'), cachedRegistry.context, 'relevance');
+    return cachedRegistry;
+  }
+
+  async function runPlaygroundRemember() {
+    var content = el('pg-content').value.trim();
+    if (!content) { toast('Enter input text', true); return; }
+    var metaRaw = el('pg-meta').value.trim();
+    var metadata = undefined;
+    if (metaRaw) {
+      try { metadata = JSON.parse(metaRaw); } catch (e) { toast('Metadata must be valid JSON', true); return; }
+    }
+    el('pg-rem-meta').textContent = 'Running...';
+    try {
+      var res = await api('/api/playground/remember', {
+        method: 'POST',
+        body: JSON.stringify({
+          content: content,
+          scope: getScope(),
+          source: el('pg-source').value.trim() || 'playground',
+          metadata: metadata,
+        }),
+      });
+      el('pg-rem-meta').textContent = fmtNum(res.trace.durationMs, 2) + ' ms · trace ' + (res.traceId || '');
+      var memCards = (res.memories || []).map(function (m) {
+        return '<div style="border:1px solid var(--border);border-left:3px solid var(--green);border-radius:4px;padding:9px;margin-bottom:8px;background:var(--bg-panel-deep);">' +
+          '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
+            '<strong>&#10003; ' + esc(m.content) + '</strong>' +
+            '<span class="toolbar">' + statusBadge(m.status) + '<span class="badge b-blue">' + esc(m.type) + '</span></span>' +
+          '</div>' +
+          '<div class="mono small muted" style="margin-top:4px;">id=' + esc(m.id) + ' &middot; conf=' + fmtNum(m.confidence, 2) + ' &middot; imp=' + fmtNum(m.importance, 2) + ' &middot; src=' + esc(m.provenance && m.provenance.source || '—') + '</div>' +
+          (m.metadata && Object.keys(m.metadata).length ? '<div class="mono small dim" style="margin-top:2px;">metadata: ' + esc(JSON.stringify(m.metadata)) + '</div>' : '') +
+        '</div>';
+      }).join('');
+      el('pg-rem-out').innerHTML =
+        renderPipelineStrip(res.trace.stages) +
+        (memCards || '<div class="empty">No new memories created (' + res.trace.skippedCount + ' skipped / reinforced).</div>') +
+        jsonBlock(res.trace, 'Generated FormationTrace JSON');
+      toast('Stored ' + (res.memories || []).length + ' memory(ies)');
+    } catch (e) {
+      el('pg-rem-meta').textContent = 'Error';
+      el('pg-rem-out').innerHTML = '<div class="empty" style="color:var(--red);">' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function runPlaygroundRecall() {
+    var query = el('pg-query').value.trim();
+    if (!query) { toast('Enter a query', true); return; }
+    el('pg-rec-out').innerHTML = '<div class="empty">Running real recall pipeline...</div>';
+    try {
+      var res = await api('/api/playground/recall', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: query,
+          scope: getScope(),
+          search: el('pg-search').value || 'hybrid',
+          retrieval: el('pg-retrieval').value || 'topk',
+          ranking: el('pg-ranking').value || 'rrf',
+          context: el('pg-context').value || 'relevance',
+          limit: Number(el('pg-topk').value) || 5,
+          tokenBudget: Number(el('pg-budget').value) || 96,
+        }),
+      });
+      var tr = res.trace;
+      var cands = (tr.candidates || []).map(function (c) {
+        var bCls = c.selected ? 'b-green' : 'b-gray';
+        var scores = [];
+        if (c.semanticScore != null) scores.push('semantic ' + fmtNum(c.semanticScore, 2));
+        if (c.relevanceScore != null) scores.push('lexical ' + fmtNum(c.relevanceScore, 2));
+        if (c.recencyScore != null) scores.push('recency ' + fmtNum(c.recencyScore, 2));
+        if (c.importanceScore != null) scores.push('importance ' + fmtNum(c.importanceScore, 2));
+        scores.push('final ' + fmtNum(c.finalScore, 2));
+        return '<div style="border:1px solid var(--border);border-left:3px solid ' + (c.selected ? 'var(--green)' : 'var(--border-strong)') + ';border-radius:4px;padding:9px;margin-bottom:6px;background:var(--bg-panel-deep);">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<strong>' + esc(c.content || c.memoryId) + '</strong>' +
+            '<span class="badge ' + bCls + '">' + (c.selected ? 'SELECTED' : 'REJECTED') + '</span>' +
+          '</div>' +
+          '<div class="mono small muted" style="margin-top:4px;">' + esc(scores.join(' · ')) + '</div>' +
+          '<div class="small dim" style="margin-top:2px;">' + esc(c.reason || '') + '</div>' +
+        '</div>';
+      }).join('');
+      var tid = res.traceId || '';
+      var cid = res.correlationId || '';
+      el('pg-rec-out').innerHTML =
+        '<div class="card card-bp">' +
+          '<div class="card-head">' +
+            '<div class="card-title"><span class="card-dot"></span>RETRIEVAL PIPELINE &middot; ' + fmtNum(tr.durationMs, 2) + ' ms</div>' +
+            '<span class="toolbar">' +
+              '<button class="btn sm" onclick="nav(\\'requests\\');el(\\'req-filter\\').value=\\'' + esc(cid) + '\\';loadRequests();">Open in Traces</button>' +
+              (tid ? '<button class="btn sm primary" onclick="jumpToTraceReplay(\\'' + esc(tid) + '\\', \\'' + esc(cid) + '\\')">Replay with Changes</button>' : '') +
+            '</span>' +
+          '</div>' +
+          (tr.processedQuery && tr.processedQuery !== tr.originalQuery
+            ? '<div class="small muted" style="margin-bottom:6px;">Query: <span class="mono">' + esc(tr.originalQuery || tr.query) + '</span> &rarr; <span class="mono">' + esc(tr.processedQuery) + '</span></div>'
+            : '') +
+          renderPipelineStrip(tr.stages) +
+          '<div style="margin-top:8px;">' + (cands || '<div class="empty">No candidate memories matched this scope.</div>') + '</div>' +
+          '<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">' +
+            '<div class="kpi-label" style="margin-bottom:4px;">FINAL CONTEXT (' + res.context.tokensUsed + '/' + res.context.tokenBudget + ' tok &middot; ' + res.context.droppedCount + ' dropped)</div>' +
+            '<pre class="pre-json">' + esc(res.context.finalContext || '(empty context)') + '</pre>' +
+          '</div>' +
+        '</div>';
+      toast('Recalled ' + tr.selectedCount + ' / ' + tr.candidateCount);
+    } catch (e) {
+      el('pg-rec-out').innerHTML = '<div class="empty" style="color:var(--red);">' + esc(e.message) + '</div>';
+    }
+  }
+
+  window.jumpToTraceReplay = async function (traceId, corrId) {
+    nav('requests');
+    el('req-filter').value = corrId || '';
+    await loadRequests();
+    var target = (state.requests || []).find(function (r) { return r.correlationId === corrId; }) || (state.requests || [])[0];
+    if (target) {
+      var idx = target.stages.findIndex(function (s) { return s.id === traceId; });
+      state.selectedStageIdx = idx >= 0 ? idx : 0;
+      renderRequestDetail(target);
+      var stage = target.stages[state.selectedStageIdx];
+      if (stage) openTraceReplay(stage);
+    }
+  };
+
+  async function openTraceReplay(stage) {
+    var drawer = el('trace-replay-drawer');
+    if (!drawer) return;
+    var reg = await loadStrategyRegistry();
+    var snap = stage.configurationSnapshot || {};
+    var normStrategy = function (s) {
+      var v = String(s || '').toLowerCase();
+      if (v.indexOf('reciprocal') >= 0 || v.indexOf('rrf') >= 0) return 'rrf';
+      if (v.indexOf('weighted') >= 0) return 'weighted';
+      if (v.indexOf('cosine') >= 0) return 'cosine';
+      if (v.indexOf('top-k') >= 0 || v.indexOf('topk') >= 0) return 'topk';
+      if (v.indexOf('mmr') >= 0) return 'mmr';
+      if (v.indexOf('threshold') >= 0) return 'threshold';
+      if (v.indexOf('bm25') >= 0) return 'bm25';
+      if (v.indexOf('vector') >= 0) return 'vector';
+      if (v.indexOf('hybrid') >= 0) return 'hybrid';
+      return v;
+    };
+    var opts = function (list, cur) {
+      var norm = normStrategy(cur);
+      return (list || []).map(function (it) {
+        var match = norm === it.id;
+        return '<option value="' + esc(it.id) + '"' + (match ? ' selected' : '') + '>' + esc(it.label) + '</option>';
+      }).join('');
+    };
+    var controls = stage.kind === 'retrieval'
+      ? '<div class="field-row" style="margin-bottom:8px;">' +
+          '<div class="field"><label>Search</label><select class="select" id="rep-search">' + opts(reg && reg.search, snap.searchStrategy) + '</select></div>' +
+          '<div class="field"><label>Retrieval</label><select class="select" id="rep-ret">' + opts(reg && reg.retrieval, snap.retrievalStrategy) + '</select></div>' +
+          '<div class="field"><label>Ranking</label><select class="select" id="rep-rank">' + opts(reg && reg.ranking, snap.rankingStrategy) + '</select></div>' +
+          '<div class="field"><label>Top K</label><input class="input mono" id="rep-topk" type="number" value="' + (snap.topK || 5) + '" min="1" max="50" style="width:72px;" /></div>' +
+        '</div>'
+      : '<div class="small muted" style="margin-bottom:8px;">Re-runs Remember extraction non-mutatingly in an isolated store.</div>';
+
+    drawer.innerHTML =
+      '<div class="card" style="border:1px solid var(--accent-2);background:var(--bg-panel);">' +
+        '<div class="card-head">' +
+          '<div class="card-title"><span class="card-dot"></span>Trace Replay &middot; ' + esc(stage.id) + '</div>' +
+          '<span class="badge b-amber">Replay against current memory state</span>' +
+        '</div>' +
+        controls +
+        '<div class="toolbar">' +
+          '<button class="btn sm" id="btn-rep-orig">Replay (Original)</button>' +
+          '<button class="btn sm primary" id="btn-rep-run">Run Replay</button>' +
+        '</div>' +
+        '<div id="rep-result" style="margin-top:10px;"></div>' +
+        '<div id="rep-lineage" style="margin-top:10px;"></div>' +
+      '</div>';
+
+    var execReplay = async function (useOriginal) {
+      var body = (!useOriginal && stage.kind === 'retrieval')
+        ? {
+            search: el('rep-search').value,
+            retrieval: el('rep-ret').value,
+            ranking: el('rep-rank').value,
+            limit: Number(el('rep-topk').value) || 5,
+          }
+        : {};
+      try {
+        var out = await api('/api/traces/' + encodeURIComponent(stage.id) + '/replay', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        if (out.kind === 'formation') {
+          el('rep-result').innerHTML =
+            '<div class="small muted" style="margin-bottom:6px;">' + esc(out.note) + ' &middot; Linked trace: <span class="mono">' + esc(out.replayTraceId) + '</span></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Original</th><th>Replay</th></tr></thead><tbody>' +
+            '<tr><td>Accepted</td><td class="mono">' + out.original.acceptedCount + '</td><td class="mono">' + out.replay.acceptedCount + '</td></tr>' +
+            '<tr><td>Skipped</td><td class="mono">' + out.original.skippedCount + '</td><td class="mono">' + out.replay.skippedCount + '</td></tr>' +
+            '<tr><td>Latency</td><td class="mono">' + fmtNum(out.original.durationMs, 2) + ' ms</td><td class="mono">' + fmtNum(out.replay.durationMs, 2) + ' ms</td></tr>' +
+            '</tbody></table></div>';
+        } else {
+          var c = out.comparison;
+          el('rep-result').innerHTML =
+            '<div class="small muted" style="margin-bottom:6px;">' + esc(out.note) + ' &middot; Linked trace: <span class="mono">' + esc(out.replayTraceId) + '</span></div>' +
+            '<div class="table-wrap" style="margin-bottom:8px;"><table><thead><tr><th>Field</th><th>Original</th><th>Replay</th></tr></thead><tbody>' +
+              '<tr><td>Search</td><td class="mono">' + esc(c.original.strategies.search) + '</td><td class="mono">' + esc(c.replay.strategies.search) + '</td></tr>' +
+              '<tr><td>Ranking</td><td class="mono">' + esc(c.original.strategies.ranking) + '</td><td class="mono">' + esc(c.replay.strategies.ranking) + '</td></tr>' +
+              '<tr><td>Retrieval</td><td class="mono">' + esc(c.original.strategies.retrieval) + '</td><td class="mono">' + esc(c.replay.strategies.retrieval) + '</td></tr>' +
+              '<tr><td>Top K</td><td class="mono">' + out.originalConfig.topK + '</td><td class="mono">' + out.replayConfig.topK + '</td></tr>' +
+              '<tr><td>Candidates</td><td class="mono">' + (c.original.selected.length + c.original.rejected.length) + '</td><td class="mono">' + (c.replay.selected.length + c.replay.rejected.length) + '</td></tr>' +
+              '<tr><td>Selected</td><td class="mono">' + c.original.selected.length + '</td><td class="mono">' + c.replay.selected.length + '</td></tr>' +
+              '<tr><td>Latency</td><td class="mono">' + fmtNum(c.original.latencyMs, 2) + ' ms</td><td class="mono">' + fmtNum(c.replay.latencyMs, 2) + ' ms</td></tr>' +
+              '<tr><td>Result overlap</td><td colspan="2" class="mono"><strong>' + esc(out.overlap.label) + '</strong></td></tr>' +
+            '</tbody></table></div>' +
+            '<div class="grid-3" style="gap:8px;margin-bottom:8px;">' +
+              '<div style="border:1px solid var(--border);padding:8px;border-radius:4px;"><div class="kpi-label">UNCHANGED (' + out.unchanged.length + ')</div>' +
+                (out.unchanged.map(function (x) { return '<div class="small" style="margin-top:4px;">&#10003; ' + esc(x.content || x.memoryId) + (x.scoreDelta != null ? ' <span class="mono dim">(&Delta; ' + fmtNum(x.scoreDelta, 3) + ')</span>' : '') + '</div>'; }).join('') || '<div class="small dim">None</div>') + '</div>' +
+              '<div style="border:1px solid var(--green);padding:8px;border-radius:4px;"><div class="kpi-label" style="color:var(--green);">NEWLY SELECTED (' + out.added.length + ')</div>' +
+                (out.added.map(function (x) { return '<div class="small" style="margin-top:4px;">+ ' + esc(x.content || x.memoryId) + ' <span class="mono dim">(' + fmtNum(x.replayScore, 2) + ')</span></div>'; }).join('') || '<div class="small dim">None</div>') + '</div>' +
+              '<div style="border:1px solid var(--red);padding:8px;border-radius:4px;"><div class="kpi-label" style="color:var(--red);">REMOVED (' + out.removed.length + ')</div>' +
+                (out.removed.map(function (x) { return '<div class="small" style="margin-top:4px;">&minus; ' + esc(x.content || x.memoryId) + ' <span class="mono dim">(' + fmtNum(x.originalScore, 2) + ')</span></div>'; }).join('') || '<div class="small dim">None</div>') + '</div>' +
+            '</div>' +
+            '<div class="grid-2" style="gap:8px;">' +
+              '<div style="padding:8px;background:var(--bg-panel-deep);border-radius:4px;"><div class="kpi-label">ORIGINAL PIPELINE</div><div class="mono small" style="margin-top:4px;">Query &rarr; ' + esc(c.original.strategies.search) + ' &rarr; ' + esc(c.original.strategies.ranking) + ' &rarr; ' + esc(c.original.strategies.retrieval) + '(' + out.originalConfig.topK + ') &rarr; Context (' + c.original.tokensUsed + ' tok)</div></div>' +
+              '<div style="padding:8px;background:var(--bg-panel-deep);border-radius:4px;"><div class="kpi-label">REPLAY PIPELINE</div><div class="mono small" style="margin-top:4px;">Query &rarr; ' + esc(c.replay.strategies.search) + ' &rarr; ' + esc(c.replay.strategies.ranking) + ' &rarr; ' + esc(c.replay.strategies.retrieval) + '(' + out.replayConfig.topK + ') &rarr; Context (' + c.replay.tokensUsed + ' tok)</div></div>' +
+            '</div>';
+        }
+        loadTraceLineage(stage.id);
+        toast('Replay complete (non-mutating)');
+      } catch (e) { toast(e.message, true); }
+    };
+
+    el('btn-rep-orig').onclick = function () { execReplay(true); };
+    el('btn-rep-run').onclick = function () { execReplay(false); };
+    loadTraceLineage(stage.id);
+  }
+
+  async function loadTraceLineage(traceId) {
+    var box = el('rep-lineage');
+    if (!box) return;
+    try {
+      var lin = await api('/api/traces/' + encodeURIComponent(traceId) + '/lineage');
+      var rows = (lin.replays || []).map(function (r) {
+        return '<div class="mono small" style="padding-left:14px;border-left:2px solid var(--accent-2);margin:4px 0;">&lfloor; Replay <strong>' + esc(r.id) + '</strong> &middot; ' + esc(r.summary) + '</div>';
+      }).join('');
+      box.innerHTML = '<div class="kpi-label" style="margin-bottom:4px;">REPLAY LINEAGE</div>' +
+        '<div class="mono small">Root Trace <strong>' + esc(lin.root.id) + '</strong> &middot; ' + esc(lin.root.summary) + '</div>' +
+        (rows || '<div class="small dim" style="padding-left:14px;margin-top:4px;">No replays recorded yet.</div>');
+    } catch (e) {}
+  }
+
+  el('btn-pg-remember').onclick = runPlaygroundRemember;
+  el('btn-pg-recall').onclick = runPlaygroundRecall;
+
   el('btn-dg-run').onclick = runDiagnose;
   el('btn-ev-run').onclick = runEvals;
   el('btn-exp-run').onclick = runExperiments;
@@ -3199,7 +3580,8 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       e.preventDefault();
       nav('memories');
       el('mem-search').focus();
-    } else if (e.key === '1') nav('overview');
+    } else if (e.key === 'p' || e.key === 'P') nav('playground');
+    else if (e.key === '1') nav('overview');
     else if (e.key === '2') nav('memories');
     else if (e.key === '3') nav('formation');
     else if (e.key === '4') nav('retrieval');

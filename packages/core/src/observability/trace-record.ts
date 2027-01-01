@@ -51,6 +51,22 @@ export interface PipelineStageTrace {
   error?: string;
 }
 
+export interface TraceConfigurationSnapshot {
+  searchStrategy?: string;
+  retrievalStrategy?: string;
+  rankingStrategy?: string;
+  contextStrategy?: string;
+  topK?: number;
+  tokenBudget?: number;
+  semanticWeight?: number;
+  lambda?: number;
+  minScore?: number;
+  filters?: Record<string, unknown>;
+  embedder?: string;
+  provider?: string;
+  model?: string;
+}
+
 export interface TraceRecord<
   TKind extends TraceRecordKind = TraceRecordKind,
   TPayload = unknown,
@@ -61,6 +77,10 @@ export interface TraceRecord<
   durationMs: number;
   summary: string;
   correlationId?: string;
+  parentTraceId?: string;
+  replayOf?: string;
+  replayMode?: "current_state";
+  configurationSnapshot?: TraceConfigurationSnapshot;
   scope?: MemoryScope;
   error?: string;
   payload: TPayload;
