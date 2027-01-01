@@ -306,14 +306,16 @@ export default function ApiReferencePage() {
   return (
     <DocsShell
       title="API Usage Reference"
-      lead="Copy-paste examples showing how apps, API routes, agent loops, and CI pipelines actually integrate Cortex."
+      lead="Copy-paste examples showing how apps, API routes, agent loops, and CI pipelines actually integrate Cortex. For every individual function signature and edge case, see the Complete Function Reference."
     >
       <section className="docs-section" id="cortex">
         <h2>1. Wire up Cortex in your app</h2>
         <p>
           Create one shared store, optional <code>traceStore</code>, and{" "}
           <code>Cortex</code> instance. Turn on <code>redactor</code> to scrub
-          emails, phone numbers, and API keys before storage.
+          emails, phone numbers, and API keys before storage. Need every
+          individual parameter, return type, error code, and helper? Open the{" "}
+          <Link href="/docs/reference">Complete Function Reference</Link>.
         </p>
         <CodeBlock filename="lib/memory.ts" code={QUICK_SETUP} />
       </section>
