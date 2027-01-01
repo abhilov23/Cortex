@@ -49,6 +49,8 @@ describe("@cortex/mcp server and plugins", () => {
         name: "cortex_remember",
         arguments: {
           content: "I use TypeScript for backend APIs.",
+          organizationId: "org_acme",
+          applicationId: "app_dev",
           userId: "u1",
         },
       },
@@ -62,6 +64,46 @@ describe("@cortex/mcp server and plugins", () => {
 
     // Reload from disk to confirm memory AND trace persistence across restarts
     const reloaded = new CortexToolService({ dataPath, tracePath });
+    const otherOrg = (await reloaded.callTool("cortex_list_memories", {
+      organizationId: "org_other",
+      applicationId: "app_dev",
+      userId: "u1",
+    })) as { count: number };
+    expect(otherOrg.count).toBe(0);
+
+    const hist = (await reloaded.callTool("cortex_memory_history", {
+      memoryId: memId,
+    })) as { count: number; history: Array<{ event: string }> };
+    expect(hist.count).toBeGreaterThanOrEqual(1);
+    expect(hist.history[0]?.event).toBe("created");
+
+    const atSnap = (await reloaded.callTool("cortex_memory_at", {
+      memoryId: memId,
+      timestamp: new Date().toISOString(),
+    })) as { content: string | null; status: string | null };
+    expect(atSnap.content).toContain("TypeScript");
+    expect(atSnap.status).toBe("active");
+
+    const replay = (await reloaded.callTool("cortex_replay", {
+      query: "server language",
+      organizationId: "org_acme",
+      applicationId: "app_dev",
+      userId: "u1",
+      original: { search: "hybrid", ranking: "rrf", retrieval: "topk" },
+      replay: { search: "bm25", ranking: "weighted", retrieval: "mmr", lambda: 0.6 },
+    })) as { mutatedProduction: boolean };
+    expect(replay.mutatedProduction).toBe(false);
+
+    const bench = (await reloaded.callTool("cortex_eval_compare", {
+      pipelines: ["bm25", "hybrid"],
+    })) as { rows: unknown[] };
+    expect(bench.rows).toHaveLength(2);
+
+    const opt = (await reloaded.callTool("cortex_optimize", {
+      objective: { recall: "maximize", latency: "<50ms", contextTokens: "<3000" },
+    })) as { evaluatedCount: number };
+    expect(opt.evaluatedCount).toBe(16);
+
     const persistedTraces = (await reloaded.callTool("cortex_get_traces", {
       userId: "u1",
       limit: 20,
@@ -74,7 +116,13 @@ describe("@cortex/mcp server and plugins", () => {
       method: "tools/call",
       params: {
         name: "cortex_recall",
-        arguments: { query: "server language", userId: "u1", limit: 3 },
+        arguments: {
+          query: "server language",
+          organizationId: "org_acme",
+          applicationId: "app_dev",
+          userId: "u1",
+          limit: 3,
+        },
       },
     });
     const recalled = JSON.parse(

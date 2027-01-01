@@ -359,7 +359,7 @@ export default function HomePage() {
                     <code>@cortex/mcp</code>
                   </td>
                   <td>
-                    MCP stdio &amp; HTTP/OpenAPI 3.1 server (7 tools)
+                    MCP stdio &amp; HTTP/OpenAPI 3.1 server (12 tools)
                   </td>
                   <td>
                     <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}

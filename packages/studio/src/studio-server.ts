@@ -74,10 +74,14 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 
 function readScopeFromSearch(params: URLSearchParams): MemoryScope {
   const scope: MemoryScope = {};
+  const orgId = params.get("organizationId")?.trim();
+  const appId = params.get("applicationId")?.trim();
   const ns = params.get("namespace")?.trim();
   const userId = params.get("userId")?.trim();
   const agentId = params.get("agentId")?.trim();
   const sessionId = params.get("sessionId")?.trim();
+  if (orgId) scope.organizationId = orgId;
+  if (appId) scope.applicationId = appId;
   if (ns) scope.namespace = ns;
   if (userId) scope.userId = userId;
   if (agentId) scope.agentId = agentId;
@@ -89,6 +93,12 @@ function readScopeFromBody(raw: unknown): MemoryScope {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const obj = raw as Record<string, unknown>;
   const scope: MemoryScope = {};
+  if (typeof obj.organizationId === "string" && obj.organizationId.trim()) {
+    scope.organizationId = obj.organizationId.trim();
+  }
+  if (typeof obj.applicationId === "string" && obj.applicationId.trim()) {
+    scope.applicationId = obj.applicationId.trim();
+  }
   if (typeof obj.namespace === "string" && obj.namespace.trim()) {
     scope.namespace = obj.namespace.trim();
   }

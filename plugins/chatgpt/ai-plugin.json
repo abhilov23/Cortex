@@ -2,8 +2,8 @@
   "schema_version": "v1",
   "name_for_human": "Cortex Memory",
   "name_for_model": "cortex_memory",
-  "description_for_human": "Observable, debuggable AI memory runtime with hybrid retrieval, conflicts, and context traces.",
-  "description_for_model": "Use Cortex actions to store user facts/preferences (cortex_remember), retrieve scoped memories with full score traces (cortex_recall), assemble token-budgeted context (cortex_build_context), list or delete memories (cortex_list_memories, cortex_forget), and diagnose missing memories across the pipeline (cortex_diagnose).",
+  "description_for_human": "Observable AI memory infrastructure with 12 actions: hybrid retrieval, time travel, hierarchical scopes, non-mutating replay, benchmarking, auto-tuning, and diagnosis.",
+  "description_for_model": "Use Cortex actions to store user facts/preferences (cortex_remember), retrieve scoped memories with full explainability traces (cortex_recall), assemble token-budgeted context (cortex_build_context), list or delete memories across 8 lifecycle states (cortex_list_memories, cortex_forget), diagnose missing memories (cortex_diagnose), inspect correlated traces (cortex_get_traces), query version history or time-travel snapshots (cortex_memory_history, cortex_memory_at), replay alternative pipelines non-mutatingly (cortex_replay), benchmark named pipelines (cortex_eval_compare), and generate optimization recommendations (cortex_optimize).",
   "auth": {
     "type": "user_http",
     "authorization_type": "bearer"

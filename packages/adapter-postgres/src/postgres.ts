@@ -1,5 +1,6 @@
 import type {
   Memory,
+  MemoryHistoryEntry,
   MemoryQuery,
   MemoryStore,
   VectorSearchResult,
@@ -55,6 +56,9 @@ function hydrateRow(payload: unknown): Memory {
     string,
     unknown
   >;
+  const historyRaw = Array.isArray(raw.history)
+    ? (raw.history as Array<Record<string, unknown>>)
+    : undefined;
   return {
     ...(raw as unknown as Memory),
     createdAt: new Date(String(raw.createdAt)),
@@ -62,6 +66,20 @@ function hydrateRow(payload: unknown): Memory {
     ...(raw.validFrom ? { validFrom: new Date(String(raw.validFrom)) } : {}),
     ...(raw.validUntil ? { validUntil: new Date(String(raw.validUntil)) } : {}),
     ...(raw.expiresAt ? { expiresAt: new Date(String(raw.expiresAt)) } : {}),
+    ...(raw.lastReinforcedAt
+      ? { lastReinforcedAt: new Date(String(raw.lastReinforcedAt)) }
+      : {}),
+    ...(raw.lastAccessedAt
+      ? { lastAccessedAt: new Date(String(raw.lastAccessedAt)) }
+      : {}),
+    ...(historyRaw
+      ? {
+          history: historyRaw.map((entry) => ({
+            ...(entry as unknown as MemoryHistoryEntry),
+            at: new Date(String(entry.at)),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -140,7 +158,23 @@ export class PostgresMemoryStore implements MemoryStore {
 
     const sql = `SELECT payload FROM cortex_memories${clauses.length ? ` WHERE ${clauses.join(" AND ")}` : ""} ORDER BY created_at DESC`;
     const res = await this.db.query<{ payload: unknown }>(sql, values);
-    return res.rows.map((r) => hydrateRow(r.payload));
+    return res.rows
+      .map((r) => hydrateRow(r.payload))
+      .filter((m) => {
+        if (
+          query.organizationId !== undefined &&
+          m.scope.organizationId !== query.organizationId
+        ) {
+          return false;
+        }
+        if (
+          query.applicationId !== undefined &&
+          m.scope.applicationId !== query.applicationId
+        ) {
+          return false;
+        }
+        return true;
+      });
   }
 }
 

@@ -1,12 +1,15 @@
 {
   "name": "cortex-memory",
   "displayName": "Cortex Memory",
-  "description": "Observable AI memory runtime with hybrid retrieval, conflict detection, context budgeting, and 7-stage failure diagnosis over MCP.",
+  "description": "Observable AI memory infrastructure with 12 MCP tools: hybrid retrieval, explainability traces, 8-state lifecycle, time travel, hierarchical scopes, non-mutating replay, benchmarking, auto-tuning, and 7-stage diagnosis.",
   "version": "0.1.0",
   "repository": "https://github.com/abhilov23/Cortex",
   "suggestedPrompts": [
     "Remember that I use TypeScript and pnpm for backend monorepos",
-    "Recall what you know about my backend stack and show the retrieval trace",
+    "Recall what you know about my backend stack and explain the retrieval trace",
+    "Show the version history and point-in-time state of this memory",
+    "Replay this query with BM25 + MMR vs Hybrid + RRF without mutating memory",
+    "Benchmark bm25, vector, hybrid, and hybrid-mmr and recommend an optimized pipeline",
     "Diagnose why my expected memory was not retrieved for this query"
   ]
 }

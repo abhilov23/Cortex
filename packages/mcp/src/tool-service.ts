@@ -12,10 +12,14 @@ import {
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
+  buildReplaySpec,
   CachedEmbedder,
+  CortexEvaluator,
   diagnosePipelineFailure,
   HybridRetriever,
   LocalHashEmbedder,
+  replayRetrieval,
+  type StrategyComparisonSample,
 } from "@cortex/memory";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
 import { JsonFileMemoryStore } from "./json-file-store";
@@ -27,6 +31,26 @@ export interface CortexToolDefinition {
   inputSchema: Record<string, unknown>;
 }
 
+const SCOPE_SCHEMA_PROPERTIES = {
+  organizationId: { type: "string" },
+  applicationId: { type: "string" },
+  namespace: { type: "string" },
+  userId: { type: "string" },
+  agentId: { type: "string" },
+  sessionId: { type: "string" },
+};
+
+const ALL_MEMORY_STATUSES = [
+  "candidate",
+  "active",
+  "reinforced",
+  "consolidated",
+  "decayed",
+  "superseded",
+  "archived",
+  "expired",
+];
+
 export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
   {
     name: "cortex_remember",
@@ -37,10 +61,7 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
       required: ["content"],
       properties: {
         content: { type: "string", description: "Raw observation or message." },
-        namespace: { type: "string" },
-        userId: { type: "string" },
-        agentId: { type: "string" },
-        sessionId: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
         source: { type: "string" },
         correlationId: { type: "string" },
       },
@@ -55,10 +76,7 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
       required: ["query"],
       properties: {
         query: { type: "string", description: "Natural language recall query." },
-        namespace: { type: "string" },
-        userId: { type: "string" },
-        agentId: { type: "string" },
-        sessionId: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
         limit: { type: "number", default: 5 },
         strategy: {
           type: "string",
@@ -97,31 +115,25 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
         minScore: { type: "number", default: 0 },
         deduplicate: { type: "boolean", default: true },
         compress: { type: "boolean", default: false },
-        namespace: { type: "string" },
-        userId: { type: "string" },
-        agentId: { type: "string" },
-        sessionId: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
       },
     },
   },
   {
     name: "cortex_list_memories",
     description:
-      "List stored memories filtered by scope, lifecycle status, or memory type.",
+      "List stored memories filtered by hierarchical scope, lifecycle status, or memory type.",
     inputSchema: {
       type: "object",
       properties: {
-        namespace: { type: "string" },
-        userId: { type: "string" },
-        agentId: { type: "string" },
-        sessionId: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
         type: {
           type: "string",
           enum: ["semantic", "episodic", "procedural", "entity"],
         },
         status: {
           type: "string",
-          enum: ["active", "superseded", "archived", "expired"],
+          enum: ALL_MEMORY_STATUSES,
         },
       },
     },
@@ -138,10 +150,7 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
         expectedTerm: { type: "string" },
         modelOutput: { type: "string" },
         limit: { type: "number", default: 5 },
-        namespace: { type: "string" },
-        userId: { type: "string" },
-        agentId: { type: "string" },
-        sessionId: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
       },
     },
   },
@@ -172,10 +181,126 @@ export const CORTEX_TOOL_DEFINITIONS: CortexToolDefinition[] = [
       },
     },
   },
+  {
+    name: "cortex_memory_history",
+    description:
+      "Return the complete versioned lifecycle history (fromStatus, toStatus, strategy, reasons) for a single memory ID.",
+    inputSchema: {
+      type: "object",
+      required: ["memoryId"],
+      properties: {
+        memoryId: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "cortex_memory_at",
+    description:
+      "Time-travel query reconstructing a memory's content, lifecycle status, and version at a specific ISO timestamp.",
+    inputSchema: {
+      type: "object",
+      required: ["memoryId", "timestamp"],
+      properties: {
+        memoryId: { type: "string" },
+        timestamp: {
+          type: "string",
+          description: "ISO-8601 timestamp to inspect.",
+        },
+      },
+    },
+  },
+  {
+    name: "cortex_replay",
+    description:
+      "Non-mutating side-by-side retrieval replay over a frozen memory snapshot comparing Original vs Replay pipelines, rank shifts, and metric deltas.",
+    inputSchema: {
+      type: "object",
+      required: ["query"],
+      properties: {
+        query: { type: "string" },
+        ...SCOPE_SCHEMA_PROPERTIES,
+        limit: { type: "number", default: 5 },
+        tokenBudget: { type: "number", default: 96 },
+        expectedTerms: { type: "array", items: { type: "string" } },
+        original: {
+          type: "object",
+          properties: {
+            search: { type: "string", enum: ["bm25", "vector", "hybrid"] },
+            ranking: { type: "string", enum: ["cosine", "weighted", "rrf"] },
+            retrieval: { type: "string", enum: ["topk", "threshold", "mmr"] },
+            context: { type: "string", enum: ["relevance", "greedy", "diversity"] },
+            semanticWeight: { type: "number" },
+            lambda: { type: "number" },
+            threshold: { type: "number" },
+          },
+        },
+        replay: {
+          type: "object",
+          properties: {
+            search: { type: "string", enum: ["bm25", "vector", "hybrid"] },
+            ranking: { type: "string", enum: ["cosine", "weighted", "rrf"] },
+            retrieval: { type: "string", enum: ["topk", "threshold", "mmr"] },
+            context: { type: "string", enum: ["relevance", "greedy", "diversity"] },
+            semanticWeight: { type: "number" },
+            lambda: { type: "number" },
+            threshold: { type: "number" },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "cortex_eval_compare",
+    description:
+      "Benchmark named retrieval pipelines (bm25, vector, hybrid, hybrid-mmr, hybrid-threshold) on Recall@K, Precision@K, MRR, latency, and token usage.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pipelines: {
+          type: "array",
+          items: { type: "string" },
+          description: "Pipeline names such as ['bm25', 'vector', 'hybrid', 'hybrid-mmr'].",
+        },
+        dataset: {
+          type: "array",
+          items: { type: "object" },
+          description: "Optional StrategyComparisonSample[] dataset.",
+        },
+      },
+    },
+  },
+  {
+    name: "cortex_optimize",
+    description:
+      "Evaluate 16 strategy combinations against latency and token objectives and return a non-mutating recommended configuration.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        objective: {
+          type: "object",
+          properties: {
+            recall: { type: ["string", "number"] },
+            latency: { type: "string", description: "e.g. '<50ms'" },
+            contextTokens: { type: "string", description: "e.g. '<3000'" },
+          },
+        },
+        dataset: {
+          type: "array",
+          items: { type: "object" },
+        },
+      },
+    },
+  },
 ];
 
 function extractScope(args: Record<string, unknown>): MemoryScope {
   const scope: MemoryScope = {};
+  if (typeof args.organizationId === "string" && args.organizationId.trim()) {
+    scope.organizationId = args.organizationId.trim();
+  }
+  if (typeof args.applicationId === "string" && args.applicationId.trim()) {
+    scope.applicationId = args.applicationId.trim();
+  }
   if (typeof args.namespace === "string" && args.namespace.trim()) {
     scope.namespace = args.namespace.trim();
   }
@@ -189,6 +314,20 @@ function extractScope(args: Record<string, unknown>): MemoryScope {
     scope.sessionId = args.sessionId.trim();
   }
   return scope;
+}
+
+function asSpecParams(raw: unknown): Parameters<typeof buildReplaySpec>[0] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const o = raw as Record<string, unknown>;
+  return {
+    search: typeof o.search === "string" ? o.search : undefined,
+    ranking: typeof o.ranking === "string" ? o.ranking : undefined,
+    retrieval: typeof o.retrieval === "string" ? o.retrieval : undefined,
+    context: typeof o.context === "string" ? o.context : undefined,
+    semanticWeight: typeof o.semanticWeight === "number" ? o.semanticWeight : undefined,
+    lambda: typeof o.lambda === "number" ? o.lambda : undefined,
+    threshold: typeof o.threshold === "number" ? o.threshold : undefined,
+  };
 }
 
 export interface CortexToolServiceOptions {
@@ -232,6 +371,7 @@ export class CortexToolService {
       store: this.store,
       former: new BasicMemoryFormer(),
       retriever: this.retriever,
+      evaluator: new CortexEvaluator(),
       embedder: this.embedder,
       traceStore: this.traceStore,
       ...(options.redact !== false ? { redactor: redactSensitiveText } : {}),
@@ -321,6 +461,8 @@ export class CortexToolService {
 
       case "cortex_list_memories": {
         const memories = await this.store.list({
+          organizationId: scope.organizationId,
+          applicationId: scope.applicationId,
           namespace: scope.namespace,
           userId: scope.userId,
           agentId: scope.agentId,
@@ -375,6 +517,83 @@ export class CortexToolService {
           limit: typeof rawArgs.limit === "number" ? rawArgs.limit : 50,
         });
         return { count: traces.length, traces };
+      }
+
+      case "cortex_memory_history": {
+        if (typeof rawArgs.memoryId !== "string") {
+          throw new Error(
+            "cortex_memory_history requires string field 'memoryId'.",
+          );
+        }
+        const history = await this.cortex.memory.history(rawArgs.memoryId);
+        return { memoryId: rawArgs.memoryId, count: history.length, history };
+      }
+
+      case "cortex_memory_at": {
+        if (
+          typeof rawArgs.memoryId !== "string" ||
+          typeof rawArgs.timestamp !== "string"
+        ) {
+          throw new Error(
+            "cortex_memory_at requires string fields 'memoryId' and 'timestamp'.",
+          );
+        }
+        return this.cortex.memory.at({
+          memoryId: rawArgs.memoryId,
+          timestamp: rawArgs.timestamp,
+        });
+      }
+
+      case "cortex_replay": {
+        if (typeof rawArgs.query !== "string") {
+          throw new Error("cortex_replay requires string field 'query'.");
+        }
+        const memories = await this.store.list({
+          organizationId: scope.organizationId,
+          applicationId: scope.applicationId,
+          namespace: scope.namespace,
+          userId: scope.userId,
+          agentId: scope.agentId,
+          sessionId: scope.sessionId,
+        });
+        return replayRetrieval({
+          memories,
+          query: rawArgs.query,
+          scope,
+          limit: typeof rawArgs.limit === "number" ? rawArgs.limit : 5,
+          tokenBudget:
+            typeof rawArgs.tokenBudget === "number" ? rawArgs.tokenBudget : 96,
+          expectedTerms: Array.isArray(rawArgs.expectedTerms)
+            ? (rawArgs.expectedTerms as string[])
+            : undefined,
+          original: buildReplaySpec(asSpecParams(rawArgs.original)),
+          replay: buildReplaySpec(asSpecParams(rawArgs.replay)),
+        });
+      }
+
+      case "cortex_eval_compare": {
+        const pipelines = Array.isArray(rawArgs.pipelines)
+          ? (rawArgs.pipelines as string[])
+          : undefined;
+        const dataset = Array.isArray(rawArgs.dataset)
+          ? (rawArgs.dataset as StrategyComparisonSample[])
+          : undefined;
+        return this.cortex.evals.compare({ pipelines, dataset });
+      }
+
+      case "cortex_optimize": {
+        const objective =
+          rawArgs.objective && typeof rawArgs.objective === "object"
+            ? (rawArgs.objective as {
+                recall?: "maximize" | number;
+                latency?: string;
+                contextTokens?: string;
+              })
+            : undefined;
+        const dataset = Array.isArray(rawArgs.dataset)
+          ? (rawArgs.dataset as StrategyComparisonSample[])
+          : undefined;
+        return this.cortex.optimize({ objective, dataset });
       }
 
       default:

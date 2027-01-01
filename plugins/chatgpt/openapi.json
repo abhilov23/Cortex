@@ -3,7 +3,7 @@
   "info": {
     "title": "Cortex Memory API",
     "version": "0.1.0",
-    "description": "Observable memory and context runtime API for ChatGPT Custom GPT Actions and HTTP agents."
+    "description": "Observable memory and context infrastructure API (12 actions) for ChatGPT Custom GPT Actions and HTTP agents."
   },
   "servers": [
     {
@@ -33,6 +33,8 @@
                 "required": ["content"],
                 "properties": {
                   "content": { "type": "string" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
                   "agentId": { "type": "string" },
@@ -52,7 +54,7 @@
     "/tools/cortex_recall": {
       "post": {
         "operationId": "cortex_recall",
-        "summary": "Hybrid semantic/lexical recall with reranking, temporal asOf filtering, and RetrievalTrace.",
+        "summary": "Hybrid semantic/lexical recall with reranking, explainability signals, temporal asOf filtering, and RetrievalTrace.",
         "requestBody": {
           "required": true,
           "content": {
@@ -62,6 +64,8 @@
                 "required": ["query"],
                 "properties": {
                   "query": { "type": "string" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
                   "agentId": { "type": "string" },
@@ -123,6 +127,8 @@
                   "minScore": { "type": "number" },
                   "deduplicate": { "type": "boolean" },
                   "compress": { "type": "boolean" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
                   "agentId": { "type": "string" },
@@ -140,7 +146,7 @@
     "/tools/cortex_list_memories": {
       "post": {
         "operationId": "cortex_list_memories",
-        "summary": "List stored memories filtered by scope, type, and lifecycle status.",
+        "summary": "List stored memories filtered by hierarchical scope, type, and all 8 lifecycle states.",
         "requestBody": {
           "required": true,
           "content": {
@@ -148,6 +154,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
                   "agentId": { "type": "string" },
@@ -158,7 +166,16 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": ["active", "superseded", "archived", "expired"]
+                    "enum": [
+                      "candidate",
+                      "active",
+                      "reinforced",
+                      "consolidated",
+                      "decayed",
+                      "superseded",
+                      "archived",
+                      "expired"
+                    ]
                   }
                 }
               }
@@ -186,6 +203,8 @@
                   "expectedTerm": { "type": "string" },
                   "modelOutput": { "type": "string" },
                   "limit": { "type": "number" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
                   "namespace": { "type": "string" },
                   "userId": { "type": "string" },
                   "agentId": { "type": "string" },
@@ -197,6 +216,190 @@
         },
         "responses": {
           "200": { "description": "7-stage DiagnosisReport" }
+        }
+      }
+    },
+    "/tools/cortex_get_traces": {
+      "post": {
+        "operationId": "cortex_get_traces",
+        "summary": "Query structured observability traces by kind or correlationId.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "formation",
+                      "retrieval",
+                      "context",
+                      "lifecycle",
+                      "storage",
+                      "consolidation",
+                      "decay",
+                      "model_call"
+                    ]
+                  },
+                  "correlationId": { "type": "string" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "limit": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Structured trace records" }
+        }
+      }
+    },
+    "/tools/cortex_memory_history": {
+      "post": {
+        "operationId": "cortex_memory_history",
+        "summary": "Return the versioned lifecycle history (fromStatus, toStatus, strategy, reasons) for a memory ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["memoryId"],
+                "properties": {
+                  "memoryId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Versioned history entries" }
+        }
+      }
+    },
+    "/tools/cortex_memory_at": {
+      "post": {
+        "operationId": "cortex_memory_at",
+        "summary": "Time-travel snapshot reconstructing a memory's content, status, and version at an ISO timestamp.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["memoryId", "timestamp"],
+                "properties": {
+                  "memoryId": { "type": "string" },
+                  "timestamp": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Point-in-time memory snapshot" }
+        }
+      }
+    },
+    "/tools/cortex_replay": {
+      "post": {
+        "operationId": "cortex_replay",
+        "summary": "Non-mutating side-by-side retrieval replay comparing Original vs Replay pipelines over a frozen snapshot.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string" },
+                  "organizationId": { "type": "string" },
+                  "applicationId": { "type": "string" },
+                  "namespace": { "type": "string" },
+                  "userId": { "type": "string" },
+                  "agentId": { "type": "string" },
+                  "sessionId": { "type": "string" },
+                  "limit": { "type": "number" },
+                  "tokenBudget": { "type": "number" },
+                  "expectedTerms": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "original": { "type": "object" },
+                  "replay": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "ReplayComparisonResult with rankingChanges and deltas" }
+        }
+      }
+    },
+    "/tools/cortex_eval_compare": {
+      "post": {
+        "operationId": "cortex_eval_compare",
+        "summary": "Benchmark named retrieval pipelines (bm25, vector, hybrid, hybrid-mmr, hybrid-threshold).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pipelines": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "dataset": {
+                    "type": "array",
+                    "items": { "type": "object" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "EvalCompareResult with winnerId and rows" }
+        }
+      }
+    },
+    "/tools/cortex_optimize": {
+      "post": {
+        "operationId": "cortex_optimize",
+        "summary": "Evaluate 16 strategy combinations against latency/token objectives and return a non-mutating recommendation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "objective": {
+                    "type": "object",
+                    "properties": {
+                      "recall": { "type": ["string", "number"] },
+                      "latency": { "type": "string" },
+                      "contextTokens": { "type": "string" }
+                    }
+                  },
+                  "dataset": {
+                    "type": "array",
+                    "items": { "type": "object" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OptimizeRecommendation" }
         }
       }
     }

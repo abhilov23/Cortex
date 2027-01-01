@@ -10,7 +10,7 @@ pnpm add @cortex/core @cortex/storage
 
 ## Exports
 
-- `InMemoryStore` — scope-, type-, status-, source-, time-, and metadata-filtered CRUD store.
+- `InMemoryStore` — hierarchical scope (`organizationId`, `applicationId`, `namespace`, `userId`, `agentId`, `sessionId`), type-, status-, source-, time-, and metadata-filtered CRUD store.
 - `InMemoryTraceStore` — structured trace store supporting `addSink(sink)` observers (sink errors never break the runtime).
 - `InMemoryVectorStore` — cosine-similarity vector store implementing `upsert`, `query`, and `delete`.
 

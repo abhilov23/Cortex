@@ -100,13 +100,18 @@ export default function McpPage() {
         <CodeBlock filename="terminal" code={RUN_MCP} />
         <CodeBlock filename="mcp_config.json" code={MCP_CONFIG} />
         <ul>
-          <li><code>cortex_remember</code> — form, deduplicate, detect conflicts, redact PII, store.</li>
-          <li><code>cortex_recall</code> — hybrid semantic/lexical recall with full <code>RetrievalTrace</code>.</li>
+          <li><code>cortex_remember</code> — form, deduplicate, detect conflicts, redact PII, and store (6-level hierarchical scope).</li>
+          <li><code>cortex_recall</code> — hybrid semantic/lexical recall with full <code>RetrievalTrace</code> &amp; explainability signals.</li>
           <li><code>cortex_forget</code> — delete a memory record by ID.</li>
           <li><code>cortex_build_context</code> — token-budgeted context funnel with reasons.</li>
-          <li><code>cortex_list_memories</code> — filter by scope, type, and lifecycle status.</li>
+          <li><code>cortex_list_memories</code> — filter by hierarchical scope, type, and all 8 lifecycle states.</li>
           <li><code>cortex_diagnose</code> — 7-stage failure diagnosis.</li>
           <li><code>cortex_get_traces</code> — query persisted structured traces by kind or <code>correlationId</code>.</li>
+          <li><code>cortex_memory_history</code> — return versioned <code>fromStatus &rarr; toStatus</code> history entries for a memory.</li>
+          <li><code>cortex_memory_at</code> — time-travel query reconstructing content, status, and version at an ISO timestamp.</li>
+          <li><code>cortex_replay</code> — non-mutating side-by-side Original vs Replay comparison over a frozen snapshot.</li>
+          <li><code>cortex_eval_compare</code> — benchmark named pipelines (<code>bm25</code>, <code>vector</code>, <code>hybrid</code>, <code>hybrid-mmr</code>, <code>hybrid-threshold</code>).</li>
+          <li><code>cortex_optimize</code> — 16-combo grid search returning a recommendation-only configuration.</li>
         </ul>
       </section>
 

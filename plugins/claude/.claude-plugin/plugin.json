@@ -1,7 +1,7 @@
 {
   "name": "cortex-memory",
   "version": "0.1.0",
-  "description": "Observable AI memory runtime with hybrid retrieval, conflict detection, context budgeting, and 7-stage failure diagnosis over MCP.",
+  "description": "Observable AI memory infrastructure with 12 MCP tools: hybrid retrieval, explainability traces, 8-state lifecycle, time travel, hierarchical scopes, non-mutating replay, benchmarking, auto-tuning, and 7-stage diagnosis.",
   "author": {
     "name": "Cortex Contributors"
   },

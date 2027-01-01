@@ -223,7 +223,21 @@ export class SqliteMemoryStore implements MemoryStore {
     const rows = this.db.prepare(sql).all(...params) as Array<{ payload: string }>;
     return rows
       .map((r) => hydrateMemory(r.payload))
-      .filter((m) => matchesMetadata(m, query.metadata));
+      .filter((m) => {
+        if (
+          query.organizationId !== undefined &&
+          m.scope.organizationId !== query.organizationId
+        ) {
+          return false;
+        }
+        if (
+          query.applicationId !== undefined &&
+          m.scope.applicationId !== query.applicationId
+        ) {
+          return false;
+        }
+        return matchesMetadata(m, query.metadata);
+      });
   }
 }
 

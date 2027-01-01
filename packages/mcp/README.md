@@ -21,15 +21,20 @@ cortex-mcp-http
 
 Pass `CORTEX_SQLITE_PATH=./cortex.db` (Node >= 22.5) to back MCP directly with `@cortex/adapter-sqlite`.
 
-## Tools Exposed (7)
+## Tools Exposed (12)
 
-- `cortex_remember` — form, deduplicate, flag conflicts, redact PII, and store.
-- `cortex_recall` — hybrid semantic/lexical recall returning full `RetrievalTrace`.
+- `cortex_remember` — form, deduplicate, flag conflicts, redact PII, and store (6-level hierarchical scope).
+- `cortex_recall` — hybrid semantic/lexical recall returning full `RetrievalTrace` & explainability signals.
 - `cortex_forget` — remove a memory by ID.
 - `cortex_build_context` — assemble a token-budgeted context funnel.
-- `cortex_list_memories` — list memories filtered by scope, type, and status.
+- `cortex_list_memories` — list memories filtered by hierarchical scope, type, and all 8 lifecycle states.
 - `cortex_diagnose` — run 7-stage failure diagnosis.
 - `cortex_get_traces` — inspect persisted structured traces by kind or `correlationId`.
+- `cortex_memory_history` — return the versioned `fromStatus → toStatus` history trail for a memory.
+- `cortex_memory_at` — time-travel query reconstructing content, status, and version at an ISO timestamp.
+- `cortex_replay` — non-mutating side-by-side Original vs Replay comparison over a frozen snapshot.
+- `cortex_eval_compare` — benchmark named pipelines (`bm25`, `vector`, `hybrid`, `hybrid-mmr`, `hybrid-threshold`).
+- `cortex_optimize` — 16-combo grid search returning a recommendation-only configuration.
 
 ## Environment Variables
 
