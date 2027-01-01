@@ -41,20 +41,21 @@ export default function HomePage() {
         <AsciiField />
         <div className="container hero-inner">
           <div className="hero-copy">
-            <h1 className="hero-title">Observable memory for AI agents.</h1>
+            <h1 className="hero-title">Design, trace &amp; optimize AI agent memory.</h1>
             <p className="hero-lead">
-              Store, retrieve, explain, trace, replay, evaluate, compare, and
-              tune every agent memory decision in TypeScript.
+              Cortex is an open-source memory engineering platform for AI agents
+              — <strong>Design &rarr; Run &rarr; Observe &rarr; Evaluate &rarr; Optimize</strong>{" "}
+              every memory decision in TypeScript.
             </p>
             <div className="hero-actions">
               <Link href="/docs/quickstart" className="key key--primary">
                 Read the quickstart
               </Link>
-              <Link href="/docs/platform" className="key">
-                Platform guide
+              <Link href="/docs/designing-memory" className="key">
+                Designing memory
               </Link>
-              <Link href="/docs/api" className="key">
-                API reference
+              <Link href="/docs/evaluations" className="key">
+                Evals &amp; metrics
               </Link>
             </div>
             <CommandChip command="pnpm add @cortex/core @cortex/storage @cortex/memory" />
@@ -68,7 +69,52 @@ export default function HomePage() {
         <div className="container">
           <div className="section-head">
             <div>
-              <div className="section-kicker">01 · OBSERVABILITY &amp; TOOLING</div>
+              <div className="section-kicker">01 · THE MENTAL MODEL</div>
+              <h2 className="section-title">
+                Don&apos;t treat agent memory as a black box
+              </h2>
+            </div>
+            <p className="section-desc">
+              Design your pipeline explicitly, observe every stage with
+              structured traces, evaluate with IR &amp; context metrics, and
+              iterate on real evidence.
+            </p>
+          </div>
+          <div className="loop-grid">
+            <Link href="/docs/designing-memory" className="loop-card">
+              <span className="loop-step">01</span>
+              <span className="loop-title">Design</span>
+              <p className="loop-desc">Configure extraction, search, retrieval, ranking, filtering, and context assembly.</p>
+            </Link>
+            <Link href="/docs/pipelines" className="loop-card">
+              <span className="loop-step">02</span>
+              <span className="loop-title">Run</span>
+              <p className="loop-desc">Execute explicit 7-stage Remember and Recall pipelines inside your agent.</p>
+            </Link>
+            <Link href="/docs/observability" className="loop-card">
+              <span className="loop-step">03</span>
+              <span className="loop-title">Observe</span>
+              <p className="loop-desc">Inspect per-stage timings, scores, conflicts, and exact selection reasons.</p>
+            </Link>
+            <Link href="/docs/evaluations" className="loop-card">
+              <span className="loop-step">04</span>
+              <span className="loop-title">Evaluate</span>
+              <p className="loop-desc">Score Precision@K, Recall@K, MRR, nDCG@K, pollution, and token efficiency.</p>
+            </Link>
+            <Link href="/docs/platform#optimize" className="loop-card">
+              <span className="loop-step">05</span>
+              <span className="loop-title">Optimize</span>
+              <p className="loop-desc">Replay snapshots, compare experiments, and tune trade-offs without guesswork.</p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <div className="section-kicker">02 · OBSERVABILITY &amp; TOOLING</div>
               <h2 className="section-title">
                 Built to debug every memory failure
               </h2>
@@ -341,7 +387,7 @@ export default function HomePage() {
                     <code>@cortex/memory</code>
                   </td>
                   <td>
-                    22+ strategies, 5 conflict resolvers,{" "}
+                    27 strategies (incl. 5 conflict resolvers),{" "}
                     <code>replayRetrieval</code>, <code>CortexEvaluator</code>,{" "}
                     <code>optimizePipeline</code>, <code>ContextEngine</code>
                   </td>

@@ -2984,9 +2984,197 @@
   color: var(--color-graphite-muted);
 }
 
+/* ---------- Docs UX: Breadcrumbs, Status Badges, Stage Flows, Loop Grid ---------- */
+
+.docs-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-outlier);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  margin-bottom: var(--space-sm);
+}
+
+.docs-breadcrumbs a {
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.docs-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+.docs-breadcrumb-current {
+  color: var(--color-ink-2);
+}
+
+.docs-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-outlier);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: var(--rule-hair) solid var(--color-rule-2);
+}
+
+.status-badge--available {
+  color: var(--color-selected-ink);
+  background: var(--color-selected-wash);
+  border-color: var(--color-selected-edge);
+}
+
+.status-badge--experimental {
+  color: var(--color-skip);
+  background: var(--color-skip-wash);
+  border-color: var(--color-skip-edge);
+}
+
+.status-badge--planned {
+  color: var(--color-accent-text);
+  background: var(--color-accent-wash);
+  border-color: var(--color-rule-2);
+}
+
+.stage-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin: var(--space-md) 0 var(--space-lg);
+}
+
+.stage-card {
+  flex: 1 1 120px;
+  min-width: 112px;
+  padding: 10px 12px;
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-top: 2px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stage-num {
+  font-family: var(--font-outlier);
+  font-size: 0.7rem;
+  color: var(--color-accent-text);
+}
+
+.stage-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-ink);
+}
+
+.stage-meta {
+  font-family: var(--font-outlier);
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.loop-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0;
+}
+
+.loop-card {
+  padding: var(--space-md);
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loop-step {
+  font-family: var(--font-outlier);
+  font-size: 0.72rem;
+  color: var(--color-accent-text);
+  letter-spacing: 0.05em;
+}
+
+.loop-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.loop-desc {
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.trace-card-sample {
+  background: var(--color-graphite);
+  color: var(--color-graphite-ink);
+  border: var(--rule-hair) solid var(--color-graphite-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  margin: var(--space-md) 0;
+  font-family: var(--font-outlier);
+  font-size: 0.84rem;
+}
+
+.trace-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--color-graphite-line);
+}
+
+.trace-card-row:last-child {
+  border-bottom: none;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: var(--space-md) 0;
+}
+
+.metric-card {
+  padding: var(--space-md);
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.metric-card h3 {
+  margin-top: 0;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 60rem) {
+  .loop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
   .bento-span-7,
   .bento-span-6,
   .bento-span-5,

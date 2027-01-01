@@ -41,7 +41,7 @@ Cortex consists of two complementary systems:
 | `apps/playground` | 7-view **Cortex Portal** browser debugger |
 
 ```bash
-# Install, typecheck, build all 15 workspaces & run all 83 tests (27 test files)
+# Install, typecheck, build all 15 workspaces & run all 84 tests (27 test files)
 pnpm install
 pnpm check-types
 pnpm build

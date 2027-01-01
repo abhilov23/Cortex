@@ -21,7 +21,7 @@ pnpm --filter web exec next dev --port 3002
 # Start the documentation site on http://localhost:3001
 pnpm --filter docs dev
 
-# Typecheck, build all 15 workspaces & run all 83 tests
+# Typecheck, build all 15 workspaces & run all 84 tests
 pnpm check-types
 pnpm build
 pnpm test`;
@@ -49,14 +49,16 @@ export default function PlaygroundPage() {
         </p>
         <ul>
           <li>
-            <strong>Memory Explorer, Details &amp; Time Travel:</strong> search
+            <strong>Memory Explorer, Details, Relationships &amp; Time Travel:</strong> search
             and filter by scope, status (<code>candidate</code>,{" "}
             <code>active</code>, <code>reinforced</code>,{" "}
             <code>consolidated</code>, <code>decayed</code>,{" "}
             <code>superseded</code>, <code>archived</code>,{" "}
-            <code>expired</code>), type, source, and conflicts; inspect
-            provenance, <code>fromStatus &rarr; toStatus</code> badges, diffs,
-            and scrub memory state at any ISO timestamp via{" "}
+            <code>expired</code>), type, source, and conflicts; click directly
+            between linked <code>supersedes</code>, <code>supersededBy</code>,{" "}
+            <code>mergedFrom</code>, and <code>conflictsWith</code> records;
+            inspect provenance, <code>fromStatus &rarr; toStatus</code> badges,
+            diffs, and scrub memory state at any ISO timestamp via{" "}
             <code>GET /api/memories/:id/at</code>.
           </li>
           <li>
@@ -82,9 +84,10 @@ export default function PlaygroundPage() {
           </li>
           <li>
             <strong>Diagnostics, Evals &amp; Experiments:</strong> diagnose
-            which of the 7 stages failed, run 14 regression cases, and compare
+            which of the 7 stages failed, run 14 regression cases, compare
             strategies with MRR regression gates (supports custom JSON{" "}
-            <code>ExperimentSample[]</code> datasets).
+            <code>ExperimentSample[]</code> datasets), and inspect run history
+            via <code>GET /api/runs</code>.
           </li>
           <li>
             <strong>Connectors &amp; Import/Export:</strong> check config status
