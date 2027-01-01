@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/Docs-cortex--three--livid.vercel.app-0562ef?style=flat-square" alt="Live Documentation" /></a>
-  <a href="https://www.npmjs.com/package/@cortex/core"><img src="https://img.shields.io/npm/v/@cortex/core?color=0562ef&label=%40cortex%2Fcore&style=flat-square" alt="npm @cortex/core" /></a>
-  <a href="https://www.npmjs.com/package/@cortex/studio"><img src="https://img.shields.io/npm/v/@cortex/studio?color=0562ef&label=%40cortex%2Fstudio&style=flat-square" alt="npm @cortex/studio" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-core"><img src="https://img.shields.io/npm/v/@abhilov/cortex-core?color=0562ef&label=%40abhilov%2Fcortex-core&style=flat-square" alt="npm @abhilov/cortex-core" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-studio"><img src="https://img.shields.io/npm/v/@abhilov/cortex-studio?color=0562ef&label=%40abhilov%2Fcortex-studio&style=flat-square" alt="npm @abhilov/cortex-studio" /></a>
   <a href="https://github.com/abhilov23/Cortex/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b1b41?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -13,7 +13,7 @@
   <strong><a href="https://cortex-three-livid.vercel.app">Documentation Website</a></strong> &middot;
   <a href="https://cortex-three-livid.vercel.app/docs/playground">Cortex Studio Preview</a> &middot;
   <a href="https://cortex-three-livid.vercel.app/docs/reference">API Reference</a> &middot;
-  <a href="https://www.npmjs.com/org/cortex">npm @cortex/* Packages</a>
+  <a href="https://www.npmjs.com/~abhilov">npm @abhilov/cortex-* Packages</a>
 </p>
 
 # Cortex
@@ -28,12 +28,12 @@
   Your Agent / MCP / Playground
               │
               ▼
-       @cortex/core  (0 deps · runtime, contracts, hooks, traces)
-        ├── @cortex/storage  (in-memory store, trace store, vector store)
-        ├── @cortex/memory   (27 strategies, ContextEngine, replay, evals, optimizer)
-        ├── @cortex/mcp      (12-tool stdio + HTTP/OpenAPI 3.1 server)
-        ├── @cortex/studio   (local-first DevTools at 127.0.0.1:4400)
-        └── @cortex/adapter-{sqlite,postgres,providers,supermemory,mem0}
+       @abhilov/cortex-core  (0 deps · runtime, contracts, hooks, traces)
+        ├── @abhilov/cortex-storage  (in-memory store, trace store, vector store)
+        ├── @abhilov/cortex-memory   (27 strategies, ContextEngine, replay, evals, optimizer)
+        ├── @abhilov/cortex-mcp      (12-tool stdio + HTTP/OpenAPI 3.1 server)
+        ├── @abhilov/cortex-studio   (local-first DevTools at 127.0.0.1:4400)
+        └── @abhilov/cortex-adapter-{sqlite,postgres,providers,supermemory,mem0}
 ```
 
 Cortex is an open-source, model-independent memory framework designed to provide AI agents with persistent, adaptive, and reliable memory, alongside native developer tools for inspecting, debugging, evaluating, and improving memory behavior.
@@ -55,28 +55,28 @@ Cortex consists of two complementary systems:
 
 | Package / App | Purpose |
 |---|---|
-| [`packages/core`](./packages/core/README.md) (`@cortex/core`) | Zero-dep contracts, `@cortex/core/strategies` plugin interfaces & aliases, `Cortex` SDK (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`), 10 lifecycle hooks, hierarchical `MemoryScope` (`organizationId`/`applicationId`), conflict detector, resilience helpers, `aggregateTraceStats` |
-| [`packages/storage`](./packages/storage/README.md) (`@cortex/storage`) | `InMemoryStore` (org/app/ns/user/agent/session filtering), `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
-| [`packages/memory`](./packages/memory/README.md) (`@cortex/memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, **22+ pluggable strategies**, **5 conflict resolvers** (`KeepBoth`, `SupersedeOld`, `PreferRecent`, `PreferHighConfidence`, `Custom`), non-mutating `replayRetrieval`, `benchmarkPipelines`, `optimizePipeline`, `CortexEvaluator`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
-| [`packages/mcp`](./packages/mcp/README.md) (`@cortex/mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (**12 tools** incl. `cortex_get_traces`, `cortex_memory_history`, `cortex_memory_at`, `cortex_replay`, `cortex_eval_compare`, `cortex_optimize`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
-| [`packages/studio`](./packages/studio/README.md) (`@cortex/studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with **Memory Playground (`P`)**, inline **Trace Replay / Time Travel & Lineage**, Blueprint Navy UI, span waterfall, SVG rings, ISO scrubber, Retrieval Explainability drawer, **Strategy Lab (`9`)**, Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
+| [`packages/core`](./packages/core/README.md) (`@abhilov/cortex-core`) | Zero-dep contracts, `@abhilov/cortex-core/strategies` plugin interfaces & aliases, `Cortex` SDK (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`), 10 lifecycle hooks, hierarchical `MemoryScope` (`organizationId`/`applicationId`), conflict detector, resilience helpers, `aggregateTraceStats` |
+| [`packages/storage`](./packages/storage/README.md) (`@abhilov/cortex-storage`) | `InMemoryStore` (org/app/ns/user/agent/session filtering), `InMemoryTraceStore` (w/ sinks), `InMemoryVectorStore` |
+| [`packages/memory`](./packages/memory/README.md) (`@abhilov/cortex-memory`) | `BasicMemoryFormer`, `HybridRetriever`, `CachedEmbedder`, **22+ pluggable strategies**, **5 conflict resolvers** (`KeepBoth`, `SupersedeOld`, `PreferRecent`, `PreferHighConfidence`, `Custom`), non-mutating `replayRetrieval`, `benchmarkPipelines`, `optimizePipeline`, `CortexEvaluator`, `ContextEngine`, `diagnosePipelineFailure`, `MemoryGovernance`, `AsyncMemoryQueue`, `createCortexTurnRunner`, JSONL/Webhook/OTLP trace sinks, 14-case evals & A/B experiments |
+| [`packages/mcp`](./packages/mcp/README.md) (`@abhilov/cortex-mcp`) | Shared MCP stdio + HTTP/OpenAPI 3.1 server (**12 tools** incl. `cortex_get_traces`, `cortex_memory_history`, `cortex_memory_at`, `cortex_replay`, `cortex_eval_compare`, `cortex_optimize`), `JsonFileMemoryStore`, `JsonFileTraceStore` |
+| [`packages/studio`](./packages/studio/README.md) (`@abhilov/cortex-studio`) | Local-first, account-free **Cortex Studio** CLI & DevTools UI (`127.0.0.1:4400`) with **Memory Playground (`P`)**, inline **Trace Replay / Time Travel & Lineage**, Blueprint Navy UI, span waterfall, SVG rings, ISO scrubber, Retrieval Explainability drawer, **Strategy Lab (`9`)**, Compare Runs diff, Import/Export JSON, Connectors ping, and SQLite WAL live SSE |
 | [`packages/adapter-providers`](./packages/adapter-providers/README.md) | Zero-dep OpenAI-compatible (incl. Ollama), Anthropic `LLMProvider`, embedder & `LLMMemoryFormer` |
 | [`packages/adapter-sqlite`](./packages/adapter-sqlite/README.md) | Zero-dep `node:sqlite` WAL `SqliteMemoryStore` & `SqliteTraceStore` (Node >= 22.5) |
 | [`packages/adapter-postgres`](./packages/adapter-postgres/README.md) | Zero-dep duck-typed `PostgresMemoryStore` & `PostgresVectorStore` (`pgvector` HNSW DDL) |
 | [`packages/adapter-supermemory`](./packages/adapter-supermemory/README.md) | Zero-dep Supermemory v5 REST store, retriever & RAG `ContextSourceAdapter` |
 | [`packages/adapter-mem0`](./packages/adapter-mem0/README.md) | Zero-dep Mem0 REST store & retriever |
-| `plugins/{antigravity,claude,chatgpt}` | Ready-to-use plugin bundles wired to `@cortex/mcp` |
+| `plugins/{antigravity,claude,chatgpt}` | Ready-to-use plugin bundles wired to `@abhilov/cortex-mcp` |
 | [`examples/`](./examples/README.md) | Quickstart Node agent, Next.js App Router handler (`createOtlpTraceSink`), and Vercel AI SDK wrapper |
 | `apps/docs` | Documentation site with 3D `<canvas>` Agent Layer Stack, live browser `TraceWorkbench`, interactive score chart & blueprint diagrams |
 | `apps/playground` | 7-view **Cortex Portal** browser debugger |
 
 ```bash
 # Install from npm (in your own project)
-pnpm add @cortex/core @cortex/storage @cortex/memory
+pnpm add @abhilov/cortex-core @abhilov/cortex-storage @abhilov/cortex-memory
 # Optional adapters & tooling:
-pnpm add @cortex/adapter-sqlite @cortex/adapter-postgres @cortex/adapter-providers
-pnpm add @cortex/mcp @cortex/adapter-supermemory @cortex/adapter-mem0
-npx @cortex/studio studio --seed
+pnpm add @abhilov/cortex-adapter-sqlite @abhilov/cortex-adapter-postgres @abhilov/cortex-adapter-providers
+pnpm add @abhilov/cortex-mcp @abhilov/cortex-adapter-supermemory @abhilov/cortex-adapter-mem0
+npx @abhilov/cortex-studio studio --seed
 
 # Or develop inside this monorepo
 pnpm install
@@ -85,13 +85,13 @@ pnpm build
 pnpm test
 
 # Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
-pnpm --filter @cortex/studio studio -- --seed
+pnpm --filter @abhilov/cortex-studio studio -- --seed
 # Or with local SQLite WAL persistence (Node >= 22.5):
 node packages/studio/bin/cortex.mjs studio --sqlite ./cortex.db
 
 # Launch shared MCP server (shares .cortex-memory.json & .cortex-traces.json with Studio)
-pnpm --filter @cortex/mcp start:stdio
-pnpm --filter @cortex/mcp start:http
+pnpm --filter @abhilov/cortex-mcp start:stdio
+pnpm --filter @abhilov/cortex-mcp start:http
 
 # Launch documentation site (http://localhost:3001) & Portal
 pnpm --filter docs dev
@@ -3017,8 +3017,8 @@ All APIs and commands in this section are proposed.
 ## 30.1 Basic Memory Usage
 
 ```typescript
-import { Cortex } from "@cortex/core";
-import { PostgresStore } from "@cortex/postgres";
+import { Cortex } from "@abhilov/cortex-core";
+import { PostgresStore } from "@abhilov/cortex-postgres";
 
 const cortex = new Cortex({
   storage: new PostgresStore({
@@ -3155,8 +3155,8 @@ const report = await cortex.audit({
 ## 30.5 External Memory Auditing
 
 ```typescript
-import { CortexDevTools } from "@cortex/devtools";
-import { Mem0Adapter } from "@cortex/adapter-mem0";
+import { CortexDevTools } from "@abhilov/cortex-devtools";
+import { Mem0Adapter } from "@abhilov/cortex-adapter-mem0";
 
 const tools = new CortexDevTools({
   adapter: new Mem0Adapter({
@@ -3208,7 +3208,7 @@ cortex playground
 ## 30.7 Configuration File
 
 ```typescript
-import { defineConfig } from "@cortex/core";
+import { defineConfig } from "@abhilov/cortex-core";
 
 export default defineConfig({
   storage: {

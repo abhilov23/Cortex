@@ -8,9 +8,9 @@ export const metadata: Metadata = {
     "How projects connect Cortex to SQLite, Postgres+pgvector, Ollama, OpenAI, Anthropic, Supermemory, Mem0, or custom in-house stores.",
 };
 
-const IN_SQLITE_APP = `import { Cortex } from "@cortex/core";
-import { SqliteMemoryStore, SqliteTraceStore } from "@cortex/adapter-sqlite";
-import { BasicMemoryFormer, HybridRetriever } from "@cortex/memory";
+const IN_SQLITE_APP = `import { Cortex } from "@abhilov/cortex-core";
+import { SqliteMemoryStore, SqliteTraceStore } from "@abhilov/cortex-adapter-sqlite";
+import { BasicMemoryFormer, HybridRetriever } from "@abhilov/cortex-memory";
 
 // Single-file WAL database (requires Node >= 22.5)
 const store = new SqliteMemoryStore("./data/cortex.db");
@@ -24,13 +24,13 @@ export const cortex = new Cortex({
 });`;
 
 const IN_POSTGRES_APP = `import { Pool } from "pg";
-import { Cortex } from "@cortex/core";
+import { Cortex } from "@abhilov/cortex-core";
 import {
   POSTGRES_SCHEMA_SQL,
   PostgresMemoryStore,
   PostgresVectorStore,
-} from "@cortex/adapter-postgres";
-import { BasicMemoryFormer, HybridRetriever } from "@cortex/memory";
+} from "@abhilov/cortex-adapter-postgres";
+import { BasicMemoryFormer, HybridRetriever } from "@abhilov/cortex-memory";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 await pool.query(POSTGRES_SCHEMA_SQL); // creates tables + pgvector HNSW index
@@ -44,15 +44,15 @@ export const cortex = new Cortex({
   retriever: new HybridRetriever({ store }),
 });`;
 
-const IN_LLM_FORMER_APP = `import { Cortex } from "@cortex/core";
+const IN_LLM_FORMER_APP = `import { Cortex } from "@abhilov/cortex-core";
 import {
   AnthropicLLMProvider,
   LLMMemoryFormer,
   OpenAICompatibleEmbedder,
   OpenAICompatibleLLMProvider,
-} from "@cortex/adapter-providers";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
-import { CachedEmbedder, HybridRetriever } from "@cortex/memory";
+} from "@abhilov/cortex-adapter-providers";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
+import { CachedEmbedder, HybridRetriever } from "@abhilov/cortex-memory";
 
 const traceStore = new InMemoryTraceStore();
 const store = new InMemoryStore();
@@ -86,8 +86,8 @@ const IN_HOSTED_APP = `import {
   SupermemoryContextSource,
   SupermemoryRetriever,
   SupermemoryStore,
-} from "@cortex/adapter-supermemory";
-import { Mem0Client, Mem0Retriever, Mem0Store } from "@cortex/adapter-mem0";
+} from "@abhilov/cortex-adapter-supermemory";
+import { Mem0Client, Mem0Retriever, Mem0Store } from "@abhilov/cortex-adapter-mem0";
 
 const sm = new SupermemoryClient({ apiKey: process.env.SUPERMEMORY_API_KEY! });
 const smStore = new SupermemoryStore(sm);
@@ -98,7 +98,7 @@ const m0 = new Mem0Client({ apiKey: process.env.MEM0_API_KEY! });
 const m0Store = new Mem0Store(m0);
 const m0Retriever = new Mem0Retriever(m0);`;
 
-const WORKING_CUSTOM_STORE = `import type { Memory, MemoryQuery, MemoryStore } from "@cortex/core";
+const WORKING_CUSTOM_STORE = `import type { Memory, MemoryQuery, MemoryStore } from "@abhilov/cortex-core";
 
 export class MapBackedStore implements MemoryStore {
   private readonly rows = new Map<string, Memory>();
@@ -155,7 +155,7 @@ export default function CustomAdaptersPage() {
         <h2>Production backend with Postgres + pgvector</h2>
         <p>
           Pass any duck-typed <code>pg.Pool</code> or <code>pg.Client</code>;{" "}
-          <code>@cortex/adapter-postgres</code> stays zero-dependency.
+          <code>@abhilov/cortex-adapter-postgres</code> stays zero-dependency.
         </p>
         <CodeBlock filename="lib/cortex-postgres.ts" code={IN_POSTGRES_APP} />
       </section>

@@ -9,9 +9,9 @@ export const metadata: Metadata = {
     "Learn IR metrics from first principles (Precision@K, Recall@K, MRR, nDCG@K), Cortex-specific context metrics, cortex.eval(), and how to compare experiments.",
 };
 
-const EVAL_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
-import { BasicMemoryFormer, CortexEvaluator } from "@cortex/memory";
+const EVAL_CODE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
+import { BasicMemoryFormer, CortexEvaluator } from "@abhilov/cortex-memory";
 
 const cortex = new Cortex({
   store: new InMemoryStore(),
@@ -57,8 +57,8 @@ const comparison = await cortex.evals.compare({
 console.log("Winner:", comparison.winnerId);
 console.table(comparison.rows);
 
-// CI regression gate using @cortex/memory
-import { checkRegression, runExperiment } from "@cortex/memory";
+// CI regression gate using @abhilov/cortex-memory
+import { checkRegression, runExperiment } from "@abhilov/cortex-memory";
 
 const exp = await runExperiment({ name: "Lexical vs Hybrid + Rerank" });
 const base = exp.variants[0]!;
@@ -155,7 +155,7 @@ export default function EvaluationsPage() {
           <code>cortex.eval()</code> evaluates an inline array of samples inside
           an isolated temporary store so production data is never mutated. Note:
           file-path strings throw a clear <code>CortexConfigError</code> to keep{" "}
-          <code>@cortex/core</code> browser-safe.
+          <code>@abhilov/cortex-core</code> browser-safe.
         </p>
         <CodeBlock filename="eval.ts" code={EVAL_CODE} />
       </section>

@@ -1,5 +1,5 @@
 {
-  "name": "@cortex/mcp",
+  "name": "@abhilov/cortex-mcp",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -31,9 +31,9 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*",
-    "@cortex/storage": "workspace:*",
-    "@cortex/memory": "workspace:*"
+    "@abhilov/cortex-core": "workspace:*",
+    "@abhilov/cortex-storage": "workspace:*",
+    "@abhilov/cortex-memory": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.4.1",

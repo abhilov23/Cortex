@@ -75,7 +75,7 @@ export function StudioArchitectureFlow() {
     {
       step: "02",
       title: "Cortex Runtime",
-      sub: "@cortex/core + @cortex/memory",
+      sub: "@abhilov/cortex-core + @abhilov/cortex-memory",
     },
     {
       step: "03",
@@ -136,7 +136,7 @@ export function StudioArchitectureFlow() {
         ))}
       </div>
       <div className="sv-arch-foot">
-        <code>@cortex/core</code> never imports Studio. Any app, MCP server, or CLI writing to the same JSON or SQLite WAL file updates Studio live over SSE.
+        <code>@abhilov/cortex-core</code> never imports Studio. Any app, MCP server, or CLI writing to the same JSON or SQLite WAL file updates Studio live over SSE.
       </div>
     </div>
   );
@@ -251,7 +251,7 @@ export function StudioVisualTour() {
         Click any highlighted rail tab (<strong>Overview</strong>, <strong>Playground</strong>,{" "}
         <strong>Memories</strong>, <strong>Context</strong>, <strong>Request Traces</strong>,{" "}
         <strong>Strategy Lab</strong>) to preview the actual panel layout. Sample records and scores
-        above are illustrative schematics mirroring <code>npx @cortex/studio studio --seed</code>.
+        above are illustrative schematics mirroring <code>npx @abhilov/cortex-studio studio --seed</code>.
       </p>
     </div>
   );

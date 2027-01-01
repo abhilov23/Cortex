@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Memory, MemoryHistoryEntry } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
+import type { Memory, MemoryHistoryEntry } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 
 interface SerializedMemory extends Omit<
   Memory,

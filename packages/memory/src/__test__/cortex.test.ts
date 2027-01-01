@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Cortex, type MemoryFormer } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
+import { Cortex, type MemoryFormer } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 import { BasicMemoryFormer } from "../formation";
 import { BasicRetriever } from "../retrieval";
 

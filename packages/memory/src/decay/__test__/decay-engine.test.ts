@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { MemoryDecayEngine } from "../decay-engine";
 
 describe("MemoryDecayEngine", () => {

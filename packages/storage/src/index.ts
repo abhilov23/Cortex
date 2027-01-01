@@ -2,7 +2,7 @@ export type {
   MemoryQuery,
   VectorStore,
   VectorSearchResult,
-} from "@cortex/core/storage";
+} from "@abhilov/cortex-core/storage";
 export type { MemoryStore } from "./memory-store";
 
 export { InMemoryStore } from "./in-memory-store";

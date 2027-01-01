@@ -4,9 +4,9 @@ import type {
   RetrievalResult,
   Retriever,
   RetrievalCandidateTrace,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
-import type { MemoryStore } from "@cortex/storage";
+import type { MemoryStore } from "@abhilov/cortex-storage";
 
 import { lexicalScore } from "./lexical-scorer";
 import { recencyScore } from "./recency-scorer";

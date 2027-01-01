@@ -16,7 +16,7 @@ import {
   type MemoryType,
   type ModelCallTracePayload,
   type TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export interface OpenAICompatibleConfig {
   providerName?: string;

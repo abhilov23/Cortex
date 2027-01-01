@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { MemoryConsolidator } from "../consolidation";
 import { MemoryDecayEngine } from "../decay";
 import {

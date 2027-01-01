@@ -5,7 +5,7 @@ import {
   type MemoryScope,
   type MemoryStore,
   type TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import { cosineSimilarity, LocalHashEmbedder } from "../retrieval";
 
 export interface ConsolidationCluster {

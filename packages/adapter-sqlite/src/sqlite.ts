@@ -9,7 +9,7 @@ import type {
   TraceFilter,
   TraceRecord,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 interface SerializedMemory extends Omit<
   Memory,

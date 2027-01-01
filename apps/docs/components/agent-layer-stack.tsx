@@ -29,7 +29,7 @@ const INTRO: Omit<StackEntry, "num" | "edgeLabel" | "pattern"> = {
   body: "Each stage emits structured traces instead of opaque logs. Hover or click any plate to pin it, or step through with arrow keys.",
   metric: "5 layers · 8 traces",
   emits: ["formation", "retrieval", "context"],
-  snippet: "npx @cortex/studio studio --sqlite ./cortex.db",
+  snippet: "npx @abhilov/cortex-studio studio --sqlite ./cortex.db",
 };
 
 // Ordered bottom (01: Storage) to top (05: Agents)
@@ -40,7 +40,7 @@ const LAYERS: StackEntry[] = [
     edgeLabel: "01 Storage",
     title: "Storage & TraceStore",
     tag: "PERSISTENCE",
-    pkg: "@cortex/storage",
+    pkg: "@abhilov/cortex-storage",
     pattern: "stripes",
     headline: "Zero-dep *contracts* for local or cloud stores.",
     body: "Swap InMemoryStore, JSON files, WAL SQLite, Postgres + pgvector, Supermemory, or Mem0 without changing a single call site.",
@@ -96,13 +96,13 @@ const LAYERS: StackEntry[] = [
     edgeLabel: "05 Agents",
     title: "Agents & Surfaces",
     tag: "RUNTIME",
-    pkg: "@cortex/mcp",
+    pkg: "@abhilov/cortex-mcp",
     pattern: "hub",
     headline: "One MCP server. *Live* Studio traces.",
     body: "Antigravity, Claude, and ChatGPT share seven MCP tools while Cortex Studio streams updates live over SSE at 127.0.0.1:4400.",
     metric: "7 MCP · live SSE",
     emits: ["model_call", "correlationId", "SSE"],
-    snippet: "npx @cortex/studio studio --seed",
+    snippet: "npx @abhilov/cortex-studio studio --seed",
   },
 ];
 

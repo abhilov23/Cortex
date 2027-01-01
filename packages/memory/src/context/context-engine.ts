@@ -2,7 +2,7 @@ import type {
   EmbeddingProvider,
   MemoryScope,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import { cosineSimilarity, LocalHashEmbedder } from "../retrieval";
 import { compressMemoryText, estimateTokens } from "./basic-context-builder";
 

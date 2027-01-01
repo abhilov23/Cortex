@@ -110,10 +110,10 @@ async function main(): Promise<void> {
 
   let service: StudioService;
   if (parsed.sqlitePath) {
-    const modName = "@cortex/adapter-sqlite";
+    const modName = "@abhilov/cortex-adapter-sqlite";
     const sqlite = (await import(modName)) as {
-      SqliteMemoryStore: new (filePath: string) => import("@cortex/core").MemoryStore;
-      SqliteTraceStore: new (filePath: string) => import("@cortex/core").TraceStore;
+      SqliteMemoryStore: new (filePath: string) => import("@abhilov/cortex-core").MemoryStore;
+      SqliteTraceStore: new (filePath: string) => import("@abhilov/cortex-core").TraceStore;
     };
     service = new StudioService({
       dataPath: parsed.sqlitePath,

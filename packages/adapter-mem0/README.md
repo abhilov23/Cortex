@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/adapter-mem0</h1>
+<h1 align="center">@abhilov/cortex-adapter-mem0</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/adapter-mem0"><img src="https://img.shields.io/npm/v/@cortex/adapter-mem0?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-mem0"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-mem0?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/mcp"><img src="https://img.shields.io/badge/docs-Connectors-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -19,7 +19,7 @@ Zero-dependency REST adapter connecting **Cortex** to **Mem0** using `withTimeou
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/adapter-mem0
+pnpm add @abhilov/cortex-core @abhilov/cortex-adapter-mem0
 ```
 
 ## Exports
@@ -31,7 +31,7 @@ pnpm add @cortex/core @cortex/adapter-mem0
 ## Usage
 
 ```ts
-import { Mem0Client, Mem0Retriever, Mem0Store } from "@cortex/adapter-mem0";
+import { Mem0Client, Mem0Retriever, Mem0Store } from "@abhilov/cortex-adapter-mem0";
 
 const client = new Mem0Client({
   apiKey: process.env.MEM0_API_KEY!,

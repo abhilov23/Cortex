@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { Memory } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
+import type { Memory } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 
 import { BasicRetriever } from "../basic-retriever";
 

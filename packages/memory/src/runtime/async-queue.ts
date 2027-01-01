@@ -1,4 +1,4 @@
-import type { Cortex, MemoryInput, RememberResult } from "@cortex/core";
+import type { Cortex, MemoryInput, RememberResult } from "@abhilov/cortex-core";
 
 export interface AsyncQueueFlushResult {
   processed: number;

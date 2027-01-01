@@ -9,14 +9,14 @@ export const metadata: Metadata = {
     "Complete TypeScript API reference, CortexOptions, strategy interfaces, integration recipes, and Cortex Studio local HTTP/SSE endpoints.",
 };
 
-const QUICK_SETUP = `import { Cortex, redactSensitiveText } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+const QUICK_SETUP = `import { Cortex, redactSensitiveText } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import {
   BasicMemoryFormer,
   CachedEmbedder,
   HybridRetriever,
   LocalHashEmbedder,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const store = new InMemoryStore();
 const traceStore = new InMemoryTraceStore();
@@ -56,7 +56,7 @@ console.log(recalled.trace.candidates[0]?.finalScore);
 // 3. Delete a memory explicitly
 await cortex.forget(saved.memories[0]!.id);`;
 
-const AGENT_ROUTE_USAGE = `import { createCortexTurnRunner } from "@cortex/memory";
+const AGENT_ROUTE_USAGE = `import { createCortexTurnRunner } from "@abhilov/cortex-memory";
 
 const runner = createCortexTurnRunner({ cortex, traceStore });
 
@@ -93,7 +93,7 @@ const LIFECYCLE_USAGE = `import {
   MemoryConsolidator,
   MemoryDecayEngine,
   MemoryLifecycle,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const lifecycle = new MemoryLifecycle({ store, traceStore });
 const conflicts = await lifecycle.listConflicts(scope);
@@ -113,7 +113,7 @@ const preview = await consolidator.consolidate(scope, { dryRun: true });
 const decay = new MemoryDecayEngine({ store, traceStore });
 const stale = await decay.evaluate(scope, { halfLifeDays: 30 });`;
 
-const CONTEXT_USAGE = `import { ContextEngine } from "@cortex/memory";
+const CONTEXT_USAGE = `import { ContextEngine } from "@abhilov/cortex-memory";
 
 const engine = new ContextEngine({ embedder, traceStore });
 
@@ -150,8 +150,8 @@ const DIAGNOSE_AND_SINKS = `import {
   createWebhookTraceSink,
   diagnosePipelineFailure,
   MemoryGovernance,
-} from "@cortex/memory";
-import { aggregateTraceStats } from "@cortex/core";
+} from "@abhilov/cortex-memory";
+import { aggregateTraceStats } from "@abhilov/cortex-core";
 
 // Forward traces to stdout JSONL, a webhook, or any OTLP/HTTP collector
 traceStore.addSink(createJsonlTraceSink());
@@ -186,7 +186,7 @@ const EVALS_USAGE = `import {
   DEFAULT_EVAL_CASES,
   runEvalSuite,
   runExperiment,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 // Run the 14 built-in regression checks in CI
 const evals = await runEvalSuite(DEFAULT_EVAL_CASES, {
@@ -205,24 +205,24 @@ const best = exp.variants[exp.variants.length - 1]!;
 const gate = checkRegression(base.mrr, best.mrr, "MRR", 0.05);`;
 
 const REAL_ADAPTERS = `// Swap local SQLite WAL persistence (Node >= 22.5)
-import { SqliteMemoryStore, SqliteTraceStore } from "@cortex/adapter-sqlite";
+import { SqliteMemoryStore, SqliteTraceStore } from "@abhilov/cortex-adapter-sqlite";
 const store = new SqliteMemoryStore("./cortex.db");
 const traceStore = new SqliteTraceStore("./cortex.db");
 
 // Or plug in Postgres + pgvector (pass any pg Pool/Client)
-import { PostgresMemoryStore, PostgresVectorStore } from "@cortex/adapter-postgres";
+import { PostgresMemoryStore, PostgresVectorStore } from "@abhilov/cortex-adapter-postgres";
 const pgStore = new PostgresMemoryStore(pool);
 const pgVec = new PostgresVectorStore(pool);
 
 // Or plug in OpenAI, Ollama, Anthropic, Supermemory, or Mem0
-import { LLMMemoryFormer, OpenAICompatibleLLMProvider } from "@cortex/adapter-providers";
+import { LLMMemoryFormer, OpenAICompatibleLLMProvider } from "@abhilov/cortex-adapter-providers";
 const llm = new OpenAICompatibleLLMProvider({
   baseUrl: "http://localhost:11434/v1", // Ollama or OpenAI
   model: "llama3.2",
 });
 const former = new LLMMemoryFormer({ llm, traceStore });`;
 
-const STRATEGY_PIPELINE = `import { Cortex } from "@cortex/core";
+const STRATEGY_PIPELINE = `import { Cortex } from "@abhilov/cortex-core";
 import {
   BasicMemoryFormer,
   DiversityAwareSelector,
@@ -232,7 +232,7 @@ import {
   ReciprocalRankFusion,
   SemanticConsolidator,
   SemanticDeduplicator,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const cortex = new Cortex({
   store,
@@ -257,7 +257,7 @@ const PLATFORM_RECIPES = `import {
   SupersedeOldResolver,
   buildReplaySpec,
   replayRetrieval,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 // Attach conflictResolver, hooks, and evaluator on CortexOptions
 const cortex = new Cortex({
@@ -547,8 +547,8 @@ export default function ApiReferencePage() {
         <p>
           Swap search, ranking, retrieval, deduplication, consolidation,
           forgetting, and context-selection algorithms independently using
-          stable interfaces from <code>@cortex/core/strategies</code>. Built-in
-          implementations live in <code>@cortex/memory</code> and can be
+          stable interfaces from <code>@abhilov/cortex-core/strategies</code>. Built-in
+          implementations live in <code>@abhilov/cortex-memory</code> and can be
           benchmarked side-by-side inside Cortex Studio&apos;s{" "}
           <strong>Strategy Lab</strong> (<code>9</code>).
         </p>
@@ -567,7 +567,7 @@ export default function ApiReferencePage() {
       <section className="docs-section" id="studio-api">
         <h2>11. Cortex Studio local HTTP &amp; SSE API</h2>
         <p>
-          When running <code>npx @cortex/studio studio</code> (default{" "}
+          When running <code>npx @abhilov/cortex-studio studio</code> (default{" "}
           <code>http://127.0.0.1:4400</code>), every Studio UI panel is backed
           by these local JSON endpoints:
         </p>

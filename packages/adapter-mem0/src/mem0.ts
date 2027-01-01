@@ -11,7 +11,7 @@ import {
   type RetrievalQuery,
   type RetrievalResult,
   type Retriever,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export interface Mem0Config {
   apiKey: string;

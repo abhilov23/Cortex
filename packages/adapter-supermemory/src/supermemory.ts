@@ -11,8 +11,8 @@ import {
   type RetrievalQuery,
   type RetrievalResult,
   type Retriever,
-} from "@cortex/core";
-import type { ContextEngineItem, ContextSourceAdapter } from "@cortex/memory";
+} from "@abhilov/cortex-core";
+import type { ContextEngineItem, ContextSourceAdapter } from "@abhilov/cortex-memory";
 
 export interface SupermemoryConfig {
   apiKey: string;

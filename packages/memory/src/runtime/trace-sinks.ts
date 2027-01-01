@@ -1,4 +1,4 @@
-import type { TraceRecord, TraceSink } from "@cortex/core";
+import type { TraceRecord, TraceSink } from "@abhilov/cortex-core";
 
 export function createJsonlTraceSink(
   writeLine: (line: string) => void = (line) => console.log(line),
@@ -134,7 +134,7 @@ export function createOtlpTraceSink(options: OtlpTraceSinkOptions): TraceSink {
                 { key: "service.name", value: { stringValue: serviceName } },
                 {
                   key: "telemetry.sdk.name",
-                  value: { stringValue: "@cortex/memory" },
+                  value: { stringValue: "@abhilov/cortex-memory" },
                 },
               ],
             },

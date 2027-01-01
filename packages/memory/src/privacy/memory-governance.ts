@@ -4,7 +4,7 @@ import type {
   MemoryStore,
   StorageTracePayload,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export interface MemoryExportBundle {
   exportedAt: string;

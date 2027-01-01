@@ -155,9 +155,9 @@ const RECALL_STAGES = [
   },
 ];
 
-const PIPELINE_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
-import { BasicMemoryFormer } from "@cortex/memory";
+const PIPELINE_CODE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
+import { BasicMemoryFormer } from "@abhilov/cortex-memory";
 
 const traceStore = new InMemoryTraceStore();
 const cortex = new Cortex({

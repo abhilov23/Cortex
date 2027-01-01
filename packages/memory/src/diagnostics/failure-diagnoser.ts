@@ -6,7 +6,7 @@ import type {
   MemoryStore,
   RetrievalTrace,
   Retriever,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export type PipelineStage =
   | "formation"

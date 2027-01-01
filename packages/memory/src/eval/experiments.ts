@@ -2,8 +2,8 @@ import {
   Cortex,
   type RetrievalStrategy,
   type RetrievalWeights,
-} from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { BasicContextBuilder } from "../context";
 import { BasicMemoryFormer } from "../formation";
 import {

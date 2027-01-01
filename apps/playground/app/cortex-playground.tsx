@@ -15,7 +15,7 @@ import {
   type RetrievalTrace,
   type TraceRecord,
   type TraceRecordKind,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
@@ -43,8 +43,8 @@ import {
   type EvalConfig,
   type EvalSuiteResult,
   type ExperimentReport,
-} from "@cortex/memory";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-memory";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import styles from "./page.module.css";
 
 type PortalTab =
@@ -215,7 +215,7 @@ export function CortexPlayground() {
     "You are a concise TypeScript engineering assistant.",
   );
   const [ragSnippet, setRagSnippet] = useState(
-    "Cortex uses an acyclic package graph with @cortex/core at the base.",
+    "Cortex uses an acyclic package graph with @abhilov/cortex-core at the base.",
   );
   const [toolSnippet, setToolSnippet] = useState(
     "CI status: all tests passing (53/53).",

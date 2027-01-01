@@ -154,7 +154,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
     section: "Core concepts",
     href: "/docs/architecture",
     keywords: "packages core storage memory mcp studio adapter circular acyclic contributor",
-    excerpt: "@cortex/core has zero dependencies; every package depends strictly downward.",
+    excerpt: "@abhilov/cortex-core has zero dependencies; every package depends strictly downward.",
   },
   {
     title: "Designing Memory & Strategies",
@@ -195,7 +195,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
     title: "Cortex Studio & Portal",
     section: "Tooling & reference",
     href: "/docs/playground#visual-tour",
-    keywords: "studio npx @cortex/studio studio playground replay lineage registry visuals screenshots waterfall relationships timeline explainability benchmark runs sse",
+    keywords: "studio npx @abhilov/cortex-studio studio playground replay lineage registry visuals screenshots waterfall relationships timeline explainability benchmark runs sse",
     excerpt: "Local-first DevTools at 127.0.0.1:4400 with interactive UI previews, Memory Playground, Trace Replay & Lineage, and Strategy Lab.",
   },
   {
@@ -217,7 +217,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
     section: "Tooling & reference",
     href: "/docs/reference",
     keywords: "reference functions classes methods errors strategies 27 metrics helpers adapters",
-    excerpt: "Exhaustive signature-by-signature documentation of every exported symbol across all 10 @cortex/* packages.",
+    excerpt: "Exhaustive signature-by-signature documentation of every exported symbol across all 10 @abhilov/cortex-* packages.",
   },
   {
     title: "Roadmap & Feature Status",

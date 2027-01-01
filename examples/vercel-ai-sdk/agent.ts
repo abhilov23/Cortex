@@ -1,12 +1,12 @@
-import { Cortex } from "@cortex/core";
+import { Cortex } from "@abhilov/cortex-core";
 import {
   BasicMemoryFormer,
   ContextEngine,
   createCortexTurnRunner,
   HybridRetriever,
   LocalHashEmbedder,
-} from "@cortex/memory";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-memory";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 
 /**
  * Framework-agnostic wrapper for Vercel AI SDK (`generateText` / `streamText`).

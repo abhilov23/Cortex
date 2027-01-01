@@ -3,7 +3,7 @@ import type {
   TraceRecord,
   TraceSink,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export class InMemoryTraceStore implements TraceStore {
   private entries: TraceRecord[] = [];

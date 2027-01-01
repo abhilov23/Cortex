@@ -292,11 +292,11 @@ export default function ConceptsPage() {
           </li>
           <li>
             <strong>External &amp; persistent adapters:</strong> plug in{" "}
-            <code>@cortex/adapter-sqlite</code>,{" "}
-            <code>@cortex/adapter-postgres</code> (<code>pgvector</code> HNSW),{" "}
-            <code>@cortex/adapter-providers</code> (OpenAI-compatible /
-            Ollama / Anthropic), <code>@cortex/adapter-supermemory</code>, or{" "}
-            <code>@cortex/adapter-mem0</code> without touching core internals.
+            <code>@abhilov/cortex-adapter-sqlite</code>,{" "}
+            <code>@abhilov/cortex-adapter-postgres</code> (<code>pgvector</code> HNSW),{" "}
+            <code>@abhilov/cortex-adapter-providers</code> (OpenAI-compatible /
+            Ollama / Anthropic), <code>@abhilov/cortex-adapter-supermemory</code>, or{" "}
+            <code>@abhilov/cortex-adapter-mem0</code> without touching core internals.
           </li>
         </ul>
       </section>
@@ -305,9 +305,9 @@ export default function ConceptsPage() {
         <h2>Pluggable strategy pipeline</h2>
         <p>
           Rather than locking applications to one algorithm,{" "}
-          <code>@cortex/core/strategies</code> defines stable interfaces for
+          <code>@abhilov/cortex-core/strategies</code> defines stable interfaces for
           every pipeline stage. Built-in implementations in{" "}
-          <code>@cortex/memory</code> implement the exact same public contracts
+          <code>@abhilov/cortex-memory</code> implement the exact same public contracts
           available to custom plugins:
         </p>
         <div className="table-wrap">

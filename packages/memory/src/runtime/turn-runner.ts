@@ -4,7 +4,7 @@ import type {
   ModelCallTracePayload,
   RetrievalStrategy,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   ContextEngine,
   type ContextEngineItem,

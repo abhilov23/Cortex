@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/adapter-supermemory</h1>
+<h1 align="center">@abhilov/cortex-adapter-supermemory</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/adapter-supermemory"><img src="https://img.shields.io/npm/v/@cortex/adapter-supermemory?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-supermemory"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-supermemory?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/mcp"><img src="https://img.shields.io/badge/docs-Connectors-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -19,7 +19,7 @@ Zero-dependency REST adapter connecting **Cortex** to **Supermemory v5** using `
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/memory @cortex/adapter-supermemory
+pnpm add @abhilov/cortex-core @abhilov/cortex-memory @abhilov/cortex-adapter-supermemory
 ```
 
 ## Exports
@@ -37,7 +37,7 @@ import {
   SupermemoryContextSource,
   SupermemoryRetriever,
   SupermemoryStore,
-} from "@cortex/adapter-supermemory";
+} from "@abhilov/cortex-adapter-supermemory";
 
 const client = new SupermemoryClient({
   apiKey: process.env.SUPERMEMORY_API_KEY!,

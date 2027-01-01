@@ -6,7 +6,7 @@ import {
   SupermemoryStore,
 } from "../index";
 
-describe("@cortex/adapter-supermemory", () => {
+describe("@abhilov/cortex-adapter-supermemory", () => {
   it("maps store, list, delete, search traces, and context chunks cleanly", async () => {
     const calls: Array<{ url: string; method: string; body?: unknown }> = [];
     const mockFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {

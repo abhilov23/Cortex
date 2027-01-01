@@ -6,7 +6,7 @@ import {
   type PostgresExecutor,
 } from "../index";
 
-describe("@cortex/adapter-postgres", () => {
+describe("@abhilov/cortex-adapter-postgres", () => {
   it("generates parameterized SQL for memories and pgvector HNSW search", async () => {
     const now = new Date("2026-12-31T12:00:00Z");
     const samplePayload = {

@@ -14,7 +14,7 @@ afterEach(() => {
   }
 });
 
-describe("@cortex/mcp server and plugins", () => {
+describe("@abhilov/cortex-mcp server and plugins", () => {
   it("handles MCP initialize, tools/list, and remember/recall/context/diagnose/forget calls with persistence", async () => {
     const dir = mkdtempSync(join(tmpdir(), "cortex-mcp-"));
     tempDirs.push(dir);

@@ -11,9 +11,9 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*",
-    "@cortex/memory": "workspace:*",
-    "@cortex/storage": "workspace:*",
+    "@abhilov/cortex-core": "workspace:*",
+    "@abhilov/cortex-memory": "workspace:*",
+    "@abhilov/cortex-storage": "workspace:*",
     "@repo/ui": "workspace:*",
     "next": "16.3.8",
     "react": "19.2.8",

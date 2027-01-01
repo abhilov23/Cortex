@@ -1,5 +1,5 @@
 {
-  "name": "@cortex/adapter-supermemory",
+  "name": "@abhilov/cortex-adapter-supermemory",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,7 +17,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean --external @cortex/core --external @cortex/memory && tsc -p tsconfig.build.json",
+    "build": "tsup src/index.ts --format esm --clean --external @abhilov/cortex-core --external @abhilov/cortex-memory && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
   },
@@ -25,8 +25,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*",
-    "@cortex/memory": "workspace:*"
+    "@abhilov/cortex-core": "workspace:*",
+    "@abhilov/cortex-memory": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.4.1",

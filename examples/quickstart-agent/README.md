@@ -7,5 +7,5 @@ Runs one correlated Cortex turn (`beforeTurn` → recall + `ContextEngine` → `
 npx tsx examples/quickstart-agent/index.ts
 
 # Inspect the recorded request pipeline live in Cortex Studio
-pnpm --filter @cortex/studio studio
+pnpm --filter @abhilov/cortex-studio studio
 ```

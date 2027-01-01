@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/memory</h1>
+<h1 align="center">@abhilov/cortex-memory</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/memory"><img src="https://img.shields.io/npm/v/@cortex/memory?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-memory"><img src="https://img.shields.io/npm/v/@abhilov/cortex-memory?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -25,8 +25,8 @@ Complete observable memory, lifecycle, context, diagnostics, evaluation, strateg
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/storage @cortex/memory
-# or: npm install @cortex/core @cortex/storage @cortex/memory
+pnpm add @abhilov/cortex-core @abhilov/cortex-storage @abhilov/cortex-memory
+# or: npm install @abhilov/cortex-core @abhilov/cortex-storage @abhilov/cortex-memory
 ```
 
 ## Key Modules
@@ -50,7 +50,7 @@ pnpm add @cortex/core @cortex/storage @cortex/memory
 Forward every Cortex operation (`formation`, `storage`, `lifecycle`, `retrieval`, `context`, `model_call`) to Jaeger, Grafana Tempo, Honeycomb, or Langfuse with zero external dependencies:
 
 ```ts
-import { createOtlpTraceSink } from "@cortex/memory";
+import { createOtlpTraceSink } from "@abhilov/cortex-memory";
 
 traceStore.addSink(
   createOtlpTraceSink({
@@ -65,7 +65,7 @@ traceStore.addSink(
 Wrap any chat API or agent loop so retrieval, context, formation, and model calls share one `correlationId`:
 
 ```ts
-import { ContextEngine, createCortexTurnRunner } from "@cortex/memory";
+import { ContextEngine, createCortexTurnRunner } from "@abhilov/cortex-memory";
 
 const runner = createCortexTurnRunner({
   cortex,

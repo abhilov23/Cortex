@@ -33,8 +33,8 @@ for (const c of result.trace.candidates) {
   });
 }`;
 
-const CONFLICTS_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+const CONFLICTS_CODE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import {
   BasicMemoryFormer,
   BasicRetriever,
@@ -43,7 +43,7 @@ import {
   PreferHighConfidenceResolver,
   PreferRecentResolver,
   SupersedeOldResolver,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 // Pick one built-in resolver strategy (or pass a custom function)
 const resolver = new SupersedeOldResolver();
@@ -196,7 +196,7 @@ const HOOKS_CODE = `const cortex = new Cortex({
   },
 });`;
 
-const REPLAY_CODE = `import { buildReplaySpec, replayRetrieval } from "@cortex/memory";
+const REPLAY_CODE = `import { buildReplaySpec, replayRetrieval } from "@abhilov/cortex-memory";
 
 // Frozen snapshot of production memories (read-only)
 const snapshotMemories = await store.list({ userId: "user_42" });
@@ -228,15 +228,15 @@ console.log(diff.mutatedProduction); // always false
 console.log(diff.deltas);            // latencyMs, tokensUsed, contextSize, recallAtK, precisionAtK, mrr
 console.log(diff.rankingChanges);    // kept | added | dropped | unchanged_rejected with rank delta`;
 
-const BENCHMARK_AND_OPTIMIZE_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
+const BENCHMARK_AND_OPTIMIZE_CODE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 import {
   BasicMemoryFormer,
   BasicRetriever,
   CortexEvaluator,
   benchmarkPipelines,
   optimizePipeline,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const store = new InMemoryStore();
 const cortex = new Cortex({
@@ -272,7 +272,7 @@ const rec = await cortex.optimize({
 });
 console.log(rec.recommended, rec.metrics, rec.explanation);
 
-// Direct standalone helpers are also exported from @cortex/memory:
+// Direct standalone helpers are also exported from @abhilov/cortex-memory:
 //   await benchmarkPipelines(["bm25", "hybrid-mmr"])
 //   await optimizePipeline({ objective: { latency: "<20ms" } })`;
 
@@ -309,8 +309,8 @@ export default function PlatformGuidePage() {
         <h2>End-to-end debugging workflow</h2>
         <p>
           Every platform capability is exposed through zero-dependency contracts in{" "}
-          <code>@cortex/core</code> and built-in implementations in{" "}
-          <code>@cortex/memory</code>. Built-in strategies implement the exact
+          <code>@abhilov/cortex-core</code> and built-in implementations in{" "}
+          <code>@abhilov/cortex-memory</code>. Built-in strategies implement the exact
           same interfaces open to third-party plugins.
         </p>
         <div className="formula-box">
@@ -620,7 +620,7 @@ export default function PlatformGuidePage() {
         <h2>Using platform APIs from Cortex Studio HTTP</h2>
         <p>
           All platform workflows are also exposed over local HTTP when{" "}
-          <code>npx @cortex/studio studio</code> is running at{" "}
+          <code>npx @abhilov/cortex-studio studio</code> is running at{" "}
           <code>127.0.0.1:4400</code>. See{" "}
           <Link href="/docs/playground#studio">Studio &amp; Portal</Link> for
           the interactive UI tabs and <Link href="/docs/api#studio-api">API Reference</Link>{" "}

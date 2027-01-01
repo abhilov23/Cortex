@@ -1,5 +1,5 @@
-import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { describe, expect, it, vi } from "vitest";
 import { BasicMemoryFormer } from "../../formation";
 import { HybridRetriever } from "../../retrieval";

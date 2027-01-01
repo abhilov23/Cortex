@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Memory, TraceRecord } from "@cortex/core";
+import type { Memory, TraceRecord } from "@abhilov/cortex-core";
 import { InMemoryStore } from "../in-memory-store";
 import { InMemoryTraceStore } from "../in-memory-trace-store";
 import { InMemoryVectorStore } from "../in-memory-vector-store";

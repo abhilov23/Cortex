@@ -1,1 +1,1 @@
-export type { MemoryQuery } from "@cortex/core/storage";
+export type { MemoryQuery } from "@abhilov/cortex-core/storage";

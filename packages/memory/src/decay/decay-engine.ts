@@ -4,7 +4,7 @@ import type {
   MemoryStore,
   MemoryType,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

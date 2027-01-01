@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "Understand structured Remember, Recall, and Context traces, interpret every score field, and debug missing or bad retrieval step by step.",
 };
 
-const DEBUG_CODE = `import { diagnosePipelineFailure, HybridRetriever } from "@cortex/memory";
+const DEBUG_CODE = `import { diagnosePipelineFailure, HybridRetriever } from "@abhilov/cortex-memory";
 
 const report = await diagnosePipelineFailure({
   query: "What database does the user prefer?",

@@ -20,7 +20,7 @@ export default function ArchitecturePage() {
       <section className="docs-section" id="packages">
         <h2>Acyclic package graph</h2>
         <p>
-          All interfaces live in <code>@cortex/core</code> with zero external or
+          All interfaces live in <code>@abhilov/cortex-core</code> with zero external or
           workspace dependencies. Every package above depends strictly downward.
         </p>
         <PackageGraphDiagram />
@@ -28,8 +28,8 @@ export default function ArchitecturePage() {
           <code>MemoryStore</code>, <code>MemoryQuery</code>,{" "}
           <code>VectorStore</code>, <code>TraceStore</code>,{" "}
           <code>LLMProvider</code>, <code>Reranker</code>, and{" "}
-          <code>ContextBuilder</code> live in <code>@cortex/core</code>.
-          Concrete adapters live in <code>@cortex/storage</code>, keeping the
+          <code>ContextBuilder</code> live in <code>@abhilov/cortex-core</code>.
+          Concrete adapters live in <code>@abhilov/cortex-storage</code>, keeping the
           dependency graph strictly acyclic.
         </p>
       </section>

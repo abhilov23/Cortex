@@ -4,7 +4,7 @@ import type {
   Memory,
   MemoryCandidate,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   cosineSimilarity,
   extractSignificantTokens,

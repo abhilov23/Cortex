@@ -58,7 +58,7 @@ export default function HomePage() {
                 Evals &amp; metrics
               </Link>
             </div>
-            <CommandChip command="pnpm add @cortex/core @cortex/storage @cortex/memory" />
+            <CommandChip command="pnpm add @abhilov/cortex-core @abhilov/cortex-storage @abhilov/cortex-memory" />
           </div>
 
           <HeroCodeCard />
@@ -352,7 +352,7 @@ export default function HomePage() {
               <tbody>
                 <tr>
                   <td>
-                    <code>@cortex/core</code>
+                    <code>@abhilov/cortex-core</code>
                   </td>
                   <td>
                     <code>Cortex</code>, <code>strategies</code>, hooks, typed
@@ -367,14 +367,14 @@ export default function HomePage() {
                 </tr>
                 <tr>
                   <td>
-                    <code>@cortex/storage</code>
+                    <code>@abhilov/cortex-storage</code>
                   </td>
                   <td>
                     <code>InMemoryStore</code>, <code>InMemoryTraceStore</code>,{" "}
                     <code>InMemoryVectorStore</code>
                   </td>
                   <td>
-                    <code>@cortex/core</code>
+                    <code>@abhilov/cortex-core</code>
                   </td>
                   <td>
                     CRUD, trace sinks, and vector search adapters with org,
@@ -384,7 +384,7 @@ export default function HomePage() {
                 </tr>
                 <tr>
                   <td>
-                    <code>@cortex/memory</code>
+                    <code>@abhilov/cortex-memory</code>
                   </td>
                   <td>
                     27 strategies (incl. 5 conflict resolvers),{" "}
@@ -392,7 +392,7 @@ export default function HomePage() {
                     <code>optimizePipeline</code>, <code>ContextEngine</code>
                   </td>
                   <td>
-                    <code>@cortex/core</code>, <code>@cortex/storage</code>
+                    <code>@abhilov/cortex-core</code>, <code>@abhilov/cortex-storage</code>
                   </td>
                   <td>
                     Memory &amp; context engines, non-mutating replay debugger,
@@ -402,14 +402,14 @@ export default function HomePage() {
                 </tr>
                 <tr>
                   <td>
-                    <code>@cortex/mcp</code>
+                    <code>@abhilov/cortex-mcp</code>
                   </td>
                   <td>
                     MCP stdio &amp; HTTP/OpenAPI 3.1 server (12 tools)
                   </td>
                   <td>
-                    <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}
-                    <code>@cortex/memory</code>
+                    <code>@abhilov/cortex-core</code>, <code>@abhilov/cortex-storage</code>,{" "}
+                    <code>@abhilov/cortex-memory</code>
                   </td>
                   <td>
                     Shared persistent tool server with{" "}
@@ -419,14 +419,14 @@ export default function HomePage() {
                 </tr>
                 <tr>
                   <td>
-                    <code>@cortex/studio</code>
+                    <code>@abhilov/cortex-studio</code>
                   </td>
                   <td>
                     <code>cortex studio</code> CLI, HTTP UI &amp; live SSE
                   </td>
                   <td>
-                    <code>@cortex/core</code>, <code>@cortex/storage</code>,{" "}
-                    <code>@cortex/memory</code>, <code>@cortex/mcp</code>
+                    <code>@abhilov/cortex-core</code>, <code>@abhilov/cortex-storage</code>,{" "}
+                    <code>@abhilov/cortex-memory</code>, <code>@abhilov/cortex-mcp</code>
                   </td>
                   <td>
                     Local-first DevTools at <code>127.0.0.1:4400</code> with

@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/adapter-providers</h1>
+<h1 align="center">@abhilov/cortex-adapter-providers</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/adapter-providers"><img src="https://img.shields.io/npm/v/@cortex/adapter-providers?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-providers"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-providers?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/guides/custom-former"><img src="https://img.shields.io/badge/docs-Adapters-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -26,7 +26,7 @@ Zero-dependency LLM and embedding provider adapters for **Cortex** — supportin
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/adapter-providers
+pnpm add @abhilov/cortex-core @abhilov/cortex-adapter-providers
 ```
 
 ## Exports
@@ -44,7 +44,7 @@ import {
   LLMMemoryFormer,
   OpenAICompatibleEmbedder,
   OpenAICompatibleLLMProvider,
-} from "@cortex/adapter-providers";
+} from "@abhilov/cortex-adapter-providers";
 
 const llm = new OpenAICompatibleLLMProvider({
   baseUrl: "http://localhost:11434/v1",

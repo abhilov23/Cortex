@@ -8,8 +8,8 @@ import {
   safeParseJson,
   withRetry,
   withTimeout,
-} from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { BasicMemoryFormer } from "../formation";
 import { MemoryGovernance } from "../privacy";
 import { CachedEmbedder, HybridRetriever, LocalHashEmbedder } from "../retrieval";

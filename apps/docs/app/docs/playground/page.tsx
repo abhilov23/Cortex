@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 };
 
 const RUN_ALL = `# Launch Cortex Studio (local-first DevTools at http://127.0.0.1:4400)
-npx @cortex/studio studio --seed
+npx @abhilov/cortex-studio studio --seed
 
 # Or persist memories & traces in SQLite WAL with live SSE updates (Node >= 22.5)
-npx @cortex/studio studio --sqlite ./cortex.db
+npx @abhilov/cortex-studio studio --sqlite ./cortex.db
 
 # Or run inside this monorepo directly
-pnpm --filter @cortex/studio studio -- --seed
+pnpm --filter @abhilov/cortex-studio studio -- --seed
 
 # Start the Cortex Portal (use port 3002 if 3000 is busy)
 pnpm --filter web exec next dev --port 3002
@@ -29,7 +29,7 @@ pnpm --filter web exec next dev --port 3002
 pnpm --filter docs dev`;
 
 const PLAYGROUND_TRACE_WORKFLOW = `# 1. Start Studio against a clean file with seeded examples
-npx @cortex/studio studio --seed --data ./dev-memory.json --traces ./dev-traces.json
+npx @abhilov/cortex-studio studio --seed --data ./dev-memory.json --traces ./dev-traces.json
 
 # 2. Press P to open Playground
 #    - Remember: "User prefers PostgreSQL for relational transactional workloads."
@@ -78,7 +78,7 @@ export default function PlaygroundPage() {
       <section className="docs-section" id="run">
         <h2>Launching Cortex Studio</h2>
         <p>
-          <code>@cortex/studio</code> is a local-first, account-free DevTools
+          <code>@abhilov/cortex-studio</code> is a local-first, account-free DevTools
           server bound to <code>127.0.0.1:4400</code>. Your app, MCP server, and
           Studio can share the same JSON files or SQLite WAL database while SSE
           pushes updates automatically.
@@ -254,7 +254,7 @@ export default function PlaygroundPage() {
       <section className="docs-section" id="adapters">
         <h2>Production adapters ready to plug in</h2>
         <p>
-          All provider seams are defined in <code>@cortex/core</code> so teams
+          All provider seams are defined in <code>@abhilov/cortex-core</code> so teams
           can swap in infrastructure without touching runtime internals:
         </p>
         <div className="table-wrap">

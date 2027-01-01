@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Cortex, type Memory } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { Cortex, type Memory } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { BasicMemoryFormer } from "../../formation";
 import { LocalHashEmbedder } from "../../retrieval";
 import {

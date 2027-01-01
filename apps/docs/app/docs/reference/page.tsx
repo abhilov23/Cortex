@@ -6,7 +6,7 @@ import { DocsShell } from "../../../components/docs-shell";
 export const metadata: Metadata = {
   title: "Complete Function Reference — Cortex Documentation",
   description:
-    "Exhaustive reference explaining every exported class, method, helper function, error class, strategy plugin (27 built-ins), metric, middleware, MCP tool (12), and adapter across all @cortex/* packages.",
+    "Exhaustive reference explaining every exported class, method, helper function, error class, strategy plugin (27 built-ins), metric, middleware, MCP tool (12), and adapter across all @abhilov/cortex-* packages.",
 };
 
 const CORE_ERROR_EXAMPLE = `import {
@@ -18,7 +18,7 @@ const CORE_ERROR_EXAMPLE = `import {
   safeParseJson,
   withRetry,
   withTimeout,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 const parsed = safeParseJson<{ facts: string[] }>(\`\\\`\\\`\\\`json
 {"facts":["User prefers pnpm"]}
@@ -44,7 +44,7 @@ const METRICS_EXAMPLE = `import {
   mrr,
   precisionAtK,
   recallAtK,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const retrieved = ["m2", "m1", "m4", "m3"];
 const expected = ["m1", "m5"];
@@ -66,19 +66,19 @@ export default function FunctionReferencePage() {
       <section className="docs-section" id="contents">
         <h2>Jump to package</h2>
         <ul>
-          <li><a href="#core"><code>@cortex/core</code></a> — <code>Cortex</code>, conflict detector, resilience, errors, redaction &amp; <code>aggregateTraceStats</code></li>
-          <li><a href="#storage"><code>@cortex/storage</code></a> — <code>InMemoryStore</code>, <code>InMemoryTraceStore</code>, <code>InMemoryVectorStore</code></li>
-          <li><a href="#memory-engine"><code>@cortex/memory</code> (Engines)</a> — formation, retrieval, scoring, lifecycle, consolidation, decay, governance, context &amp; diagnosis</li>
-          <li><a href="#memory-strategies"><code>@cortex/memory</code> (27 Built-in Strategies)</a> — search, rank, retrieve, dedup, conflict, consolidation, forgetting, context &amp; runner</li>
-          <li><a href="#memory-evals"><code>@cortex/memory</code> (Replay, Benchmarking, Optimizer &amp; Metrics)</a> — <code>replayRetrieval</code>, <code>optimizePipeline</code>, IR metrics &amp; CI gates</li>
-          <li><a href="#memory-runtime"><code>@cortex/memory</code> (Runtime &amp; Sinks)</a> — <code>AsyncMemoryQueue</code>, <code>createCortexTurnRunner</code>, JSONL/Webhook/OTLP sinks</li>
-          <li><a href="#mcp-studio"><code>@cortex/mcp</code> &amp; <code>@cortex/studio</code></a> — 12 MCP/OpenAPI tools, file stores &amp; Studio server</li>
+          <li><a href="#core"><code>@abhilov/cortex-core</code></a> — <code>Cortex</code>, conflict detector, resilience, errors, redaction &amp; <code>aggregateTraceStats</code></li>
+          <li><a href="#storage"><code>@abhilov/cortex-storage</code></a> — <code>InMemoryStore</code>, <code>InMemoryTraceStore</code>, <code>InMemoryVectorStore</code></li>
+          <li><a href="#memory-engine"><code>@abhilov/cortex-memory</code> (Engines)</a> — formation, retrieval, scoring, lifecycle, consolidation, decay, governance, context &amp; diagnosis</li>
+          <li><a href="#memory-strategies"><code>@abhilov/cortex-memory</code> (27 Built-in Strategies)</a> — search, rank, retrieve, dedup, conflict, consolidation, forgetting, context &amp; runner</li>
+          <li><a href="#memory-evals"><code>@abhilov/cortex-memory</code> (Replay, Benchmarking, Optimizer &amp; Metrics)</a> — <code>replayRetrieval</code>, <code>optimizePipeline</code>, IR metrics &amp; CI gates</li>
+          <li><a href="#memory-runtime"><code>@abhilov/cortex-memory</code> (Runtime &amp; Sinks)</a> — <code>AsyncMemoryQueue</code>, <code>createCortexTurnRunner</code>, JSONL/Webhook/OTLP sinks</li>
+          <li><a href="#mcp-studio"><code>@abhilov/cortex-mcp</code> &amp; <code>@abhilov/cortex-studio</code></a> — 12 MCP/OpenAPI tools, file stores &amp; Studio server</li>
           <li><a href="#adapters">Zero-dep Adapters (5)</a> — SQLite, Postgres+pgvector, LLM/Embedders, Supermemory &amp; Mem0</li>
         </ul>
       </section>
 
       <section className="docs-section" id="core">
-        <h2><code>@cortex/core</code> — Runtime, Conflicts, Resilience &amp; Observability</h2>
+        <h2><code>@abhilov/cortex-core</code> — Runtime, Conflicts, Resilience &amp; Observability</h2>
         <p>
           Zero runtime dependencies; safe in Node.js, edge runtimes, and browsers.
           Subpath exports mirror each folder: <code>/runtime</code>,{" "}
@@ -236,7 +236,7 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="storage">
-        <h2><code>@cortex/storage</code> — Built-in In-Memory Adapters</h2>
+        <h2><code>@abhilov/cortex-storage</code> — Built-in In-Memory Adapters</h2>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
@@ -268,7 +268,7 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="memory-engine">
-        <h2><code>@cortex/memory</code> — Core Engines &amp; Utilities</h2>
+        <h2><code>@abhilov/cortex-memory</code> — Core Engines &amp; Utilities</h2>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
@@ -375,10 +375,10 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="memory-strategies">
-        <h2><code>@cortex/memory</code> — All 27 Built-in Strategy Classes</h2>
+        <h2><code>@abhilov/cortex-memory</code> — All 27 Built-in Strategy Classes</h2>
         <p>
           Every built-in implements the exact public interface exported from{" "}
-          <code>@cortex/core/strategies</code> (with aliases{" "}
+          <code>@abhilov/cortex-core/strategies</code> (with aliases{" "}
           <code>Searcher</code>, <code>Ranker</code>, <code>Consolidator</code>,{" "}
           <code>ConflictResolver</code>, <code>DecayStrategy</code>,{" "}
           <code>ContextSelector</code>, <code>Evaluator</code>, and{" "}
@@ -445,7 +445,7 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="memory-evals">
-        <h2><code>@cortex/memory</code> — Replay, Benchmarking, Optimizer &amp; Metrics</h2>
+        <h2><code>@abhilov/cortex-memory</code> — Replay, Benchmarking, Optimizer &amp; Metrics</h2>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
@@ -506,7 +506,7 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="memory-runtime">
-        <h2><code>@cortex/memory</code> — Middleware, Queues &amp; Telemetry Sinks</h2>
+        <h2><code>@abhilov/cortex-memory</code> — Middleware, Queues &amp; Telemetry Sinks</h2>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
@@ -542,7 +542,7 @@ export default function FunctionReferencePage() {
       </section>
 
       <section className="docs-section" id="mcp-studio">
-        <h2><code>@cortex/mcp</code> &amp; <code>@cortex/studio</code></h2>
+        <h2><code>@abhilov/cortex-mcp</code> &amp; <code>@abhilov/cortex-studio</code></h2>
         <div className="table-wrap">
           <table className="api-table">
             <thead>
@@ -555,27 +555,27 @@ export default function FunctionReferencePage() {
             <tbody>
               <tr>
                 <td><code>JsonFileMemoryStore</code> / <code>JsonFileTraceStore</code></td>
-                <td><code>@cortex/mcp</code> (trace store also re-exported by <code>@cortex/studio</code>)</td>
+                <td><code>@abhilov/cortex-mcp</code> (trace store also re-exported by <code>@abhilov/cortex-studio</code>)</td>
                 <td>Zero-dep JSON file persistence sharing <code>.cortex-memory.json</code> and <code>.cortex-traces.json</code> between MCP hosts and Studio.</td>
               </tr>
               <tr>
                 <td><code>CortexToolService</code> &amp; <code>CORTEX_TOOL_DEFINITIONS</code></td>
-                <td><code>@cortex/mcp</code></td>
+                <td><code>@abhilov/cortex-mcp</code></td>
                 <td>Dispatches all <strong>12 tools</strong> (<code>cortex_remember</code>, <code>cortex_recall</code>, <code>cortex_forget</code>, <code>cortex_build_context</code>, <code>cortex_list_memories</code>, <code>cortex_diagnose</code>, <code>cortex_get_traces</code>, <code>cortex_memory_history</code>, <code>cortex_memory_at</code>, <code>cortex_replay</code>, <code>cortex_eval_compare</code>, <code>cortex_optimize</code>) with 6-level scopes and all 8 lifecycle states.</td>
               </tr>
               <tr>
                 <td><code>handleMcpRequest</code> / <code>startMcpStdioServer</code></td>
-                <td><code>@cortex/mcp</code></td>
+                <td><code>@abhilov/cortex-mcp</code></td>
                 <td>JSON-RPC 2.0 MCP stdio protocol handler (<code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>).</td>
               </tr>
               <tr>
                 <td><code>buildOpenApiSpec(baseUrl)</code> / <code>createCortexHttpServer</code></td>
-                <td><code>@cortex/mcp</code></td>
+                <td><code>@abhilov/cortex-mcp</code></td>
                 <td>Generates OpenAPI 3.1 schema and serves authenticated <code>/tools/*</code> HTTP routes for ChatGPT Actions and HTTP agents.</td>
               </tr>
               <tr>
                 <td><code>StudioService</code>, <code>createStudioServer</code>, <code>startStudioServer</code>, <code>renderStudioHtml</code></td>
-                <td><code>@cortex/studio</code></td>
+                <td><code>@abhilov/cortex-studio</code></td>
                 <td>Local-first DevTools API &amp; UI server (default <code>127.0.0.1:4400</code>) with SSE watcher, Time Travel, Explainability, Replay, Benchmark, Auto-Tune, and Connectors ping. See <Link href="/docs/api#studio-api">Studio HTTP API</Link>.</td>
               </tr>
             </tbody>
@@ -596,27 +596,27 @@ export default function FunctionReferencePage() {
             </thead>
             <tbody>
               <tr>
-                <td><code>@cortex/adapter-sqlite</code></td>
+                <td><code>@abhilov/cortex-adapter-sqlite</code></td>
                 <td><code>SqliteMemoryStore</code>, <code>SqliteTraceStore</code></td>
                 <td>Uses built-in <code>node:sqlite</code> WAL mode (Node &gt;= 22.5). Filters all 6 scope keys (incl. <code>organizationId</code> &amp; <code>applicationId</code>) without breaking existing DB tables.</td>
               </tr>
               <tr>
-                <td><code>@cortex/adapter-postgres</code></td>
+                <td><code>@abhilov/cortex-adapter-postgres</code></td>
                 <td><code>POSTGRES_SCHEMA_SQL</code>, <code>PostgresMemoryStore</code>, <code>PostgresVectorStore</code></td>
                 <td>Duck-typed <code>PostgresExecutor</code> matching <code>pg.Pool</code> / <code>pg.Client</code>; includes <code>pgvector</code> HNSW DDL, 6-level scope filtering, and full <code>history[].at</code> Date hydration.</td>
               </tr>
               <tr>
-                <td><code>@cortex/adapter-providers</code></td>
+                <td><code>@abhilov/cortex-adapter-providers</code></td>
                 <td><code>OpenAICompatibleLLMProvider</code>, <code>AnthropicLLMProvider</code>, <code>OpenAICompatibleEmbedder</code>, <code>LLMMemoryFormer</code></td>
                 <td>Works with OpenAI, OpenRouter, Groq, DeepSeek, local Ollama (<code>/v1</code>), and Anthropic. Uses <code>safeParseJson</code>, <code>withRetry</code>, and records <code>model_call</code> cost/token traces.</td>
               </tr>
               <tr>
-                <td><code>@cortex/adapter-supermemory</code></td>
+                <td><code>@abhilov/cortex-adapter-supermemory</code></td>
                 <td><code>SupermemoryClient</code>, <code>SupermemoryStore</code>, <code>SupermemoryRetriever</code>, <code>SupermemoryContextSource</code></td>
                 <td>Maps Supermemory v5 REST API onto Cortex contracts with <code>withTimeout</code>/<code>withRetry</code> and explicit external-score attribution.</td>
               </tr>
               <tr>
-                <td><code>@cortex/adapter-mem0</code></td>
+                <td><code>@abhilov/cortex-adapter-mem0</code></td>
                 <td><code>Mem0Client</code>, <code>Mem0Store</code>, <code>Mem0Retriever</code></td>
                 <td>Maps Mem0 REST API onto <code>MemoryStore</code> &amp; <code>Retriever</code>; credentials stay strictly in server env vars.</td>
               </tr>

@@ -84,7 +84,7 @@ export function SiteFooter() {
           <span>© 2026 Cortex · MIT License · Local-first &amp; open-source</span>
           <span className="footer-status">
             <span className="footer-status-dot" aria-hidden="true" />
-            All runtime packages zero external deps in @cortex/core
+            All runtime packages zero external deps in @abhilov/cortex-core
           </span>
         </div>
 

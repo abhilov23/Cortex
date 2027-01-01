@@ -11,9 +11,9 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*",
-    "@cortex/memory": "workspace:*",
-    "@cortex/storage": "workspace:*",
+    "@abhilov/cortex-core": "workspace:*",
+    "@abhilov/cortex-memory": "workspace:*",
+    "@abhilov/cortex-storage": "workspace:*",
     "@repo/ui": "workspace:*",
     "motion": "^15.0.4",
     "next": "16.3.8",

@@ -2,7 +2,7 @@ import type {
   RankedHit,
   SelectionStrategy,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import { cosineSimilarity, LocalHashEmbedder } from "../retrieval";
 
 const defaultEmbedder = new LocalHashEmbedder(128);

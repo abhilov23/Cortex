@@ -5,7 +5,7 @@ import type {
   MemoryScope,
   MemoryStore,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export type ConflictResolutionMode =
   | "supersede"

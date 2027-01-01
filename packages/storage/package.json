@@ -1,5 +1,5 @@
 {
-  "name": "@cortex/storage",
+  "name": "@abhilov/cortex-storage",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,12 +20,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean --external @cortex/core && tsc -p tsconfig.build.json",
+    "build": "tsup src/index.ts --format esm --clean --external @abhilov/cortex-core && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*"
+    "@abhilov/cortex-core": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

@@ -3,7 +3,7 @@ import type {
   RankingStrategy,
   SearchHit,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   cosineSimilarity,
   LocalHashEmbedder,

@@ -4,7 +4,7 @@ import type {
   EvaluatorStrategy,
   OptimizeRecommendation,
   OptimizeRequest,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   BM25Search,
   compareStrategies,

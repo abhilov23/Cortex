@@ -7,8 +7,8 @@ import type {
   RetrievalStrategy,
   RetrievalWeights,
   Retriever,
-} from "@cortex/core";
-import type { MemoryStore } from "@cortex/storage";
+} from "@abhilov/cortex-core";
+import type { MemoryStore } from "@abhilov/cortex-storage";
 import { lexicalScore } from "./lexical-scorer";
 import {
   cosineSimilarity,

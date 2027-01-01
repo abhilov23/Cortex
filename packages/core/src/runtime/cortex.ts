@@ -421,12 +421,12 @@ export class Cortex {
 
   /**
    * Evaluate a memory dataset against a retrieval strategy without mutating production storage.
-   * For JSON file paths in Node.js, load the file via loadEvalDatasetFromFile() from @cortex/memory.
+   * For JSON file paths in Node.js, load the file via loadEvalDatasetFromFile() from @abhilov/cortex-memory.
    */
   async eval(request: CortexEvalRequest): Promise<CortexEvalResult> {
     if (typeof request.dataset === "string") {
       throw new CortexConfigError(
-        `Passing dataset path "${request.dataset}" requires Node file loading; use loadEvalDatasetFromFile("${request.dataset}") from @cortex/memory and pass the loaded array to cortex.eval().`,
+        `Passing dataset path "${request.dataset}" requires Node file loading; use loadEvalDatasetFromFile("${request.dataset}") from @abhilov/cortex-memory and pass the loaded array to cortex.eval().`,
       );
     }
 

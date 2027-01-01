@@ -4,7 +4,7 @@ import type {
   ContextSelectionStrategy,
   RankedHit,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import { estimateTokens } from "../context";
 import { cosineSimilarity, LocalHashEmbedder } from "../retrieval";
 

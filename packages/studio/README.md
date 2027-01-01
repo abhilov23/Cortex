@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/studio</h1>
+<h1 align="center">@abhilov/cortex-studio</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/studio"><img src="https://img.shields.io/npm/v/@cortex/studio?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-studio"><img src="https://img.shields.io/npm/v/@abhilov/cortex-studio?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/playground"><img src="https://img.shields.io/badge/docs-Cortex%20Studio-0562ef" alt="Studio Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -20,7 +20,7 @@ Local-first, account-free DevTools UI for **Cortex** — inspired by Prisma Stud
   Your App / MCP / Playground
                │
                ▼
-        Cortex Runtime (@cortex/core + @cortex/memory)
+        Cortex Runtime (@abhilov/cortex-core + @abhilov/cortex-memory)
                │
                ▼
    .cortex-memory.json + .cortex-traces.json   (or SQLite WAL)
@@ -36,17 +36,17 @@ Local-first, account-free DevTools UI for **Cortex** — inspired by Prisma Stud
 
 ## Launch
 
-> Note: unscoped `cortex` on npm belongs to a different package — launch with `@cortex/studio`.
+> Note: unscoped `cortex` and the `@cortex` scope belong to other npm accounts — launch with `@abhilov/cortex-studio`.
 
 ```bash
 # JSON storage with demo dataset
-npx @cortex/studio studio --seed
+npx @abhilov/cortex-studio studio --seed
 
-# Custom JSON files (shared with @cortex/mcp)
-npx @cortex/studio studio --data .cortex-memory.json --traces .cortex-traces.json
+# Custom JSON files (shared with @abhilov/cortex-mcp)
+npx @abhilov/cortex-studio studio --data .cortex-memory.json --traces .cortex-traces.json
 
 # SQLite WAL storage (Node >= 22.5) with live WAL SSE refresh
-npx @cortex/studio studio --sqlite ./cortex.db
+npx @abhilov/cortex-studio studio --sqlite ./cortex.db
 ```
 
 ## CLI Flags

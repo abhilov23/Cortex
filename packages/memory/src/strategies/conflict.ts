@@ -3,7 +3,7 @@ import type {
   ConflictResolverStrategy,
   Memory,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export class KeepBothResolver implements ConflictResolverStrategy {
   readonly name = "keep_both";

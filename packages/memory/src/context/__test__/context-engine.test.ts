@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryTraceStore } from "@cortex/storage";
+import { InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { ContextEngine } from "../context-engine";
 
 describe("ContextEngine", () => {

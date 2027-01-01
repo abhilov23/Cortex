@@ -5,7 +5,7 @@ import type {
   MemoryFormer,
   MemoryInput,
   MemoryType,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 export interface BasicMemoryFormerOptions {
   minImportance?: number;

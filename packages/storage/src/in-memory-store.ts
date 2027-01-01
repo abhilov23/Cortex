@@ -1,4 +1,4 @@
-import type { Memory } from "@cortex/core";
+import type { Memory } from "@abhilov/cortex-core";
 import type { MemoryQuery } from "./memory-query";
 import type { MemoryStore } from "./memory-store";
 

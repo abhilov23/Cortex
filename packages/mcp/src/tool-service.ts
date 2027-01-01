@@ -8,7 +8,7 @@ import {
   type RetrievalStrategy,
   type TraceRecordKind,
   type TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
@@ -20,8 +20,8 @@ import {
   LocalHashEmbedder,
   replayRetrieval,
   type StrategyComparisonSample,
-} from "@cortex/memory";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-memory";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { JsonFileMemoryStore } from "./json-file-store";
 import { JsonFileTraceStore } from "./json-file-trace-store";
 

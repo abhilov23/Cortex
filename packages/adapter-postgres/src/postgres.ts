@@ -5,9 +5,9 @@ import type {
   MemoryStore,
   VectorSearchResult,
   VectorStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
-/** Duck-typed executor matching `pg.Pool` / `pg.Client` so `@cortex/adapter-postgres` stays zero-dep. */
+/** Duck-typed executor matching `pg.Pool` / `pg.Client` so `@abhilov/cortex-adapter-postgres` stays zero-dep. */
 export interface PostgresExecutor {
   query<TRow = Record<string, unknown>>(
     text: string,

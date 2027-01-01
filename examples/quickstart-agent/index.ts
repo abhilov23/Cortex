@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { Cortex, redactSensitiveText } from "@cortex/core";
-import { JsonFileMemoryStore, JsonFileTraceStore } from "@cortex/mcp";
+import { Cortex, redactSensitiveText } from "@abhilov/cortex-core";
+import { JsonFileMemoryStore, JsonFileTraceStore } from "@abhilov/cortex-mcp";
 import {
   BasicMemoryFormer,
   CachedEmbedder,
@@ -8,7 +8,7 @@ import {
   createJsonlTraceSink,
   HybridRetriever,
   LocalHashEmbedder,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 async function main() {
   const dataPath = resolve(process.cwd(), ".cortex-memory.json");
@@ -63,7 +63,7 @@ async function main() {
 
   console.log(`Saved memory -> ${dataPath}`);
   console.log(`Saved traces -> ${tracePath}`);
-  console.log("Open Cortex Studio: pnpm --filter @cortex/studio studio");
+  console.log("Open Cortex Studio: pnpm --filter @abhilov/cortex-studio studio");
 }
 
 main().catch((err) => {

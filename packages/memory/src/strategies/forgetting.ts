@@ -3,7 +3,7 @@ import type {
   ForgettingStrategy,
   Memory,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 
 const MS_PER_DAY = 86_400_000;
 

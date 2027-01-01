@@ -1,4 +1,4 @@
-import type { VectorSearchResult, VectorStore } from "@cortex/core";
+import type { VectorSearchResult, VectorStore } from "@abhilov/cortex-core";
 
 interface StoredVector {
   vector: number[];

@@ -11,7 +11,7 @@ import type {
   MemoryStore,
   Retriever,
   TraceStore,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import { cosineSimilarity, LocalHashEmbedder } from "../retrieval";
 
 export function estimateTokens(text: string): number {

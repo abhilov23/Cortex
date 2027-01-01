@@ -42,13 +42,13 @@ const LAYERS: Array<{ step: string; tier: string; nodes: ArchNode[]; columns?: n
     nodes: [
       {
         id: "studio",
-        label: "@cortex/studio",
+        label: "@abhilov/cortex-studio",
         subtitle: "Local-first DevTools UI, CLI & JsonFileTraceStore",
         tag: "127.0.0.1:4400",
       },
       {
         id: "mcp",
-        label: "@cortex/mcp",
+        label: "@abhilov/cortex-mcp",
         subtitle: "MCP stdio, HTTP OpenAPI 3.1 & JsonFileMemoryStore",
       },
     ],
@@ -60,7 +60,7 @@ const LAYERS: Array<{ step: string; tier: string; nodes: ArchNode[]; columns?: n
     nodes: [
       {
         id: "memory",
-        label: "@cortex/memory",
+        label: "@abhilov/cortex-memory",
         subtitle: "Composable memory, retrieval, context, diagnosis & eval pipelines",
         chips: [
           "Formation",
@@ -83,8 +83,8 @@ const LAYERS: Array<{ step: string; tier: string; nodes: ArchNode[]; columns?: n
     nodes: [
       {
         id: "storage",
-        label: "@cortex/storage",
-        subtitle: "Default in-memory implementations behind @cortex/core contracts",
+        label: "@abhilov/cortex-storage",
+        subtitle: "Default in-memory implementations behind @abhilov/cortex-core contracts",
         chips: ["InMemoryStore", "InMemoryTraceStore", "InMemoryVectorStore"],
       },
     ],
@@ -96,7 +96,7 @@ const LAYERS: Array<{ step: string; tier: string; nodes: ArchNode[]; columns?: n
     nodes: [
       {
         id: "core",
-        label: "@cortex/core",
+        label: "@abhilov/cortex-core",
         subtitle: "Minimal SDK & replaceable interfaces with zero external dependencies",
         tag: "ZERO RUNTIME DEPS",
         accent: true,

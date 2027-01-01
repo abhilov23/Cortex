@@ -1,4 +1,4 @@
-import type { EmbeddingProvider } from "@cortex/core";
+import type { EmbeddingProvider } from "@abhilov/cortex-core";
 
 const STOPWORDS = new Set([
   "a",

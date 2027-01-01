@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryTraceStore } from "../in-memory-trace-store";
 import { InMemoryStore } from "../in-memory-store";
-import type { Memory } from "@cortex/core";
+import type { Memory } from "@abhilov/cortex-core";
 
 describe("InMemoryTraceStore", () => {
   let traceStore: InMemoryTraceStore;

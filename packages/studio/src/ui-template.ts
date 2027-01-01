@@ -1694,10 +1694,10 @@ export function renderStudioHtml(): string {
       <div class="card">
         <div class="card-head"><div class="card-title"><span class="card-dot"></span>Environment Variables</div></div>
         <div class="small muted">Keys are read strictly from your local environment and never sent to Studio responses or persisted to disk.</div>
-        <pre class="pre-json" style="margin-top:8px;">SUPERMEMORY_API_KEY=...   # optional @cortex/adapter-supermemory
-MEM0_API_KEY=...          # optional @cortex/adapter-mem0
-OPENAI_API_KEY=...        # optional @cortex/adapter-providers
-ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
+        <pre class="pre-json" style="margin-top:8px;">SUPERMEMORY_API_KEY=...   # optional @abhilov/cortex-adapter-supermemory
+MEM0_API_KEY=...          # optional @abhilov/cortex-adapter-mem0
+OPENAI_API_KEY=...        # optional @abhilov/cortex-adapter-providers
+ANTHROPIC_API_KEY=...     # optional @abhilov/cortex-adapter-providers</pre>
       </div>
     </section>
 

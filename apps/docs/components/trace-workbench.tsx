@@ -5,9 +5,9 @@ import {
   Cortex,
   type FormationTrace,
   type RetrievalTrace,
-} from "@cortex/core";
-import { BasicMemoryFormer, BasicRetriever } from "@cortex/memory";
-import { InMemoryStore } from "@cortex/storage";
+} from "@abhilov/cortex-core";
+import { BasicMemoryFormer, BasicRetriever } from "@abhilov/cortex-memory";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 
 interface Scenario {
   id: string;

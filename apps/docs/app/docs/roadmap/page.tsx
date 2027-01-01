@@ -24,14 +24,14 @@ export default function RoadmapPage() {
           <li>Memory versioning &amp; time travel (<code>cortex.memory.history()</code>, <code>cortex.memory.at()</code>), typed schemas (<code>defineMemory()</code>), and all 10 lifecycle hooks.</li>
           <li>Non-mutating Replay Debugger (<code>replayRetrieval()</code>) and benchmarking (<code>cortex.evals.compare()</code>, <code>cortex.eval()</code>, <code>ndcgAtK</code>, <code>duplicateRate</code>, <code>contradictionRate</code>, <code>contextPollution</code>, <code>tokenEfficiency</code>).</li>
           <li>5 zero-dependency adapters: SQLite (WAL + idempotent migrations), Postgres + <code>pgvector</code>, OpenAI-compatible/Anthropic/Ollama, Supermemory, and Mem0.</li>
-          <li><code>@cortex/mcp</code> (12 tools over stdio &amp; HTTP/OpenAPI 3.1), Antigravity/Claude/ChatGPT plugins, and local-first <strong>Cortex Studio</strong> (<code>npx @cortex/studio studio</code>) with Relationships, Time Travel, Explainability, Span Waterfall, Replay, Benchmark, and <code>GET /api/runs</code>.</li>
+          <li><code>@abhilov/cortex-mcp</code> (12 tools over stdio &amp; HTTP/OpenAPI 3.1), Antigravity/Claude/ChatGPT plugins, and local-first <strong>Cortex Studio</strong> (<code>npx @abhilov/cortex-studio studio</code>) with Relationships, Time Travel, Explainability, Span Waterfall, Replay, Benchmark, and <code>GET /api/runs</code>.</li>
         </ul>
       </section>
 
       <section className="docs-section" id="experimental">
         <h2><StatusBadge status="experimental" /> Experimental</h2>
         <ul>
-          <li><strong>Declarative config resolver in <code>@cortex/core</code>:</strong> <code>new Cortex(&#123; search, retrieval, ranking &#125;)</code> uses lightweight zero-dep built-in implementations; pair with explicit <code>@cortex/memory</code> strategies and real embeddings for production quality.</li>
+          <li><strong>Declarative config resolver in <code>@abhilov/cortex-core</code>:</strong> <code>new Cortex(&#123; search, retrieval, ranking &#125;)</code> uses lightweight zero-dep built-in implementations; pair with explicit <code>@abhilov/cortex-memory</code> strategies and real embeddings for production quality.</li>
           <li><strong><code>cortex.optimize()</code> auto-tuner:</strong> evaluates a fixed 16-combo grid search and returns recommendations without mutating runtime config.</li>
           <li><strong><code>LocalHashEmbedder</code>:</strong> deterministic offline vector hashing ideal for tests, CI, and Studio demos — swap in <code>OpenAICompatibleEmbedder</code> or another neural embedding model for production semantic recall.</li>
           <li><strong>Deterministic conflict detector:</strong> regex slot extraction covering 6 patterns (<code>use-for</code>, <code>prefer-for</code>, <code>prefer</code>, <code>name</code>, <code>work-at</code>, <code>live-in</code>). Custom LLM-backed detectors can be injected via hooks/strategies.</li>
@@ -47,7 +47,7 @@ export default function RoadmapPage() {
           <li><strong>Out-of-band &ldquo;dreaming&rdquo; consolidation workers:</strong> background batch distillation turning session transcripts into updated semantic profiles and runbooks while agents are idle.</li>
           <li><strong>Standardized benchmark loaders:</strong> native loaders for <code>LongMemEval</code> and <code>LoCoMo</code> datasets alongside custom <code>memory-eval.json</code> files.</li>
           <li><strong>Subagent context isolation presets:</strong> templates keeping noisy intermediate logs in ephemeral scopes while promoting only verified conclusions to shared memory.</li>
-          <li><strong>Additional adapters &amp; publishing:</strong> Zep adapter, Qdrant/Pinecone vector adapters, JSON file-backed eval run persistence across Studio restarts, and public npm release of <code>@cortex/*</code> packages (currently <code>private: true</code>).</li>
+          <li><strong>Additional adapters &amp; publishing:</strong> Zep adapter, Qdrant/Pinecone vector adapters, JSON file-backed eval run persistence across Studio restarts, and public npm release of <code>@abhilov/cortex-*</code> packages (currently <code>private: true</code>).</li>
         </ul>
         <p>
           Want to contribute one of these? Start with{" "}

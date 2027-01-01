@@ -16,8 +16,8 @@ import {
   type TraceFilter,
   type TraceRecord,
   type TraceStore,
-} from "@cortex/core";
-import { JsonFileMemoryStore } from "@cortex/mcp";
+} from "@abhilov/cortex-core";
+import { JsonFileMemoryStore } from "@abhilov/cortex-mcp";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
@@ -70,8 +70,8 @@ import {
   type EvalConfig,
   type ExperimentSample,
   type StrategyComparisonSample,
-} from "@cortex/memory";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+} from "@abhilov/cortex-memory";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { JsonFileTraceStore } from "./json-file-trace-store";
 
 export interface StudioServiceOptions {

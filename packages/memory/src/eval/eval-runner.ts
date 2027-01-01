@@ -1,5 +1,5 @@
-import { Cortex, type RetrievalStrategy } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+import { Cortex, type RetrievalStrategy } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import { MemoryConsolidator } from "../consolidation";
 import { BasicContextBuilder } from "../context";
 import { MemoryDecayEngine } from "../decay";

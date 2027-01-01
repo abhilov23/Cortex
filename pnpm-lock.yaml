@@ -23,13 +23,13 @@ importers:
 
   apps/docs:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@cortex/memory':
+      '@abhilov/cortex-memory':
         specifier: workspace:*
         version: link:../../packages/memory
-      '@cortex/storage':
+      '@abhilov/cortex-storage':
         specifier: workspace:*
         version: link:../../packages/storage
       '@repo/ui':
@@ -72,13 +72,13 @@ importers:
 
   apps/playground:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@cortex/memory':
+      '@abhilov/cortex-memory':
         specifier: workspace:*
         version: link:../../packages/memory
-      '@cortex/storage':
+      '@abhilov/cortex-storage':
         specifier: workspace:*
         version: link:../../packages/storage
       '@repo/ui':
@@ -118,7 +118,7 @@ importers:
 
   packages/adapter-mem0:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -131,7 +131,7 @@ importers:
 
   packages/adapter-postgres:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -144,7 +144,7 @@ importers:
 
   packages/adapter-providers:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -157,7 +157,7 @@ importers:
 
   packages/adapter-sqlite:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -170,10 +170,10 @@ importers:
 
   packages/adapter-supermemory:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
-      '@cortex/memory':
+      '@abhilov/cortex-memory':
         specifier: workspace:*
         version: link:../memory
     devDependencies:
@@ -224,13 +224,13 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
-      '@cortex/memory':
+      '@abhilov/cortex-memory':
         specifier: workspace:*
         version: link:../memory
-      '@cortex/storage':
+      '@abhilov/cortex-storage':
         specifier: workspace:*
         version: link:../storage
     devDependencies:
@@ -243,10 +243,10 @@ importers:
 
   packages/memory:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
-      '@cortex/storage':
+      '@abhilov/cortex-storage':
         specifier: workspace:*
         version: link:../storage
     devDependencies:
@@ -256,7 +256,7 @@ importers:
 
   packages/storage:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -266,16 +266,16 @@ importers:
 
   packages/studio:
     dependencies:
-      '@cortex/core':
+      '@abhilov/cortex-core':
         specifier: workspace:*
         version: link:../core
-      '@cortex/mcp':
+      '@abhilov/cortex-mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@cortex/memory':
+      '@abhilov/cortex-memory':
         specifier: workspace:*
         version: link:../memory
-      '@cortex/storage':
+      '@abhilov/cortex-storage':
         specifier: workspace:*
         version: link:../storage
     devDependencies:

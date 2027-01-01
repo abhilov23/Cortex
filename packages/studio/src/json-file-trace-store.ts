@@ -1,1 +1,1 @@
-export { JsonFileTraceStore } from "@cortex/mcp";
+export { JsonFileTraceStore } from "@abhilov/cortex-mcp";

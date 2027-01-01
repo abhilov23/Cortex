@@ -16,12 +16,12 @@ const HERO_TABS: HeroTab[] = [
     id: "sdk",
     label: "runtime.ts",
     filename: "TypeScript SDK",
-    code: `import { Cortex } from "@cortex/core";
-import { InMemoryStore } from "@cortex/storage";
+    code: `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 import {
   BasicMemoryFormer,
   HybridRetriever,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 const store = new InMemoryStore();
 const cortex = new Cortex({
@@ -73,7 +73,7 @@ const recalled = await cortex.recall({
     id: "context",
     label: "context.ts",
     filename: "ContextEngine",
-    code: `import { ContextEngine } from "@cortex/memory";
+    code: `import { ContextEngine } from "@abhilov/cortex-memory";
 
 const engine = new ContextEngine({ traceStore });
 const result = await engine.assemble({

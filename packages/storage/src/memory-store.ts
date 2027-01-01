@@ -1,1 +1,1 @@
-export type { MemoryStore } from "@cortex/core/storage";
+export type { MemoryStore } from "@abhilov/cortex-core/storage";

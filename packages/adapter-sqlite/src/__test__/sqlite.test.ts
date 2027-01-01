@@ -12,7 +12,7 @@ afterEach(() => {
   }
 });
 
-describe("@cortex/adapter-sqlite", () => {
+describe("@abhilov/cortex-adapter-sqlite", () => {
   it("persists memories and traces with WAL, filtering, updates, and deletion", async () => {
     const dir = mkdtempSync(join(tmpdir(), "cortex-sqlite-"));
     tempDirs.push(dir);

@@ -1,5 +1,5 @@
 {
-  "name": "@cortex/studio",
+  "name": "@abhilov/cortex-studio",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -30,10 +30,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@cortex/core": "workspace:*",
-    "@cortex/storage": "workspace:*",
-    "@cortex/memory": "workspace:*",
-    "@cortex/mcp": "workspace:*"
+    "@abhilov/cortex-core": "workspace:*",
+    "@abhilov/cortex-storage": "workspace:*",
+    "@abhilov/cortex-memory": "workspace:*",
+    "@abhilov/cortex-mcp": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.4.1",

@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/adapter-sqlite</h1>
+<h1 align="center">@abhilov/cortex-adapter-sqlite</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/adapter-sqlite"><img src="https://img.shields.io/npm/v/@cortex/adapter-sqlite?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-sqlite"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-sqlite?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/guides/custom-former"><img src="https://img.shields.io/badge/docs-Adapters-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -17,16 +17,16 @@ Zero-dependency SQLite WAL storage adapter for **Cortex** using Node's built-in 
 **Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex-three-livid.vercel.app/docs/guides/custom-former)
 
 ```text
-  @cortex/core ──► SqliteMemoryStore / SqliteTraceStore
+  @abhilov/cortex-core ──► SqliteMemoryStore / SqliteTraceStore
                           │
                           ▼
-               cortex.db (WAL mode) ──► live SSE in @cortex/studio
+               cortex.db (WAL mode) ──► live SSE in @abhilov/cortex-studio
 ```
 
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/adapter-sqlite
+pnpm add @abhilov/cortex-core @abhilov/cortex-adapter-sqlite
 ```
 
 ## Exports
@@ -37,9 +37,9 @@ pnpm add @cortex/core @cortex/adapter-sqlite
 ## Usage
 
 ```ts
-import { Cortex } from "@cortex/core";
-import { BasicMemoryFormer, HybridRetriever, LocalHashEmbedder } from "@cortex/memory";
-import { SqliteMemoryStore, SqliteTraceStore } from "@cortex/adapter-sqlite";
+import { Cortex } from "@abhilov/cortex-core";
+import { BasicMemoryFormer, HybridRetriever, LocalHashEmbedder } from "@abhilov/cortex-memory";
+import { SqliteMemoryStore, SqliteTraceStore } from "@abhilov/cortex-adapter-sqlite";
 
 const store = new SqliteMemoryStore("./cortex.db");
 const traceStore = new SqliteTraceStore("./cortex.db");
@@ -52,7 +52,7 @@ const cortex = new Cortex({
 });
 ```
 
-Pair with `npx @cortex/studio studio --sqlite ./cortex.db` to inspect SQLite memories and traces live (Studio watches `-wal` and `-shm` sidecars for instant SSE updates).
+Pair with `npx @abhilov/cortex-studio studio --sqlite ./cortex.db` to inspect SQLite memories and traces live (Studio watches `-wal` and `-shm` sidecars for instant SSE updates).
 
 ## License
 

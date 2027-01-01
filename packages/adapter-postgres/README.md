@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/adapter-postgres</h1>
+<h1 align="center">@abhilov/cortex-adapter-postgres</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/adapter-postgres"><img src="https://img.shields.io/npm/v/@cortex/adapter-postgres?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-adapter-postgres"><img src="https://img.shields.io/npm/v/@abhilov/cortex-adapter-postgres?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app/docs/guides/custom-former"><img src="https://img.shields.io/badge/docs-Adapters-0562ef" alt="Docs" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -17,7 +17,7 @@ Zero-dependency Postgres + `pgvector` adapter for **Cortex**. Uses a duck-typed 
 **Docs:** [cortex-three-livid.vercel.app/docs/guides/custom-former](https://cortex-three-livid.vercel.app/docs/guides/custom-former)
 
 ```text
-  @cortex/core ──► PostgresMemoryStore / PostgresVectorStore
+  @abhilov/cortex-core ──► PostgresMemoryStore / PostgresVectorStore
                           │
                           ▼
             PostgreSQL + pgvector (HNSW index)
@@ -26,7 +26,7 @@ Zero-dependency Postgres + `pgvector` adapter for **Cortex**. Uses a duck-typed 
 ## Install
 
 ```bash
-pnpm add @cortex/core @cortex/adapter-postgres
+pnpm add @abhilov/cortex-core @abhilov/cortex-adapter-postgres
 ```
 
 ## Exports
@@ -44,7 +44,7 @@ import {
   POSTGRES_SCHEMA_SQL,
   PostgresMemoryStore,
   PostgresVectorStore,
-} from "@cortex/adapter-postgres";
+} from "@abhilov/cortex-adapter-postgres";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 await pool.query(POSTGRES_SCHEMA_SQL);

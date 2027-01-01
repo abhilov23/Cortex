@@ -10,24 +10,24 @@ export const metadata: Metadata = {
 };
 
 const INSTALL_CODE = `# Install published packages from npm
-pnpm add @cortex/core @cortex/storage @cortex/memory
+pnpm add @abhilov/cortex-core @abhilov/cortex-storage @abhilov/cortex-memory
 
 # Optional adapters & tooling
-pnpm add @cortex/adapter-sqlite @cortex/adapter-postgres @cortex/adapter-providers
-pnpm add @cortex/adapter-supermemory @cortex/adapter-mem0
-pnpm add @cortex/mcp
+pnpm add @abhilov/cortex-adapter-sqlite @abhilov/cortex-adapter-postgres @abhilov/cortex-adapter-providers
+pnpm add @abhilov/cortex-adapter-supermemory @abhilov/cortex-adapter-mem0
+pnpm add @abhilov/cortex-mcp
 
 # Launch local-first Cortex Studio DevTools
-npx @cortex/studio studio --seed`;
+npx @abhilov/cortex-studio studio --seed`;
 
-const SETUP_CODE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
+const SETUP_CODE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
 import {
   BasicContextBuilder,
   BasicMemoryFormer,
   BasicRetriever,
   MemoryLifecycle,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 export const store = new InMemoryStore();
 export const traceStore = new InMemoryTraceStore();
@@ -106,7 +106,7 @@ const removed = await cortex.forget(memoryId);
 // true if the memory existed and was deleted; false otherwise
 // Also records a structured "storage" trace in traceStore when configured.`;
 
-const EVALS_CODE = `import { DEFAULT_EVAL_CASES, runEvalSuite } from "@cortex/memory";
+const EVALS_CODE = `import { DEFAULT_EVAL_CASES, runEvalSuite } from "@abhilov/cortex-memory";
 
 const summary = await runEvalSuite(DEFAULT_EVAL_CASES);
 console.log(\`\${summary.passed}/\${summary.total} passed (\${Math.round(summary.passRate * 100)}%)\`);`;

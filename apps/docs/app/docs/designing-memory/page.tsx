@@ -9,11 +9,11 @@ export const metadata: Metadata = {
     "Design your agent's memory architecture with Cortex's implemented search, retrieval, ranking, temporal, and filtering strategies.",
 };
 
-const DECLARATIVE_EXAMPLE = `import { Cortex } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
-import { BasicMemoryFormer } from "@cortex/memory";
+const DECLARATIVE_EXAMPLE = `import { Cortex } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
+import { BasicMemoryFormer } from "@abhilov/cortex-memory";
 
-// Declarative config works directly with zero deps from @cortex/core
+// Declarative config works directly with zero deps from @abhilov/cortex-core
 const cortex = new Cortex({
   store: new InMemoryStore(),
   former: new BasicMemoryFormer(),
@@ -23,7 +23,7 @@ const cortex = new Cortex({
   traceStore: new InMemoryTraceStore(),
 });`;
 
-const CLASS_STRATEGIES_EXAMPLE = `import { Cortex } from "@cortex/core";
+const CLASS_STRATEGIES_EXAMPLE = `import { Cortex } from "@abhilov/cortex-core";
 import {
   BasicMemoryFormer,
   DiversityAwareSelector,
@@ -35,8 +35,8 @@ import {
   SemanticConsolidator,
   SemanticDeduplicator,
   SupersedeOldResolver,
-} from "@cortex/memory";
-import { InMemoryStore } from "@cortex/storage";
+} from "@abhilov/cortex-memory";
+import { InMemoryStore } from "@abhilov/cortex-storage";
 
 const cortex = new Cortex({
   store: new InMemoryStore(),
@@ -81,9 +81,9 @@ export default function DesigningMemoryPage() {
         <h2>Two ways to configure a pipeline</h2>
         <p>
           Start fast with <strong>declarative config</strong> directly in{" "}
-          <code>@cortex/core</code> <StatusBadge status="experimental" />, or
+          <code>@abhilov/cortex-core</code> <StatusBadge status="experimental" />, or
           inject <strong>class-based strategies</strong> from{" "}
-          <code>@cortex/memory</code> <StatusBadge status="available" /> (or your
+          <code>@abhilov/cortex-memory</code> <StatusBadge status="available" /> (or your
           own custom implementations of the same public interfaces).
         </p>
         <CodeBlock filename="declarative.ts" code={DECLARATIVE_EXAMPLE} />

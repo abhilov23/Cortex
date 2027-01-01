@@ -6,8 +6,8 @@ import type {
   MemoryType,
   RetrievalStrategy,
   TraceRecordKind,
-} from "@cortex/core";
-import type { ConflictResolutionMode } from "@cortex/memory";
+} from "@abhilov/cortex-core";
+import type { ConflictResolutionMode } from "@abhilov/cortex-memory";
 import { StudioService } from "./studio-service";
 import { renderStudioHtml } from "./ui-template";
 

@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">@cortex/core</h1>
+<h1 align="center">@abhilov/cortex-core</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@cortex/core"><img src="https://img.shields.io/npm/v/@cortex/core?color=0562ef&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@abhilov/cortex-core"><img src="https://img.shields.io/npm/v/@abhilov/cortex-core?color=0562ef&label=npm" alt="npm version" /></a>
   <a href="https://cortex-three-livid.vercel.app"><img src="https://img.shields.io/badge/docs-cortex--three--livid.vercel.app-0562ef" alt="Documentation" /></a>
   <a href="https://github.com/abhilov23/Cortex"><img src="https://img.shields.io/badge/license-MIT-0b1b41" alt="MIT License" /></a>
 </p>
@@ -20,44 +20,44 @@ Zero-dependency contracts, runtime orchestrator, conflict detection, resilience 
   Your Agent / App
          │
          ▼
-  ┌─────────────────────────┐
-  │  @cortex/core  (0 deps) │ ◄── Cortex runtime, contracts, hooks, traces
-  └─────────────────────────┘
-         ▲            ▲
-   ┌─────┴────┐ ┌─────┴────────────┐
-   │ @cortex/ │ │ @cortex/memory   │  (@cortex/mcp, @cortex/studio,
-   │ storage  │ │ & adapters       │   @cortex/adapter-*)
-   └──────────┘ └──────────────────┘
+  ┌──────────────────────────────┐
+  │ @abhilov/cortex-core (0 dep) │ ◄── Cortex runtime, contracts, hooks, traces
+  └──────────────────────────────┘
+           ▲              ▲
+   ┌───────┴───────┐ ┌────┴───────────────────┐
+   │ @abhilov/     │ │ @abhilov/cortex-memory │  (cortex-mcp, cortex-studio,
+   │ cortex-storage│ │ & adapters             │   cortex-adapter-*)
+   └───────────────┘ └────────────────────────┘
 ```
 
 ## Install
 
 ```bash
-pnpm add @cortex/core
-# or: npm install @cortex/core
+pnpm add @abhilov/cortex-core
+# or: npm install @abhilov/cortex-core
 ```
 
 ## Subpath Exports
 
 | Import Path | Contents |
 |---|---|
-| `@cortex/core` | Full public API barrel |
-| `@cortex/core/runtime` | `Cortex`, `CortexOptions`, `RememberResult`, `RecallResult` (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`) |
-| `@cortex/core/representation` | `Memory`, `MemoryScope` (`organizationId`, `applicationId`, `namespace`, `userId`, `agentId`, `sessionId`), `MemoryType`, `MemoryStatus` (8 explicit states), `MemoryProvenance`, `MemoryHistoryEntry` |
-| `@cortex/core/formation` | `MemoryFormer`, `MemoryCandidate`, `FormationTrace`, `detectPotentialConflict` |
-| `@cortex/core/storage` | `MemoryStore`, `VectorStore`, `TraceStore`, `MemoryQuery` |
-| `@cortex/core/retrieval` | `Retriever`, `RetrievalQuery` (incl. `scopes[]`), `RetrievalResult`, `RetrievalTrace`, `RetrievalCandidateTrace` (incl. `rerankScore`, `strategy`), `RetrievalStrategy` |
-| `@cortex/core/context` | `ContextBuilder`, `ContextEngineTrace`, `ContextItem` |
-| `@cortex/core/providers` | `LLMProvider`, `EmbeddingProvider`, `withTimeout`, `withRetry`, `CortexProviderError` |
-| `@cortex/core/observability` | `TraceRecord`, `TraceConfigurationSnapshot`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
-| `@cortex/core/strategies` | `SearchStrategy` (`Searcher`), `RankingStrategy` (`Ranker`), `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy` (`Consolidator`), `ConflictResolverStrategy` (`ConflictResolver`), `ForgettingStrategy` (`DecayStrategy`), `ContextSelectionStrategy` (`ContextSelector`), `EvaluatorStrategy` (`Evaluator`), `Tracer`, `MemoryHooks`, `TypedMemoryDefinition`, `EvalCompare*`, `Optimize*`, `StrategyStageTrace` |
+| `@abhilov/cortex-core` | Full public API barrel |
+| `@abhilov/cortex-core/runtime` | `Cortex`, `CortexOptions`, `RememberResult`, `RecallResult` (`remember`, `recall`, `forget`, `memory.history`, `memory.at`, `defineMemory`, `consolidate`, `forgetStale`, `selectContext`, `evals.compare`, `optimize`) |
+| `@abhilov/cortex-core/representation` | `Memory`, `MemoryScope` (`organizationId`, `applicationId`, `namespace`, `userId`, `agentId`, `sessionId`), `MemoryType`, `MemoryStatus` (8 explicit states), `MemoryProvenance`, `MemoryHistoryEntry` |
+| `@abhilov/cortex-core/formation` | `MemoryFormer`, `MemoryCandidate`, `FormationTrace`, `detectPotentialConflict` |
+| `@abhilov/cortex-core/storage` | `MemoryStore`, `VectorStore`, `TraceStore`, `MemoryQuery` |
+| `@abhilov/cortex-core/retrieval` | `Retriever`, `RetrievalQuery` (incl. `scopes[]`), `RetrievalResult`, `RetrievalTrace`, `RetrievalCandidateTrace` (incl. `rerankScore`, `strategy`), `RetrievalStrategy` |
+| `@abhilov/cortex-core/context` | `ContextBuilder`, `ContextEngineTrace`, `ContextItem` |
+| `@abhilov/cortex-core/providers` | `LLMProvider`, `EmbeddingProvider`, `withTimeout`, `withRetry`, `CortexProviderError` |
+| `@abhilov/cortex-core/observability` | `TraceRecord`, `TraceConfigurationSnapshot`, `TraceSink`, `TraceFilter`, `aggregateTraceStats`, `redactSensitiveText` |
+| `@abhilov/cortex-core/strategies` | `SearchStrategy` (`Searcher`), `RankingStrategy` (`Ranker`), `SelectionStrategy`, `DeduplicationStrategy`, `ConsolidationStrategy` (`Consolidator`), `ConflictResolverStrategy` (`ConflictResolver`), `ForgettingStrategy` (`DecayStrategy`), `ContextSelectionStrategy` (`ContextSelector`), `EvaluatorStrategy` (`Evaluator`), `Tracer`, `MemoryHooks`, `TypedMemoryDefinition`, `EvalCompare*`, `Optimize*`, `StrategyStageTrace` |
 
 ## Usage
 
 ```ts
-import { Cortex, redactSensitiveText } from "@cortex/core";
-import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
-import { BasicMemoryFormer, HybridRetriever, LocalHashEmbedder } from "@cortex/memory";
+import { Cortex, redactSensitiveText } from "@abhilov/cortex-core";
+import { InMemoryStore, InMemoryTraceStore } from "@abhilov/cortex-storage";
+import { BasicMemoryFormer, HybridRetriever, LocalHashEmbedder } from "@abhilov/cortex-memory";
 
 const store = new InMemoryStore();
 const traceStore = new InMemoryTraceStore();

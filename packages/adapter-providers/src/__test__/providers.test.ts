@@ -1,4 +1,4 @@
-import type { TraceRecord, TraceStore } from "@cortex/core";
+import type { TraceRecord, TraceStore } from "@abhilov/cortex-core";
 import { describe, expect, it, vi } from "vitest";
 import {
   AnthropicLLMProvider,
@@ -18,7 +18,7 @@ function makeMemoryTraceStore(): TraceStore {
   };
 }
 
-describe("@cortex/adapter-providers", () => {
+describe("@abhilov/cortex-adapter-providers", () => {
   it("runs OpenAI-compatible LLM, embedder, and LLMMemoryFormer with model_call tracing", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);

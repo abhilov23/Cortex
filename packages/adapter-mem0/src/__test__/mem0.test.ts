@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Mem0Client, Mem0Retriever, Mem0Store } from "../index";
 
-describe("@cortex/adapter-mem0", () => {
+describe("@abhilov/cortex-adapter-mem0", () => {
   it("maps create, list, get, search traces, update, and delete cleanly", async () => {
     const mockFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);

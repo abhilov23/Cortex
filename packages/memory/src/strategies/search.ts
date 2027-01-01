@@ -3,7 +3,7 @@ import type {
   SearchHit,
   SearchStrategy,
   StrategyContext,
-} from "@cortex/core";
+} from "@abhilov/cortex-core";
 import {
   cosineSimilarity,
   extractSignificantTokens,

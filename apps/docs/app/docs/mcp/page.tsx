@@ -5,17 +5,17 @@ import { DocsShell } from "../../../components/docs-shell";
 export const metadata: Metadata = {
   title: "MCP Server & External Adapters — Cortex Documentation",
   description:
-    "Connect Antigravity, Claude, and ChatGPT via @cortex/mcp with live Studio traces, plus Supermemory and Mem0 adapters and turn-runner middleware.",
+    "Connect Antigravity, Claude, and ChatGPT via @abhilov/cortex-mcp with live Studio traces, plus Supermemory and Mem0 adapters and turn-runner middleware.",
 };
 
 const RUN_MCP = `# Stdio MCP server (shared memory & trace files with Cortex Studio)
 $env:CORTEX_DATA_PATH=".cortex-memory.json"
 $env:CORTEX_TRACE_PATH=".cortex-traces.json"
-pnpm --filter @cortex/mcp start:stdio
+pnpm --filter @abhilov/cortex-mcp start:stdio
 
 # HTTP + OpenAPI 3.1 server (default http://localhost:3333)
 $env:CORTEX_API_KEY="optional-bearer-token"
-pnpm --filter @cortex/mcp start:http`;
+pnpm --filter @abhilov/cortex-mcp start:http`;
 
 const MCP_CONFIG = `{
   "mcpServers": {
@@ -35,8 +35,8 @@ const ADAPTER_USAGE = `import {
   SupermemoryRetriever,
   SupermemoryStore,
   SupermemoryContextSource,
-} from "@cortex/adapter-supermemory";
-import { Mem0Client, Mem0Retriever, Mem0Store } from "@cortex/adapter-mem0";
+} from "@abhilov/cortex-adapter-supermemory";
+import { Mem0Client, Mem0Retriever, Mem0Store } from "@abhilov/cortex-adapter-mem0";
 
 // Credentials stay strictly server-side in environment variables
 const sm = new SupermemoryClient({ apiKey: process.env.SUPERMEMORY_API_KEY! });
@@ -53,7 +53,7 @@ const MIDDLEWARE_USAGE = `import {
   createJsonlTraceSink,
   createOtlpTraceSink,
   createWebhookTraceSink,
-} from "@cortex/memory";
+} from "@abhilov/cortex-memory";
 
 traceStore.addSink(createJsonlTraceSink());
 traceStore.addSink(createWebhookTraceSink({ url: "https://collector.example/traces" }));
@@ -90,7 +90,7 @@ export default function McpPage() {
       <section className="docs-section" id="mcp">
         <h2>Shared MCP &amp; OpenAPI server</h2>
         <p>
-          <code>@cortex/mcp</code> backs the <code>plugins/antigravity</code>,{" "}
+          <code>@abhilov/cortex-mcp</code> backs the <code>plugins/antigravity</code>,{" "}
           <code>plugins/claude</code>, and <code>plugins/chatgpt</code> bundles.
           Setting <code>CORTEX_TRACE_PATH</code> to the same{" "}
           <code>.cortex-traces.json</code> used by Cortex Studio lets every MCP

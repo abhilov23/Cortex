@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { TraceFilter, TraceRecord, TraceStore } from "@cortex/core";
-import { InMemoryTraceStore } from "@cortex/storage";
+import type { TraceFilter, TraceRecord, TraceStore } from "@abhilov/cortex-core";
+import { InMemoryTraceStore } from "@abhilov/cortex-storage";
 
 interface SerializedTrace extends Omit<TraceRecord, "timestamp"> {
   timestamp: string;
