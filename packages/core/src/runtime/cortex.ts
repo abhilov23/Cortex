@@ -7,6 +7,7 @@ import type {
 } from "../formation";
 import type {
   LifecycleTracePayload,
+  PipelineStageTrace,
   StorageTracePayload,
   TraceRecord,
   TraceRecordKind,
@@ -54,6 +55,17 @@ import type {
   TypedMemoryDefinition,
 } from "../strategies";
 import { detectConflicts } from "./conflict-detector";
+import {
+  createDeclarativeRanker,
+  createDeclarativeSearcher,
+  createDeclarativeSelector,
+  normalizeQueryText,
+  type CortexEvalRequest,
+  type CortexEvalResult,
+  type DeclarativeRankingConfig,
+  type DeclarativeRetrievalConfig,
+  type DeclarativeSearchConfig,
+} from "./pipeline-defaults";
 import { CortexConfigError } from "./resilience";
 
 export interface CortexOptions {
@@ -62,6 +74,9 @@ export interface CortexOptions {
   retriever?: Retriever | SelectionStrategy;
   searcher?: SearchStrategy;
   ranker?: RankingStrategy;
+  search?: DeclarativeSearchConfig;
+  retrieval?: DeclarativeRetrievalConfig;
+  ranking?: DeclarativeRankingConfig;
   deduplicator?: DeduplicationStrategy;
   conflictResolver?: ConflictResolverStrategy;
   consolidator?: ConsolidationStrategy;
@@ -212,10 +227,14 @@ export class Cortex {
       !options ||
       !options.store ||
       !options.former ||
-      (!options.retriever && !options.searcher)
+      (!options.retriever &&
+        !options.searcher &&
+        !options.search &&
+        !options.retrieval &&
+        !options.ranking)
     ) {
       throw new CortexConfigError(
-        "Cortex requires store, former, and either retriever or searcher.",
+        "Cortex requires store, former, and either retriever, searcher, or declarative search/retrieval/ranking config.",
       );
     }
     if (
@@ -231,9 +250,29 @@ export class Cortex {
       this.retriever = options.retriever;
     } else if (options.retriever) {
       this.selectionStrategy = options.retriever;
+    } else if (options.retrieval) {
+      this.selectionStrategy = createDeclarativeSelector(options.retrieval);
     }
-    this.searcher = options.searcher;
-    this.ranker = options.ranker;
+
+    if (options.searcher) {
+      this.searcher = options.searcher;
+    } else if (options.search) {
+      this.searcher = createDeclarativeSearcher(options.search);
+    } else if (options.retrieval && !options.retriever) {
+      const mapped =
+        options.retrieval.strategy === "lexical"
+          ? "bm25"
+          : options.retrieval.strategy === "vector"
+            ? "vector"
+            : "hybrid";
+      this.searcher = createDeclarativeSearcher({ strategy: mapped });
+    } else if (options.ranking && !options.retriever) {
+      this.searcher = createDeclarativeSearcher({ strategy: "hybrid" });
+    }
+
+    this.ranker =
+      options.ranker ??
+      (options.ranking ? createDeclarativeRanker(options.ranking) : undefined);
     this.deduplicator = options.deduplicator;
     this.conflictResolver = options.conflictResolver;
     this.consolidator = options.consolidator;
@@ -378,6 +417,148 @@ export class Cortex {
       );
     }
     return this.evaluator.optimize(request);
+  }
+
+  /**
+   * Evaluate a memory dataset against a retrieval strategy without mutating production storage.
+   * For JSON file paths in Node.js, load the file via loadEvalDatasetFromFile() from @cortex/memory.
+   */
+  async eval(request: CortexEvalRequest): Promise<CortexEvalResult> {
+    if (typeof request.dataset === "string") {
+      throw new CortexConfigError(
+        `Passing dataset path "${request.dataset}" requires Node file loading; use loadEvalDatasetFromFile("${request.dataset}") from @cortex/memory and pass the loaded array to cortex.eval().`,
+      );
+    }
+
+    const retrievalMode = request.retrieval ?? "hybrid";
+    const searchStrategy =
+      retrievalMode === "lexical" || retrievalMode === "bm25"
+        ? "bm25"
+        : retrievalMode === "vector" || retrievalMode === "semantic"
+          ? "vector"
+          : "hybrid";
+
+    const caseResults: CortexEvalResult["cases"] = [];
+    let sumP = 0;
+    let sumR = 0;
+    let sumMrr = 0;
+    let sumNdcg = 0;
+    let sumLat = 0;
+    let totalStored = 0;
+    let totalDupes = 0;
+    let totalConflicts = 0;
+    let totalInjected = 0;
+    let totalPolluted = 0;
+    let totalHits = 0;
+    let totalTokens = 0;
+
+    for (let i = 0; i < request.dataset.length; i += 1) {
+      const sample = request.dataset[i]!;
+      const rows = new Map<string, Memory>();
+      const localStore: MemoryStore = {
+        create: async (m) => { rows.set(m.id, m); return m; },
+        get: async (id) => rows.get(id) ?? null,
+        update: async (id, patch) => {
+          const prev = rows.get(id);
+          if (!prev) return null;
+          const next = { ...prev, ...patch, id: prev.id, updatedAt: patch.updatedAt ?? new Date() };
+          rows.set(id, next);
+          return next;
+        },
+        delete: async (id) => rows.delete(id),
+        list: async (q) => Array.from(rows.values()).filter((m) => {
+          if (q.userId !== undefined && m.scope.userId !== q.userId) return false;
+          if (q.namespace !== undefined && m.scope.namespace !== q.namespace) return false;
+          if (q.status !== undefined && (m.status ?? "active") !== q.status) return false;
+          return true;
+        }),
+      };
+
+      const evalCortex = new Cortex({
+        store: localStore,
+        former: this.former,
+        search: { strategy: searchStrategy },
+        ranking: { strategy: "rrf" },
+        retrieval: { strategy: "topk" },
+        embedder: this.embedder,
+      });
+      const scope: MemoryScope = { namespace: "eval", userId: sample.id ?? `eval_${i}` };
+      for (const obs of sample.observations) {
+        await evalCortex.remember({ content: obs, scope });
+      }
+      const allMems = Array.from(rows.values());
+      totalStored += allMems.length;
+      const seenNorm = new Set<string>();
+      for (const m of allMems) {
+        const key = normalizeContent(m.content);
+        if (seenNorm.has(key)) totalDupes += 1;
+        seenNorm.add(key);
+        if ((m.conflictsWith?.length ?? 0) > 0) totalConflicts += 1;
+      }
+
+      const k = sample.k ?? request.limit ?? 5;
+      const recalled = await evalCortex.recall({ query: sample.query, scope, limit: k });
+      const terms = sample.expectedTerms.map((t) => t.toLowerCase());
+      const matches = (content: string) => {
+        const lower = content.toLowerCase();
+        return terms.some((t) => lower.includes(t));
+      };
+      const topK = recalled.memories.slice(0, k);
+      const relevantCount = topK.filter((m) => matches(m.content)).length;
+      const p = topK.length > 0 ? relevantCount / topK.length : 0;
+      const matchedTerms = terms.filter((t) =>
+        topK.some((m) => m.content.toLowerCase().includes(t)),
+      ).length;
+      const r = terms.length > 0 ? matchedTerms / terms.length : 1;
+      const firstHit = topK.findIndex((m) => matches(m.content));
+      const mrrVal = firstHit >= 0 ? 1 / (firstHit + 1) : 0;
+      let dcg = 0;
+      for (let rank = 0; rank < topK.length; rank += 1) {
+        if (matches(topK[rank]!.content)) dcg += 1 / Math.log2(rank + 2);
+      }
+      const idealHits = Math.min(k, Math.max(1, terms.length));
+      let idcg = 0;
+      for (let rank = 0; rank < idealHits; rank += 1) idcg += 1 / Math.log2(rank + 2);
+      const ndcg = idcg > 0 ? dcg / idcg : 0;
+
+      const budget = sample.tokenBudget ?? 120;
+      const ctx = await evalCortex.selectContext(sample.query, topK, budget, { scope });
+      totalInjected += ctx.selected.length;
+      totalPolluted += ctx.selected.filter((h) => !matches(h.memory.content)).length;
+      totalHits += matchedTerms;
+      totalTokens += ctx.tokensUsed;
+
+      sumP += p;
+      sumR += r;
+      sumMrr += mrrVal;
+      sumNdcg += ndcg;
+      sumLat += recalled.trace.durationMs;
+      caseResults.push({
+        id: sample.id ?? `case_${i + 1}`,
+        query: sample.query,
+        precisionAtK: p,
+        recallAtK: r,
+        mrr: mrrVal,
+        ndcgAtK: ndcg,
+        latencyMs: recalled.trace.durationMs,
+      });
+    }
+
+    const n = Math.max(1, request.dataset.length);
+    return {
+      retrieval: retrievalMode,
+      caseCount: request.dataset.length,
+      precisionAtK: sumP / n,
+      recallAtK: sumR / n,
+      mrr: sumMrr / n,
+      ndcgAtK: sumNdcg / n,
+      duplicateRate: totalStored > 0 ? totalDupes / totalStored : 0,
+      contradictionRate: totalStored > 0 ? totalConflicts / totalStored : 0,
+      contextPollution: totalInjected > 0 ? totalPolluted / totalInjected : 0,
+      tokenEfficiency: totalTokens > 0 ? (totalHits / totalTokens) * 100 : 0,
+      avgLatencyMs: sumLat / n,
+      cases: caseResults,
+    };
   }
 
   private async emitTrace<TKind extends TraceRecordKind, TPayload>(
@@ -838,6 +1019,74 @@ export class Cortex {
     ).length;
 
     const durationMs = performance.now() - startedAt;
+    const reinforcedCount = finalTraceCandidates.filter(
+      (c) => c.lifecycleEvent === "reinforced",
+    ).length;
+    const conflictCount = finalTraceCandidates.filter(
+      (c) => (c.conflictWithMemoryIds?.length ?? 0) > 0,
+    ).length;
+    const indexedCount = createdMemories.filter(
+      (m) => Array.isArray(m.embedding) && m.embedding.length > 0,
+    ).length;
+    const stages: PipelineStageTrace[] = [
+      {
+        name: "Input",
+        durationMs: 0,
+        inputCount: 1,
+        outputCount: 1,
+        summary: wasRedacted ? "Input redacted via redactor hook." : "Raw input accepted.",
+      },
+      {
+        name: "Extraction",
+        durationMs: formation.trace.durationMs,
+        inputCount: 1,
+        outputCount: finalTraceCandidates.length,
+        summary: `Extracted ${finalTraceCandidates.length} candidate(s) via ${this.former.name}.`,
+      },
+      {
+        name: "Classification",
+        durationMs: 0,
+        inputCount: finalTraceCandidates.length,
+        outputCount: finalTraceCandidates.filter((c) => Boolean(c.type)).length,
+        summary: `Typed ${finalTraceCandidates.filter((c) => Boolean(c.type)).length} candidate(s).`,
+      },
+      {
+        name: "Deduplication",
+        durationMs: 0,
+        inputCount: finalTraceCandidates.length,
+        outputCount: finalTraceCandidates.length - reinforcedCount,
+        summary:
+          reinforcedCount > 0
+            ? `Reinforced ${reinforcedCount} duplicate(s) via ${this.deduplicator?.name ?? "exact-hash"}.`
+            : `Checked via ${this.deduplicator?.name ?? "exact-hash"}; 0 duplicates.`,
+      },
+      {
+        name: "Conflict Detection",
+        durationMs: 0,
+        inputCount: acceptedCount,
+        outputCount: conflictCount,
+        summary:
+          conflictCount > 0
+            ? `Flagged ${conflictCount} conflict(s)${this.conflictResolver ? ` (resolved via ${this.conflictResolver.name})` : ""}.`
+            : "0 conflicts detected.",
+      },
+      {
+        name: "Storage",
+        durationMs: 0,
+        inputCount: acceptedCount,
+        outputCount: createdMemories.length,
+        summary: `Persisted ${createdMemories.length} new memory record(s).`,
+      },
+      {
+        name: "Indexing",
+        durationMs: 0,
+        inputCount: createdMemories.length,
+        outputCount: indexedCount,
+        summary: this.embedder
+          ? `Indexed ${indexedCount} embedding vector(s).`
+          : "No embedder configured (lexical index only).",
+      },
+    ];
 
     const trace: FormationTrace = {
       input: sanitizedInput.content,
@@ -845,6 +1094,8 @@ export class Cortex {
       acceptedCount,
       skippedCount: finalTraceCandidates.length - acceptedCount,
       candidates: finalTraceCandidates,
+      stages,
+      errors: [],
       deduplicationStrategy: this.deduplicator?.name ?? "exact-hash",
       deduplicationConfig: this.deduplicator?.config ?? {},
       durationMs,
@@ -879,8 +1130,63 @@ export class Cortex {
   }
 
   async recall(query: RetrievalQuery): Promise<RetrievalResult> {
+    const processedQuery = normalizeQueryText(query.query);
     if (this.retriever && !this.searcher && !this.ranker) {
       const result = await this.retriever.retrieve(query);
+      result.trace.originalQuery = query.query;
+      result.trace.processedQuery = processedQuery;
+      result.trace.errors = result.trace.errors ?? [];
+      result.trace.stages = result.trace.stages ?? [
+        {
+          name: "Query",
+          durationMs: 0,
+          inputCount: 1,
+          outputCount: 1,
+          summary: `Original query: "${query.query}"`,
+        },
+        {
+          name: "Query Processing",
+          durationMs: 0,
+          inputCount: 1,
+          outputCount: 1,
+          summary: `Normalized to "${processedQuery}".`,
+        },
+        {
+          name: "Candidate Generation",
+          durationMs: 0,
+          inputCount: result.trace.candidateCount,
+          outputCount: result.trace.candidateCount,
+          summary: `${result.trace.candidateCount} scoped candidate(s).`,
+        },
+        {
+          name: "Retrieval",
+          durationMs: result.trace.durationMs,
+          inputCount: result.trace.candidateCount,
+          outputCount: result.trace.candidates.length,
+          summary: `Scored via ${result.trace.strategy ?? "retriever"}.`,
+        },
+        {
+          name: "Ranking",
+          durationMs: 0,
+          inputCount: result.trace.candidates.length,
+          outputCount: result.trace.candidates.length,
+          summary: result.trace.reranked ? "Reranked candidates." : "Sorted by finalScore.",
+        },
+        {
+          name: "Filtering",
+          durationMs: 0,
+          inputCount: result.trace.candidates.length,
+          outputCount: result.trace.selectedCount,
+          summary: `Selected ${result.trace.selectedCount}, rejected ${Math.max(0, result.trace.candidates.length - result.trace.selectedCount)}.`,
+        },
+        {
+          name: "Context Assembly",
+          durationMs: 0,
+          inputCount: result.trace.selectedCount,
+          outputCount: result.trace.selectedCount,
+          summary: "Ready for context builder / ContextEngine.",
+        },
+      ];
       await this.emitTrace(
         "retrieval",
         `Recalled ${result.trace.selectedCount} of ${result.trace.candidateCount} candidate(s) for "${query.query}".`,
@@ -1119,8 +1425,63 @@ export class Cortex {
       };
     });
 
+    const totalDurationMs = performance.now() - totalStart;
+    const stages: PipelineStageTrace[] = [
+      {
+        name: "Query",
+        durationMs: 0,
+        inputCount: 1,
+        outputCount: 1,
+        summary: `Original query: "${query.query}"`,
+      },
+      {
+        name: "Query Processing",
+        durationMs: 0,
+        inputCount: 1,
+        outputCount: 1,
+        summary: `Normalized to "${processedQuery}".`,
+      },
+      {
+        name: "Candidate Generation",
+        durationMs: 0,
+        inputCount: allInScope.length,
+        outputCount: active.length,
+        summary: `${allInScope.length} in scope → ${temporallyValid.length} temporally valid → ${active.length} recallable.`,
+      },
+      {
+        name: "Retrieval",
+        durationMs: pipeline[0]?.durationMs ?? 0,
+        inputCount: active.length,
+        outputCount: searchHits.length,
+        summary: `Search via ${this.searcher?.name ?? "passthrough"} returned ${searchHits.length} hit(s).`,
+      },
+      {
+        name: "Ranking",
+        durationMs: pipeline[1]?.durationMs ?? 0,
+        inputCount: searchHits.length,
+        outputCount: rankedHits.length,
+        summary: `Ranked via ${this.ranker?.name ?? "score-sort"}.`,
+      },
+      {
+        name: "Filtering",
+        durationMs: pipeline[2]?.durationMs ?? 0,
+        inputCount: rankedHits.length,
+        outputCount: selected.length,
+        summary: `Selected ${selected.length}, rejected ${rejected.length} via ${this.selectionStrategy?.name ?? "top-k"}.`,
+      },
+      {
+        name: "Context Assembly",
+        durationMs: 0,
+        inputCount: selected.length,
+        outputCount: selected.length,
+        summary: "Ready for selectContext() / ContextEngine.",
+      },
+    ];
+
     const trace: RetrievalTrace = {
       query: query.query,
+      originalQuery: query.query,
+      processedQuery,
       strategy: query.strategy ?? "hybrid",
       asOf,
       reranked: Boolean(this.ranker),
@@ -1133,8 +1494,10 @@ export class Cortex {
       candidateCount: active.length,
       selectedCount: selected.length,
       candidates,
+      stages,
       pipeline,
-      durationMs: performance.now() - totalStart,
+      errors: [],
+      durationMs: totalDurationMs,
     };
 
     await this.emitTrace(

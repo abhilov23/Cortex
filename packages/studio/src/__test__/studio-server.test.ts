@@ -122,6 +122,7 @@ describe("Cortex Studio HTTP server", () => {
       const created = await createdRes.json();
       const memId = created.memories[0].id as string;
       expect(memId).toBeTruthy();
+      expect(created.trace.stages?.length).toBe(7);
 
       const detail = await (
         await fetch(`${url}/api/memories/${encodeURIComponent(memId)}`)
@@ -155,6 +156,8 @@ describe("Cortex Studio HTTP server", () => {
         })
       ).json();
       expect(recalled.trace.strategy).toBe("hybrid");
+      expect(recalled.trace.stages?.length).toBe(7);
+      expect(recalled.trace.processedQuery).toBeTruthy();
       expect(recalled.memories.length).toBeGreaterThan(0);
 
       // Context
@@ -318,6 +321,9 @@ describe("Cortex Studio HTTP server", () => {
       ).json();
       expect(ttRes.memoryId).toBe(memId);
       expect(ttRes.content).toBeTruthy();
+
+      const runs = await (await fetch(`${url}/api/runs`)).json();
+      expect(runs.count).toBeGreaterThanOrEqual(2);
 
       // Non-mutating Replay Debugger
       const replayRes = await (

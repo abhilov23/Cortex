@@ -42,6 +42,15 @@ export interface ModelCallTracePayload {
   error?: string;
 }
 
+export interface PipelineStageTrace {
+  name: string;
+  durationMs: number;
+  inputCount: number;
+  outputCount: number;
+  summary: string;
+  error?: string;
+}
+
 export interface TraceRecord<
   TKind extends TraceRecordKind = TraceRecordKind,
   TPayload = unknown,

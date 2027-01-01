@@ -1,5 +1,6 @@
 export type {
   TraceRecordKind,
+  PipelineStageTrace,
   LifecycleTracePayload,
   StorageTracePayload,
   ModelCallTracePayload,

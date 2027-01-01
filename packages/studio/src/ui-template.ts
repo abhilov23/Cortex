@@ -2128,6 +2128,21 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
           }).join('') + '</div>';
       }
 
+      var relItems = [];
+      if (m.supersedes) relItems.push({ label: 'supersedes', id: m.supersedes, cls: 'b-blue' });
+      if (m.supersededBy) relItems.push({ label: 'supersededBy', id: m.supersededBy, cls: 'b-amber' });
+      (m.mergedFrom || []).forEach(function (mid) { relItems.push({ label: 'mergedFrom', id: mid, cls: 'b-purple' }); });
+      (m.conflictsWith || []).forEach(function (cid) { relItems.push({ label: 'conflictsWith', id: cid, cls: 'b-red' }); });
+      var relHtml = relItems.length
+        ? '<div style="margin-top:10px;padding:9px;border:1px solid var(--border);background:var(--bg-panel-deep);border-radius:4px;">' +
+            '<div style="font-weight:600;margin-bottom:6px;">Relationships (' + relItems.length + ')</div>' +
+            '<div class="toolbar">' + relItems.map(function (r) {
+              return '<button class="btn sm" onclick="selectMemory(\\'' + esc(r.id) + '\\')">' +
+                '<span class="badge ' + r.cls + '">' + esc(r.label) + '</span> ' +
+                '<span class="mono small">' + esc(r.id) + '</span></button>';
+            }).join('') + '</div></div>'
+        : '';
+
       body = '<div style="font-size:13.5px;font-weight:500;margin-bottom:9px;">' + esc(m.content) + '</div>' +
         '<div class="toolbar" style="margin-bottom:11px;">' +
           statusBadge(m.status) +
@@ -2148,6 +2163,7 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
           (m.supersedes ? '<div class="kv-k">Supersedes</div><div class="mono small">' + esc(m.supersedes) + '</div>' : '') +
           (m.supersededBy ? '<div class="kv-k">Superseded By</div><div class="mono small">' + esc(m.supersededBy) + '</div>' : '') +
         '</div>' +
+        relHtml +
         conflictsHtml +
         '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">' +
           '<div class="field"><label for="edit-content">Update content (creates v' + ((m.version || 1) + 1) + ')</label>' +
@@ -2323,6 +2339,19 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
     } catch (e) { toast(e.message, true); }
   }
 
+  function renderPipelineStrip(stages) {
+    if (!stages || !stages.length) return '';
+    return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px;">' +
+      stages.map(function (st, i) {
+        return '<div style="padding:5px 8px;border:1px solid ' + (st.error ? 'var(--red)' : 'var(--border)') + ';background:var(--bg-panel-deep);border-radius:4px;font-size:11px;" title="' + esc(st.summary || '') + '">' +
+          '<span class="mono dim">' + (i + 1) + '.</span> <b>' + esc(st.name) + '</b> ' +
+          '<span class="mono muted">' + st.inputCount + '&rarr;' + st.outputCount + '</span> ' +
+          '<span class="mono dim">' + fmtNum(st.durationMs, 1) + 'ms</span>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
   function renderFormationTrace(tr, target) {
     var cands = tr.candidates || [];
     target.innerHTML = '<div class="card card-bp">' +
@@ -2330,6 +2359,7 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
         '<div class="card-title"><span class="card-dot"></span>FormationTrace &middot; ' + cands.length + ' candidate(s)</div>' +
         '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span>' +
       '</div>' +
+      renderPipelineStrip(tr.stages) +
       '<div class="small muted" style="margin-bottom:8px;">Input: <span class="mono">' + esc(tr.input) + '</span></div>' +
       '<div class="toolbar" style="margin-bottom:10px;">' +
         '<span class="badge b-green">accepted ' + tr.acceptedCount + '</span>' +
@@ -2468,6 +2498,10 @@ ANTHROPIC_API_KEY=...     # optional @cortex/adapter-providers</pre>
       el('ret-result').innerHTML = '<div class="card card-bp" style="margin-bottom:10px;">' +
         '<div class="card-head"><div class="card-title"><span class="card-dot"></span>RetrievalTrace (' + esc(tr.strategy || 'hybrid') + ')</div>' +
           '<span class="mono small muted">' + fmtNum(tr.durationMs, 2) + ' ms</span></div>' +
+        (tr.processedQuery && tr.processedQuery !== tr.originalQuery
+          ? '<div class="small muted" style="margin-bottom:6px;">Query: <span class="mono">' + esc(tr.originalQuery || tr.query) + '</span> &rarr; Processed: <span class="mono">' + esc(tr.processedQuery) + '</span></div>'
+          : '') +
+        renderPipelineStrip(tr.stages) +
         funnel + legend +
         jsonBlock(tr, 'Full RetrievalTrace JSON') +
       '</div>' + (cards || '<div class="empty">No candidate memories matched this scope.</div>');

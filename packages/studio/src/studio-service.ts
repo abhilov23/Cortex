@@ -1,6 +1,7 @@
 import {
   aggregateTraceStats,
   Cortex,
+  normalizeQueryText,
   redactSensitiveText,
   type FormationTrace,
   type Memory,
@@ -118,6 +119,13 @@ const STAGE_RANK: Record<string, number> = {
 };
 
 export class StudioService {
+  readonly runHistory: Array<{
+    id: string;
+    kind: "eval" | "experiment";
+    label: string;
+    at: string;
+    summary: unknown;
+  }> = [];
   readonly dataPath: string;
   readonly tracePath: string;
   readonly store: MemoryStore;
@@ -382,8 +390,21 @@ export class StudioService {
           ...(validAsOf ? { asOf: validAsOf } : {}),
         });
 
-    // Record a single correlated retrieval trace when correlationId is provided
+    // Record a single correlated retrieval trace with explicit 7-stage pipeline when correlationId is provided
     if (params.correlationId) {
+      const processedQuery = normalizeQueryText(params.query);
+      result.trace.originalQuery = params.query;
+      result.trace.processedQuery = processedQuery;
+      result.trace.errors = result.trace.errors ?? [];
+      result.trace.stages = result.trace.stages ?? [
+        { name: "Query", durationMs: 0, inputCount: 1, outputCount: 1, summary: `Original query: "${params.query}"` },
+        { name: "Query Processing", durationMs: 0, inputCount: 1, outputCount: 1, summary: `Normalized to "${processedQuery}".` },
+        { name: "Candidate Generation", durationMs: 0, inputCount: result.trace.candidateCount, outputCount: result.trace.candidateCount, summary: `${result.trace.candidateCount} scoped candidate(s).` },
+        { name: "Retrieval", durationMs: result.trace.durationMs, inputCount: result.trace.candidateCount, outputCount: result.trace.candidates.length, summary: `Scored via ${result.trace.strategy ?? "hybrid"}.` },
+        { name: "Ranking", durationMs: 0, inputCount: result.trace.candidates.length, outputCount: result.trace.candidates.length, summary: result.trace.reranked ? "Reranked candidates." : "Sorted by finalScore." },
+        { name: "Filtering", durationMs: 0, inputCount: result.trace.candidates.length, outputCount: result.trace.selectedCount, summary: `Selected ${result.trace.selectedCount}, rejected ${Math.max(0, result.trace.candidates.length - result.trace.selectedCount)}.` },
+        { name: "Context Assembly", durationMs: 0, inputCount: result.trace.selectedCount, outputCount: result.trace.selectedCount, summary: "Ready for ContextEngine." },
+      ];
       await this.traceStore.record({
         id: `tr_ret_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         kind: "retrieval",
@@ -591,7 +612,22 @@ export class StudioService {
   }
 
   async runEval(config: EvalConfig) {
-    return runEvalSuite(DEFAULT_EVAL_CASES, config);
+    const result = await runEvalSuite(DEFAULT_EVAL_CASES, config);
+    this.runHistory.unshift({
+      id: `run_eval_${Date.now()}`,
+      kind: "eval",
+      label: config.label,
+      at: result.runAt,
+      summary: {
+        passRate: result.passRate,
+        passed: result.passed,
+        total: result.total,
+        durationMs: result.durationMs,
+        strategy: config.strategy,
+      },
+    });
+    if (this.runHistory.length > 50) this.runHistory.length = 50;
+    return result;
   }
 
   async runExperimentSuite() {
@@ -604,7 +640,23 @@ export class StudioService {
     const cand = report.variants[report.variants.length - 1];
     const regression =
       base && cand ? checkRegression(base.mrr, cand.mrr, "MRR", 0.05) : null;
+    this.runHistory.unshift({
+      id: `run_exp_${Date.now()}`,
+      kind: "experiment",
+      label: report.name,
+      at: new Date().toISOString(),
+      summary: {
+        variants: report.variants.length,
+        winner: cand?.variant.label,
+        regressionPassed: regression?.passed ?? true,
+      },
+    });
+    if (this.runHistory.length > 50) this.runHistory.length = 50;
     return { report, regression };
+  }
+
+  listRuns() {
+    return [...this.runHistory];
   }
 
   async seedDemo(scope: MemoryScope = { namespace: "demo", userId: "user_1" }) {

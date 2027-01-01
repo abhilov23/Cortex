@@ -545,6 +545,12 @@ export function createStudioServer(service: StudioService): Server {
         return;
       }
 
+      if (method === "GET" && path === "/api/runs") {
+        const runs = service.listRuns();
+        sendJson(res, 200, { count: runs.length, runs });
+        return;
+      }
+
       if (method === "POST" && path === "/api/experiments") {
         const body = await readJsonBody(req);
         if (Array.isArray(body.dataset) && body.dataset.length > 0) {

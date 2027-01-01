@@ -19,9 +19,14 @@ export {
   precisionAtK,
   recallAtK,
   mrr,
+  ndcgAtK,
   formationMetrics,
+  duplicateRate,
+  contradictionRate,
   contextRecall,
+  contextPollution,
   contextUtilization,
+  tokenEfficiency,
 } from "./metrics";
 
 export {

@@ -1,3 +1,4 @@
+import type { PipelineStageTrace } from "../observability";
 import type { MemoryStatus, MemoryType } from "../representation";
 import type { StrategyStageTrace } from "../strategies";
 import type { RetrievalStrategy } from "./retrieval-query";
@@ -49,6 +50,8 @@ export interface RetrievalStageSummary {
 
 export interface RetrievalTrace {
   query: string;
+  originalQuery?: string;
+  processedQuery?: string;
   strategy?: RetrievalStrategy;
   weights?: RetrievalWeights;
   asOf?: Date;
@@ -59,7 +62,9 @@ export interface RetrievalTrace {
   selectedCount: number;
 
   candidates: RetrievalCandidateTrace[];
+  stages?: PipelineStageTrace[];
   pipeline?: StrategyStageTrace[];
+  errors?: string[];
 
   durationMs: number;
 }

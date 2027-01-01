@@ -3,6 +3,7 @@ import type {
   MemoryMetadata,
   MemoryType,
 } from "../representation";
+import type { PipelineStageTrace } from "../observability";
 
 export type FormationDecision = "store" | "skip";
 
@@ -26,6 +27,8 @@ export interface FormationTrace {
   acceptedCount: number;
   skippedCount: number;
   candidates: FormationCandidateTrace[];
+  stages?: PipelineStageTrace[];
+  errors?: string[];
   deduplicationStrategy?: string;
   deduplicationConfig?: Readonly<Record<string, unknown>>;
   durationMs: number;

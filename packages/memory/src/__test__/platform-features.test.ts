@@ -3,7 +3,14 @@ import { Cortex } from "@cortex/core";
 import { InMemoryStore, InMemoryTraceStore } from "@cortex/storage";
 import { MemoryConsolidator } from "../consolidation";
 import { MemoryDecayEngine } from "../decay";
-import { CortexEvaluator } from "../eval";
+import {
+  contextPollution,
+  contradictionRate,
+  CortexEvaluator,
+  duplicateRate,
+  ndcgAtK,
+  tokenEfficiency,
+} from "../eval";
 import { BasicMemoryFormer } from "../formation";
 import { MemoryGovernance } from "../privacy";
 import { buildReplaySpec, replayRetrieval } from "../replay";
@@ -248,5 +255,76 @@ describe("Observable Memory Infrastructure (V4)", () => {
     const deleted = await gov.purgeScope({ organizationId: "org_a", userId: "u1" });
     expect(deleted).toBe(1);
     expect(await store.list({ organizationId: "org_b", userId: "u1" })).toHaveLength(1);
+  });
+
+  it("supports declarative search/retrieval/ranking config, explicit 7-stage traces, cortex.eval(), and extended metrics", async () => {
+    const store = new InMemoryStore();
+    const traceStore = new InMemoryTraceStore();
+    const cortex = new Cortex({
+      store,
+      former: new BasicMemoryFormer(),
+      search: { strategy: "hybrid" },
+      retrieval: { strategy: "vector" },
+      ranking: { strategy: "rrf" },
+      traceStore,
+    });
+
+    const scope = { userId: "decl_u1" };
+    const saved = await cortex.remember({
+      content: "I primarily use TypeScript for backend API development.",
+      scope,
+    });
+    expect(saved.trace.stages?.map((s) => s.name)).toEqual([
+      "Input",
+      "Extraction",
+      "Classification",
+      "Deduplication",
+      "Conflict Detection",
+      "Storage",
+      "Indexing",
+    ]);
+
+    const recalled = await cortex.recall({
+      query: "What language is used for backend APIs?",
+      scope,
+      limit: 3,
+    });
+    expect(recalled.trace.originalQuery).toBe("What language is used for backend APIs?");
+    expect(recalled.trace.processedQuery).toBeTruthy();
+    expect(recalled.trace.stages?.map((s) => s.name)).toEqual([
+      "Query",
+      "Query Processing",
+      "Candidate Generation",
+      "Retrieval",
+      "Ranking",
+      "Filtering",
+      "Context Assembly",
+    ]);
+
+    const evalRes = await cortex.eval({
+      dataset: [
+        {
+          id: "ts-api",
+          observations: [
+            "I use TypeScript for backend APIs.",
+            "I like espresso in the morning.",
+          ],
+          query: "backend API language",
+          expectedTerms: ["typescript"],
+          k: 2,
+          tokenBudget: 40,
+        },
+      ],
+      retrieval: "hybrid",
+    });
+    expect(evalRes.caseCount).toBe(1);
+    expect(evalRes.ndcgAtK).toBeGreaterThan(0);
+    expect(evalRes.recallAtK).toBe(1);
+
+    expect(ndcgAtK(["a", "b"], { a: 3, b: 1 }, 2)).toBeCloseTo(1, 5);
+    expect(duplicateRate(["Hello world", "hello world!", "Other"])).toBeCloseTo(1 / 3, 5);
+    expect(contradictionRate([{ conflictsWith: ["x"] }, {}])).toBe(0.5);
+    expect(contextPollution(["TypeScript APIs", "Likes espresso"], ["typescript"])).toBe(0.5);
+    expect(tokenEfficiency(["typescript", "pnpm"], "Uses TypeScript and pnpm", 10)).toBe(20);
   });
 });
