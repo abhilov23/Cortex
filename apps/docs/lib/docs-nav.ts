@@ -94,7 +94,7 @@ export const DOC_NAV: NavGroup[] = [
       {
         title: "Cortex Studio & Portal",
         href: "/docs/playground",
-        description: "Launch npx cortex studio, explore relationships, traces, replay, and eval runs.",
+        description: "Interactive screen previews, Memory Playground, Trace Replay & Lineage, CLI flags, and Strategy Lab.",
       },
       {
         title: "MCP & Plugins",
@@ -194,9 +194,9 @@ export const SEARCH_INDEX: SearchEntry[] = [
   {
     title: "Cortex Studio & Portal",
     section: "Tooling & reference",
-    href: "/docs/playground#studio",
-    keywords: "studio npx cortex studio relationships timeline explainability replay benchmark runs sse",
-    excerpt: "Local-first DevTools at 127.0.0.1:4400 with Relationships, Time Travel, Pipeline Strips, Replay, and /api/runs.",
+    href: "/docs/playground#visual-tour",
+    keywords: "studio npx cortex studio playground replay lineage registry visuals screenshots waterfall relationships timeline explainability benchmark runs sse",
+    excerpt: "Local-first DevTools at 127.0.0.1:4400 with interactive UI previews, Memory Playground, Trace Replay & Lineage, and Strategy Lab.",
   },
   {
     title: "MCP Server & Plugins",

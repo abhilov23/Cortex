@@ -591,6 +591,10 @@ export default function ApiReferencePage() {
               <tr><td><code>GET|DELETE /api/traces</code> &amp; <code>GET /api/requests</code></td><td>Query/clear structured traces or list correlated request pipelines.</td></tr>
               <tr><td><code>POST /api/diagnose</code> &amp; <code>POST /api/evals</code> &amp; <code>/api/experiments</code></td><td>7-stage failure diagnosis, 14-case eval suite, and A/B experiments.</td></tr>
               <tr><td><code>POST /api/strategies/run</code> &amp; <code>/api/strategies/compare</code></td><td>Run a custom Strategy Lab pipeline or compare built-in presets.</td></tr>
+              <tr><td><code>GET /api/strategies/registry</code></td><td>Registered <code>search</code>, <code>retrieval</code>, <code>ranking</code>, <code>context</code>, and <code>embedder</code> options used by Playground and Replay.</td></tr>
+              <tr><td><code>POST /api/playground/remember</code> &amp; <code>/api/playground/recall</code></td><td>Run live Remember/Recall with snapshot-enriched <code>TraceRecord</code>s and context budget output.</td></tr>
+              <tr><td><code>POST /api/traces/:id/replay</code></td><td>Non-mutating Recall Replay (with strategy/Top K overrides) or Remember Replay (isolated store), returning <code>replayMode: &quot;current_state&quot;</code>, diff, and overlap.</td></tr>
+              <tr><td><code>GET /api/traces/:id/lineage</code></td><td>Return <code>{`{ root, replays }`}</code> linking replay traces back to their root trace.</td></tr>
               <tr><td><code>POST /api/replay</code></td><td>Non-mutating side-by-side replay comparing Original vs Replay pipelines.</td></tr>
               <tr><td><code>POST /api/evals/compare</code></td><td>Benchmark named pipelines (<code>bm25</code>, <code>vector</code>, <code>hybrid</code>, <code>hybrid-mmr</code>).</td></tr>
               <tr><td><code>POST /api/optimize</code></td><td>Run 16-combo grid search against latency/token objectives (recommendation only).</td></tr>
