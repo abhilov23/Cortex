@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { resolve } from "node:path";
 import { CortexToolService, startMcpStdioServer } from "../index";
 
