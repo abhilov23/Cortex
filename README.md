@@ -50,6 +50,28 @@ Cortex consists of two complementary systems:
 
 **Project Status:** Working open-source monorepo (runtime, Studio DevTools, MCP server, plugins, adapters, docs, and CI implemented). The long-form specification below documents the full architectural vision.
 
+## Screenshots
+
+### Cortex Documentation Website ([cortex.abhilov.me](https://cortex.abhilov.me))
+
+<p align="center">
+  <img src="./assets/cortex-site-hero.png" alt="Cortex Documentation Website — Hero" width="100%" />
+</p>
+
+| Interactive Studio Preview | 7-Stage Memory Pipelines |
+| :---: | :---: |
+| <img src="./assets/cortex-site-studio-docs.png" alt="Cortex Website — Interactive Studio Docs Preview" width="100%" /> | <img src="./assets/cortex-site-pipelines.png" alt="Cortex Website — 7-Stage Memory Pipelines" width="100%" /> |
+
+### Cortex Studio (Local-First DevTools · `npx @abhilov/cortex-studio studio --seed`)
+
+<p align="center">
+  <img src="./assets/cortex-studio-overview.png" alt="Cortex Studio — Overview Dashboard" width="100%" />
+</p>
+
+| Memory Playground (`P`) | Request Traces Waterfall & Replay (`6`) |
+| :---: | :---: |
+| <img src="./assets/cortex-studio-playground.png" alt="Cortex Studio — Memory Playground" width="100%" /> | <img src="./assets/cortex-studio-traces.png" alt="Cortex Studio — Request Traces Waterfall and Non-Mutating Replay" width="100%" /> |
+
 ## Live Monorepo Overview
 
 | Package / App | Purpose |
